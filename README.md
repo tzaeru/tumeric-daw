@@ -36,30 +36,30 @@ Builds of the latest commit are on the [releases page](https://github.com/tzaeru
 
 ## Default plugins
 
-- Tumeric FM: two-chain FM synth
-- Tumeric Hybrid: subtractive synth, FM oscillators
-- Tumeric Sub: bass for small speakers
-- Tumeric LA: MT-32-style synth
-- Tumeric Chip: C64 SID-style synth
-- Tumeric Pluck: plucked and struck strings
-- Tumeric Vox: voice saying short words
-- Tumeric Sampler: drum kits, samples, loops
-- Tumeric Bit SFX: lo-fi bit-crusher
-- Tumeric Filter: resonant multi-mode filter
-- Tumeric Delay: stereo echo in note steps
-- Tumeric Reverb: small room to long hall
-- Tumeric Vintage Reverb: grainy late-80s digital reverb
-- Tumeric Ambience: warm, wistful reverb
-- Tumeric Chorus: slowly swept delayed copies
-- Tumeric Tremolo: tremolo and auto-pan
-- Tumeric Tape: worn tape machine
-- Tumeric Drive: saturation, fuzz and folding
-- Tumeric Compressor: compressor with a sidechain
-- Tumeric Ducker: ducks under another track
-- Tumeric EQ: cuts, shelves and a bell
-- Tumeric Utility: gain, balance, stereo width
-- Tumeric Pitch: pitch shifter with feedback
-- Tumeric Voice: voice changer and tuner
+- Instrument: Tumeric FM: two-chain FM synth
+- Instrument: Tumeric Hybrid: subtractive synth, FM oscillators
+- Instrument: Tumeric Sub: bass for small speakers
+- Instrument: Tumeric LA: MT-32-style synth
+- Instrument: Tumeric Chip: C64 SID-style synth
+- Instrument: Tumeric Pluck: plucked and struck strings
+- Instrument: Tumeric Vox: voice saying short words
+- Instrument: Tumeric Sampler: drum kits, samples, loops
+- Effect: Tumeric Bit SFX: lo-fi bit-crusher
+- Effect: Tumeric Filter: resonant multi-mode filter
+- Effect: Tumeric Delay: stereo echo in note steps
+- Effect: Tumeric Reverb: small room to long hall
+- Effect: Tumeric Vintage Reverb: grainy late-80s digital reverb
+- Effect: Tumeric Ambience: warm, wistful reverb
+- Effect: Tumeric Chorus: slowly swept delayed copies
+- Effect: Tumeric Tremolo: tremolo and auto-pan
+- Effect: Tumeric Tape: worn tape machine
+- Effect: Tumeric Drive: saturation, fuzz and folding
+- Effect: Tumeric Compressor: compressor with a sidechain
+- Effect: Tumeric Ducker: ducks under another track
+- Effect: Tumeric EQ: cuts, shelves and a bell
+- Effect: Tumeric Utility: gain, balance, stereo width
+- Effect: Tumeric Pitch: pitch shifter with feedback
+- Effect: Tumeric Voice: voice changer and tuner
 
 ### Screenshots
 
