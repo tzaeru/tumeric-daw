@@ -4,7 +4,7 @@ This is a vibecoded DAW and a bunch of plugins based on my past designs and old 
 
 The only thing special about this DAW is that it offers the features and the UX that fits my workflows. It may not be useful for you.
 
-[Features](#features) · [Platforms and downloads](#platforms-and-downloads) · [Default plugins](#default-plugins) · [Building](#building) · [Running](#running) · [Contributions](#contributions) · [License](#license)
+**[Manual](https://tzaeru.github.io/tumeric-daw/)** · [Features](#features) · [Platforms and downloads](#platforms-and-downloads) · [Default plugins](#default-plugins) · [Building](#building) · [Running](#running) · [Contributions](#contributions) · [License](#license)
 
 ![Tracks and their clips on top, the piano roll below](docs/img/readme-tracks.png)
 
