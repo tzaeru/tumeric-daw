@@ -2,17 +2,23 @@
 //! voice without a host.
 //!
 //! `cargo run -p fx-core --example voice -- IN.wav OUT.wav [gender=0.7] [body=0] [colour=0]
-//! [breath=0] [pitch=0] [cents=0] [formant=0] [guide=KEY.wav] [to=sidechain|semitones]
-//! [amount=0.6] [reach=2] [attack=60] [smooth=100] [release=250] [notes=3] [mix=1]`
+//! [breath=0] [pitch=0] [cents=0] [formant=0] [guide=KEY.wav] [to=sidechain|semitones|scale]
+//! [key=c] [scale=major] [amount=0.6] [reach=2] [attack=60] [smooth=100] [release=250]
+//! [notes=3] [vocode=0] [mix=1]`
 //!
-//! `guide=` is the sidechain: a WAV file of the line whose notes the voice is steered toward,
-//! at the same sample rate. Without it only `to=semitones` tunes. The output is the input's
-//! length, with the effect's latency taken off the front.
+//! `guide=` is the sidechain: a WAV file of the line whose notes the voice is steered toward
+//! and whose sound `vocode=` makes speak, at the same sample rate. Without it only
+//! `to=semitones` and `to=scale` tune. `key=` is a note name (c, c#, d… b) and `scale=` one of
+//! major, minor, harmonic_minor, major_pentatonic and minor_pentatonic. The output is the
+//! input's length, with the effect's latency taken off the front.
 
 use fx_core::effect::{StereoEffect, Transport};
-use fx_core::voice::{TuneTo, Voice, VoiceSettings};
+use fx_core::voice::{Scale, TuneTo, Voice, VoiceSettings};
 
 const BLOCK: usize = 256;
+const KEYS: [&str; 12] = [
+    "c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b",
+];
 
 /// A WAV file's channels as floats, and its sample rate. A mono file fills both channels.
 fn read(path: &str) -> ([Vec<f32>; 2], u32) {
@@ -64,9 +70,21 @@ fn main() {
                 settings.tune_to = match value {
                     "sidechain" => TuneTo::Sidechain,
                     "semitones" => TuneTo::Semitones,
-                    other => panic!("to=sidechain or to=semitones, not {other}"),
+                    "scale" => TuneTo::Scale,
+                    other => panic!("to=sidechain, to=semitones or to=scale, not {other}"),
                 }
             }
+            "key" => {
+                let key = KEYS
+                    .iter()
+                    .position(|name| name.eq_ignore_ascii_case(value));
+                settings.key = key.expect("a key: c, c#, d… b") as u32;
+            }
+            "scale" => {
+                let scale = Scale::ALL.into_iter().find(|scale| scale.id() == value);
+                settings.scale = scale.expect("a scale, such as major or minor_pentatonic");
+            }
+            "vocode" => settings.vocode = number(),
             "amount" => settings.amount = number(),
             "reach" => settings.reach = number(),
             "attack" => settings.attack_ms = number(),

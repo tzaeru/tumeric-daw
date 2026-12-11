@@ -59,7 +59,7 @@ Builds of the latest commit are on the [releases page](https://github.com/tzaeru
 - Effect: Tumeric EQ: cuts, shelves and a bell
 - Effect: Tumeric Utility: gain, balance, stereo width
 - Effect: Tumeric Pitch: pitch shifter with feedback
-- Effect: Tumeric Voice: voice changer and tuner
+- Effect: Tumeric Voice: voice changer, tuner and vocoder
 
 ### Screenshots
 

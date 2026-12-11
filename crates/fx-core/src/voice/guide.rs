@@ -105,16 +105,9 @@ impl Notes {
         self.0
     }
 
-    /// How far it is in semitones from `key` (a key number, fractions allowed) to the nearest
-    /// of these notes in any octave: positive when the note is above.
-    pub fn nearest(self, key: f32) -> Option<f32> {
-        (0..12)
-            .filter(|&class| self.has(class))
-            .map(|class| {
-                let up = (class as f32 - key).rem_euclid(12.0);
-                if up > 6.0 { up - 12.0 } else { up }
-            })
-            .min_by(|a, b| a.abs().total_cmp(&b.abs()))
+    /// These notes and the pitch class `class`.
+    pub fn with(self, class: usize) -> Self {
+        Self(self.0 | 1 << (class % 12))
     }
 }
 
@@ -308,7 +301,7 @@ impl Guide {
             if strengths[class] < share * strongest {
                 break;
             }
-            picked = Notes(picked.0 | 1 << class);
+            picked = picked.with(class);
         }
         self.notes = picked;
     }

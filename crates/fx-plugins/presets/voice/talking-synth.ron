@@ -1,0 +1,17 @@
+// The voice tuned hard to the sidechain's melody, with the sidechain's sound speaking along at
+// half: a voice and a talking synth on the same notes. Choose the melody's track as this
+// effect's sidechain in Music Maker.
+(
+    format: 1,
+    name: "Talking Synth",
+    params: {
+        "tune_to": "sidechain",
+        "notes": 1,
+        "amount": 1,
+        "reach": 12,
+        "attack": 0,
+        "smooth": 0,
+        "release": 100,
+        "vocode": 0.5,
+    },
+)

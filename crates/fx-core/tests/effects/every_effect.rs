@@ -32,7 +32,7 @@ use fx_core::tempo::NoteDivision;
 use fx_core::tremolo::{Tremolo, TremoloMode, TremoloSettings};
 use fx_core::utility::{Utility, UtilitySettings};
 use fx_core::vintage_reverb::{VintageMode, VintageReverb, VintageReverbSettings};
-use fx_core::voice::{TuneTo, Voice, VoiceSettings};
+use fx_core::voice::{Scale, TuneTo, Voice, VoiceSettings};
 
 /// `test` for every effect, with settings that keep it busy (long lines, feedback, shifting).
 macro_rules! each_effect {
@@ -112,6 +112,7 @@ fn busy_voice() -> VoiceSettings {
         amount: 1.0,
         attack_ms: 0.0,
         smooth_ms: 0.0,
+        vocode: 0.5,
         ..VoiceSettings::default()
     }
 }
@@ -662,7 +663,7 @@ fn hostile_settings(v: f32) -> HostileSettings {
             width: v,
             mix: v,
         },
-        voice: [TuneTo::Sidechain, TuneTo::Semitones].map(|tune_to| VoiceSettings {
+        voice: [TuneTo::Sidechain, TuneTo::Semitones, TuneTo::Scale].map(|tune_to| VoiceSettings {
             gender: v,
             body: v,
             colour: v,
@@ -677,6 +678,9 @@ fn hostile_settings(v: f32) -> HostileSettings {
             smooth_ms: v,
             release_ms: v,
             notes: u32::MAX,
+            key: u32::MAX,
+            scale: Scale::MinorPentatonic,
+            vocode: v,
             mix: v,
         }),
     }
@@ -697,7 +701,7 @@ struct HostileSettings {
     pitch: [PitchSettings; 2],
     vintage: [VintageReverbSettings; 2],
     ambience: AmbienceSettings,
-    voice: [VoiceSettings; 2],
+    voice: [VoiceSettings; 3],
 }
 
 /// Block sizes from a single sample to far beyond any host buffer.
@@ -761,10 +765,11 @@ fn hostile_failures() -> Vec<String> {
                 listening("keyed ducker"),
                 survives_keyed::<Ducker>(&s.ducker[sync]),
             ));
-            let tuned = format!("voice ({:?})", s.voice[sync].tune_to);
-            results.push((tuned.clone(), survives::<Voice>(&s.voice[sync])));
-            let keyed = survives_keyed::<Voice>(&s.voice[sync]);
-            results.push((format!("keyed {tuned}"), keyed));
+        }
+        for voice in &s.voice {
+            let tuned = format!("voice ({:?})", voice.tune_to);
+            results.push((tuned.clone(), survives::<Voice>(voice)));
+            results.push((format!("keyed {tuned}"), survives_keyed::<Voice>(voice)));
         }
         results.push(("tape".into(), survives::<Tape>(&s.tape)));
         results.push(("ambience".into(), survives::<Ambience>(&s.ambience)));

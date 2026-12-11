@@ -39,7 +39,7 @@
     <tr><td><a href="#eq">EQ</a></td><td>Cuts, shelves and one bell</td><td><code>tumeric-quest.fx.eq</code></td></tr>
     <tr><td><a href="#utility">Utility</a></td><td>Gain, balance, stereo width</td><td><code>tumeric-quest.fx.utility</code></td></tr>
     <tr><td><a href="#pitch">Pitch</a></td><td>Harmonies, thickening, echoes that climb or fall in pitch</td><td><code>tumeric-quest.fx.pitch</code></td></tr>
-    <tr><td><a href="#voice">Voice</a></td><td>A recorded voice made more feminine or masculine, deeper, darker or breathier, moved in pitch, and gently tuned to another track's notes</td><td><code>tumeric-quest.fx.voice</code></td></tr>
+    <tr><td><a href="#voice">Voice</a></td><td>A voice made more feminine or masculine, deeper, darker or breathier, moved in pitch, tuned to another track's notes or to a key, gently or hard, or vocoded with another track's sound</td><td><code>tumeric-quest.fx.voice</code></td></tr>
   </tbody>
 </table></div>
 
@@ -622,20 +622,22 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
 <h2 id="voice">Voice</h2>
 
 <figure class="screenshot">
-  <img src="../img/fx-voice-editor.png" width="964" height="394" alt="The Tumeric Voice editor: Character, Shift, Tune and Output sections over the live view, where six sung notes run as wavy lines on or near the shaded rows of the sidechain's two chords.">
+  <img src="../img/fx-voice-editor.png" width="1186" height="394" alt="The Tumeric Voice editor: Character, Shift, Tune, Vocoder and Output sections over the live view, where six sung notes run as wavy lines on or near the shaded rows of the sidechain's two chords.">
   <figcaption>The defaults, after a short sung melody over A minor and then D major on the sidechain. The shaded rows are the chord's notes. Each wavy line is a sung note: the faint line as sung, the orange one where the tuning puts it.</figcaption>
 </figure>
 
 <p>Changes a recorded voice, sung or spoken: more feminine or more masculine, deeper or thinner, darker or brighter, breathier, or moved in pitch without the chipmunk sound.</p>
 
-<p>It can also lean the voice toward the notes another track plays, its <a href="#sidechain-input">sidechain</a>. That is a little like a vocoder, but gentler: the voice stays your voice, and only its pitch moves, as far and as fast as you set.</p>
+<p>It also tunes the voice: toward the notes another track plays, its <a href="#sidechain-input">sidechain</a>, or toward the notes of a key. The voice stays your voice, and only its pitch moves, as far and as fast as you set: from a gentle lean that nobody notices to the hard, stepped sound of pop vocal tuning, where a spoken line sings another track's melody.</p>
+
+<p>And it is a <a href="#voice-vocoder">vocoder</a>: the sidechain's sound, a synth, speaks with the voice's mouth.</p>
 
 <p><strong>Set it up in Music Maker.</strong></p>
 <ol>
   <li>Put the voice on a track of its own, for example as an audio clip in Tumeric Sampler.</li>
   <li>On that track, <em>+ Add effect</em> &gt; <em>Tumeric Voice</em>.</li>
   <li>To change only the voice's character or pitch, you are done: turn the knobs, or pick a preset.</li>
-  <li>To steer it toward another track's notes: on the <em>Sidechain</em> line under the effect's row, choose that track (<a href="../player/user-guide.html#sidechains">Sidechains</a>). A chord pad, a bass or the melody all work. The sidechain listens before the track's fader, so you can mute a guide track you do not want to hear.</li>
+  <li>To tune it to another track's notes, or to vocode it with that track's sound: on the <em>Sidechain</em> line under the effect's row, choose that track (<a href="../player/user-guide.html#sidechains">Sidechains</a>). A chord pad, a bass or the melody all work. The sidechain listens before the track's fader, so you can mute a guide track you do not want to hear.</li>
   <li>Play, and open the editor. The live view shows the voice's pitch and the notes it is steered toward.</li>
 </ol>
 
@@ -651,13 +653,16 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
     <tr><td>Pitch</td><td class="nowrap">−12 to +12 st</td><td>0 st</td><td><code>semitones</code></td></tr>
     <tr><td>Fine</td><td class="nowrap">−100 to +100 ct</td><td>0 ct</td><td><code>fine</code></td></tr>
     <tr><td>Formant</td><td class="nowrap">−6 to +6 st</td><td>0 st</td><td><code>formant</code></td></tr>
-    <tr><td>Tune to</td><td>Sidechain, Semitones</td><td>Sidechain</td><td><code>tune_to</code></td></tr>
+    <tr><td>Tune to</td><td>Sidechain, Semitones, Scale</td><td>Sidechain</td><td><code>tune_to</code></td></tr>
     <tr><td>Notes</td><td>1–4</td><td>3</td><td><code>notes</code></td></tr>
+    <tr><td>Key</td><td>C, C#, D … B</td><td>C</td><td><code>key</code></td></tr>
+    <tr><td>Scale</td><td>Major, Minor, Harm min, Maj pent, Min pent</td><td>Major</td><td><code>scale</code></td></tr>
     <tr><td>Amount</td><td>0–100%</td><td>60%</td><td><code>amount</code></td></tr>
-    <tr><td>Reach</td><td class="nowrap">0.25–6 st</td><td>2 st</td><td><code>reach</code></td></tr>
+    <tr><td>Reach</td><td class="nowrap">0.25–12 st</td><td>2 st</td><td><code>reach</code></td></tr>
     <tr><td>Attack</td><td class="nowrap">0–500 ms</td><td>60 ms</td><td><code>attack</code></td></tr>
     <tr><td>Smooth</td><td class="nowrap">0–500 ms</td><td>100 ms</td><td><code>smooth</code></td></tr>
     <tr><td>Release</td><td class="nowrap">10–2000 ms</td><td>250 ms</td><td><code>release</code></td></tr>
+    <tr><td>Vocode</td><td>0–100%</td><td>0%</td><td><code>vocode</code></td></tr>
     <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
   </tbody>
 </table></div>
@@ -693,15 +698,49 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
 </figure>
 
 <ul>
-  <li><strong>Tune to Sidechain</strong> steers the voice toward the notes the sidechain plays, in any octave. <strong>Tune to Semitones</strong> steers it toward the nearest semitone, whatever plays; it needs no sidechain.</li>
-  <li><strong>Notes</strong> is how many of the sidechain's notes are followed at once, the strongest first. 1 follows only its main note; 3 follows a chord. It is dimmed while Tune to is Semitones.</li>
+  <li><strong>Tune to Sidechain</strong> steers the voice toward the notes the sidechain plays. <strong>Tune to Semitones</strong> steers it toward the nearest semitone, whatever plays. <strong>Tune to Scale</strong> steers it toward the nearest note of a key. Semitones and Scale need no sidechain.</li>
+  <li><strong>Notes</strong> is how many of the sidechain's notes are followed at once, the strongest first. 1 follows only its main note, which is the setting for a melody; 3 follows a chord. It is dimmed unless Tune to is Sidechain.</li>
+  <li><strong>Key</strong> and <strong>Scale</strong> name the notes for Tune to Scale: the key's own note, and major, minor, harmonic minor, or the five-note major or minor pentatonic. A song in A minor is Key A, Scale Minor. They are dimmed unless Tune to is Scale.</li>
   <li><strong>Amount</strong> is how far toward the note the voice moves: 50% goes half way, 100% lands on it. 0% switches tuning off.</li>
-  <li><strong>Reach</strong>: notes further away than this are left alone, so a leap, a slide or a note that is not in the chord is not pulled. It asks where the voice sits, not every wobble of it. A note near the edge of the reach is pulled only part of the way.</li>
+  <li><strong>Reach</strong>: notes further away than this are left alone, so a leap, a slide or a note that is not in the chord is not pulled. It asks where the voice sits, not every wobble of it. A note near the edge of the reach is pulled only part of the way. At 12, the top of the knob, every note is within reach and none is pulled only part of the way.</li>
   <li><strong>Attack</strong> is how long the pull takes to grow once there is a note to steer to. A longer attack lets the start of each sung note through as it was: a scoop up into a note stays a scoop.</li>
-  <li><strong>Smooth</strong> is how slowly the pull follows the voice. Short (a few ms) flattens vibrato and every wobble: the hard, stepped sound of pop vocal tuning. Long (100&nbsp;ms and up) moves only where the note sits on average, so vibrato and slides stay.</li>
+  <li><strong>Smooth</strong> is how slowly the pull follows the voice. At 0 the voice jumps from note to note: the hard, stepped sound of pop vocal tuning. A few ms flatten vibrato and every wobble. Long (100&nbsp;ms and up) moves only where the note sits on average, so vibrato and slides stay.</li>
   <li><strong>Release</strong> is how long the pull takes to let go once no note is in reach, or the sidechain stops. The voice then drifts back to where it was sung.</li>
   <li>A voice wobbling half way between two notes is not thrown from one to the other: it keeps the note it is aiming for until another is clearly closer.</li>
   <li>Attack, Smooth and Release cover about two thirds of the way in their time, and nearly all of it in five times as long.</li>
+</ul>
+
+<h3 id="voice-melody">Singing a melody</h3>
+
+<figure>
+  <img src="../img/fx-voice-melody.svg" width="720" height="270" alt="Pitch against time. A voice held on one pitch, a little above F sharp 3, comes out on G, A, B, C, D, C, B, A, G and E in turn as the sidechain plays those notes an octave higher: in steps with Smooth at 0, gliding from note to note with Smooth at 60 ms.">
+  <figcaption>Measured on the output. The voice never leaves its one pitch; the tuning puts it on each of the melody's notes, in its own octave.</figcaption>
+</figure>
+
+<p>With Tune to Sidechain, Notes 1, Amount 100%, Reach 12, Attack 0 and Smooth 0 (the <em>Sing the Melody</em> preset), a voice sings whatever melody the sidechain plays, even a voice that only speaks.</p>
+
+<ul>
+  <li><strong>Which octave.</strong> The sidechain gives a note's name, not its octave, so a bass, a lead or a pad can all guide the voice. The voice takes the note in the octave nearest to its own pitch, and from there it goes with the melody: a step up in the melody is a step up in the voice, also where another octave would be nearer. Only when the melody has carried it most of an octave from its own pitch does it change to a nearer octave.</li>
+  <li><strong>For a higher or lower result</strong>, turn Pitch: the voice is moved first and tuned after. Or have the voice sit lower or higher itself: with Tumeric Vox, play another key.</li>
+  <li><strong>A singer keeps the say.</strong> A voice that is on one of the notes gets that note, wherever the melody was before: a sung leap is never undone. Only a voice that is between the notes, as a spoken one mostly is, is led by the melody's line.</li>
+  <li><strong>Keep the melody sounding</strong> under the voice. When the sidechain goes quiet, the tuning lets go over Release and the voice slides back to its own pitch.</li>
+  <li><strong>Softer:</strong> Smooth 30–80&nbsp;ms glides between the notes instead of stepping; Attack 20–60&nbsp;ms lets each word's start through; Amount below 100% keeps some of the voice's own melody.</li>
+</ul>
+
+<h3 id="voice-vocoder">Vocoder</h3>
+
+<figure>
+  <img src="../img/fx-voice-vocoder.svg" width="720" height="270" alt="Harmonic levels of a sawtooth at 110 Hz on the sidechain, before and after it is vocoded with a sung ah. Before, the harmonics fall away evenly from the lowest. After, the same harmonics are low under the vowel's first resonance, rise to a hump over its first two resonances and to a smaller one at the third.">
+  <figcaption>Measured on the output at Vocode 100%. The sidechain's harmonics stay where they are, so the note is the sidechain's; their levels take the vowel's shape, so the word is the voice's.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Vocode</strong> puts the sidechain's sound in the voice's place: a synth that talks. The sidechain is cut into 20 bands, three to an octave from 90&nbsp;Hz to 9&nbsp;kHz, and each band is made as loud as the voice is in it at that moment. 0% is the voice alone, 100% the talking sidechain alone, and in between the two are mixed.</li>
+  <li><strong>The notes are the sidechain's</strong>, chords included: play the pad, the chords or the melody that should speak on the sidechain's track. The Tune knobs do not change what the vocoder plays; they tune the voice that is mixed in below 100%.</li>
+  <li><strong>The loudness is the voice's.</strong> Each band is levelled, so a dull pad speaks about as clearly as a bright one, and the result is about as loud as the voice whatever the sidechain's level. A sound with many harmonics still speaks best: a sawtooth pad, strings, a bright lead. A sine has nothing to shape.</li>
+  <li><strong>No sidechain, no sound.</strong> While the sidechain is silent, the vocoder is too. As a note dies away it takes the words with it once it has fallen about 30&nbsp;dB.</li>
+  <li><strong>Consonants pass.</strong> S, t, k and breaths are noise, which no synth's notes can stand in for. Where the voice has no pitch it passes as it is, as long as the sidechain plays.</li>
+  <li><strong>Character and Shift still work</strong>: they change the voice before the vocoder listens to it, so Formant, Gender and Body move the vowels the sidechain speaks with.</li>
 </ul>
 
 <h3 id="voice-live-view">The live view</h3>
@@ -713,6 +752,7 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
   <li>The <strong>orange line</strong> is where the tuning puts it.</li>
   <li>The <strong>shaded rows</strong> are the notes the tuning steers toward, at the time they played. With Tune to Semitones every line is a target, so no rows are shaded.</li>
   <li>The lines break where the voice has no pitch: consonants, breaths, silence.</li>
+  <li>With Tune to Scale the shaded rows are the scale's notes.</li>
   <li>When it tunes to the sidechain (Amount above 0) and no notes have come in for the whole view, it says so.</li>
 </ul>
 
@@ -730,10 +770,12 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
   <li><strong>A giant:</strong> Pitch −7, Formant −5, Body Deep 60%, Colour Dark 30% (<em>Giant</em>). <strong>A small creature:</strong> Pitch +7, Formant +5, Body Thin 60%, Colour Bright 30% (<em>Small Creature</em>).</li>
   <li><strong>Gentle tuning</strong> that keeps the voice human: Amount 50%, Reach 1.5, Attack 150&nbsp;ms, Smooth 250&nbsp;ms, Release 400&nbsp;ms (<em>Follow Gently</em>).</li>
   <li><strong>Tight tuning</strong>, on the chord's notes: Amount 100%, Reach 2.5, Attack 20&nbsp;ms, Smooth 50&nbsp;ms (<em>Follow Closely</em>).</li>
-  <li><strong>Hard tuning</strong>, with no sidechain: Tune to Semitones, Amount 100%, Attack 0, Smooth 0 (<em>Snap to Semitones</em>).</li>
+  <li><strong>Hard tuning</strong>, with no sidechain: Tune to Semitones, Amount 100%, Attack 0, Smooth 0 (<em>Snap to Semitones</em>). <strong>In a key</strong>, so that nothing lands between the key's notes: Tune to Scale with the song's Key and Scale, Reach 12 (<em>Hard Tune in Key</em>).</li>
+  <li><strong>A voice that sings another track's melody:</strong> Tune to Sidechain, Notes 1, Amount 100%, Reach 12, Attack 0, Smooth 0 (<em>Sing the Melody</em>, <a href="#voice-melody">above</a>).</li>
+  <li><strong>A vocoder:</strong> Vocode 100%, Amount 0%, a pad or chords on the sidechain (<em>Vocoder</em>). <strong>The voice and a talking synth together:</strong> Sing the Melody with Vocode 50% (<em>Talking Synth</em>).</li>
 </ul>
 
-<p>The character presets switch tuning off (Amount 0%), and the tuning presets leave the character alone, so you can start from one and add the other.</p>
+<p>The character presets switch tuning off (Amount 0%), and the tuning and vocoder presets leave the character alone, so you can start from one and add the other.</p>
 
 <h3 id="voice-limits">Limits</h3>
 
@@ -741,7 +783,7 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
   <li><strong>One voice at a time.</strong> A choir, a chord, or a voice with music in the same recording has no single pitch. Pitch and tuning then leave it at its own pitch; Formant and the Character knobs still work.</li>
   <li><strong>The pitches it follows</strong> run from about 75&nbsp;Hz to 1400&nbsp;Hz: D2 to F6. A voice below that, such as a bass singer's lowest notes or the creaky end of a low spoken phrase, passes at its own pitch there.</li>
   <li><strong>20&nbsp;ms late.</strong> The whole output, dry sound included, is 20&nbsp;ms late at any sample rate. Music Maker makes up for it; in a host that does not, the voice plays 20&nbsp;ms late.</li>
-  <li><strong>The guide hears notes, not octaves.</strong> It knows a note's name (A, C sharp…) in any octave, and the voice goes to the nearest one.</li>
+  <li><strong>The guide hears notes, not octaves.</strong> It knows a note's name (A, C sharp…) in any octave. The voice takes the nearest one and follows the melody from there (<a href="#voice-melody">Singing a melody</a>), so a melody that spans more than about an octave and a half is folded into less.</li>
   <li><strong>Low notes are heard slowly.</strong> A new note after a rest is heard within about 50&nbsp;ms, even in the bass. But when a bass note moves on by a step without a rest, the guide takes about 0.4&nbsp;s to hear the change. When the sidechain falls silent, its notes end about 0.1&nbsp;s later, whatever their pitch, and Release starts then. A guide in the middle of the keyboard (a pad, chords, the melody) follows changes faster than a bass line.</li>
   <li><strong>A whisper is quieter.</strong> At full Breath the sound is about 5&nbsp;dB quieter than the voice it was made from, with peaks about as high as the voice's. Turn the track up if it should carry.</li>
 </ul>
@@ -751,9 +793,12 @@ cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumer
 <p>Without a host, <code>just voice</code> plays a WAV file through Tumeric Voice into another, with the controls as <code>name=value</code>:</p>
 
 <pre><code>just voice in.wav out.wav gender=0.7 pitch=3
-just voice in.wav out.wav guide=chords.wav amount=1 smooth=50</code></pre>
+just voice in.wav out.wav guide=chords.wav amount=1 smooth=50
+just voice in.wav out.wav guide=melody.wav notes=1 amount=1 reach=12 attack=0 smooth=0
+just voice in.wav out.wav to=scale key=a scale=minor amount=1 reach=12 attack=0 smooth=0
+just voice in.wav out.wav guide=pad.wav amount=0 vocode=1</code></pre>
 
-<p>The names are <code>gender</code>, <code>body</code>, <code>colour</code>, <code>breath</code> (−1 to 1, and 0 to 1 for breath), <code>pitch</code> and <code>formant</code> (semitones), <code>cents</code>, <code>guide=FILE.wav</code> (the sidechain, at the same sample rate), <code>to=sidechain</code> or <code>to=semitones</code>, <code>amount</code> and <code>mix</code> (0 to 1), <code>reach</code> (semitones), <code>attack</code>, <code>smooth</code> and <code>release</code> (ms) and <code>notes</code> (1 to 4). Without <code>guide=</code> only <code>to=semitones</code> tunes. The output is as long as the input, with the latency taken off the front.</p>
+<p>The names are <code>gender</code>, <code>body</code>, <code>colour</code>, <code>breath</code> (−1 to 1, and 0 to 1 for breath), <code>pitch</code> and <code>formant</code> (semitones), <code>cents</code>, <code>guide=FILE.wav</code> (the sidechain, at the same sample rate), <code>to=sidechain</code>, <code>to=semitones</code> or <code>to=scale</code>, <code>key</code> (<code>c</code>, <code>c#</code>, <code>d</code> … <code>b</code>) and <code>scale</code> (<code>major</code>, <code>minor</code>, <code>harmonic_minor</code>, <code>major_pentatonic</code>, <code>minor_pentatonic</code>), <code>amount</code>, <code>vocode</code> and <code>mix</code> (0 to 1), <code>reach</code> (semitones), <code>attack</code>, <code>smooth</code> and <code>release</code> (ms) and <code>notes</code> (1 to 4). Without <code>guide=</code> only <code>to=semitones</code> and <code>to=scale</code> tune, and <code>vocode</code> is silent. The output is as long as the input, with the latency taken off the front.</p>
 
 <h2 id="automation">Automation and ids</h2>
 

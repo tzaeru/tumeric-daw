@@ -2,8 +2,8 @@
 //! and where the tuning puts it.
 
 use fx_core::voice::{
-    ATTACK_MS, CENTS, FORMANT, NOTES, Notes, REACH, RELEASE_MS, SEMITONES, SMOOTH_MS, TuneTo,
-    Voice, VoiceMeter, VoiceSettings,
+    ATTACK_MS, CENTS, FORMANT, NOTES, Notes, REACH, RELEASE_MS, SEMITONES, SMOOTH_MS, Scale,
+    TuneTo, Voice, VoiceMeter, VoiceSettings,
 };
 use nih_plug::prelude::*;
 use plugin_ui::egui::{Align2, CornerRadius, Pos2, Rect, Sense, Stroke, TextStyle, Ui, pos2, vec2};
@@ -30,6 +30,9 @@ pub enum TuneTarget {
     #[id = "semitones"]
     #[name = "Semitones"]
     Semitones,
+    #[id = "scale"]
+    #[name = "Scale"]
+    Scale,
 }
 
 impl From<TuneTarget> for TuneTo {
@@ -37,6 +40,80 @@ impl From<TuneTarget> for TuneTo {
         match target {
             TuneTarget::Sidechain => TuneTo::Sidechain,
             TuneTarget::Semitones => TuneTo::Semitones,
+            TuneTarget::Scale => TuneTo::Scale,
+        }
+    }
+}
+
+/// The key a scale is in, C first: a variant's index is its pitch class. Ids from the contract.
+#[derive(Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Key {
+    #[id = "c"]
+    #[name = "C"]
+    C,
+    #[id = "c#"]
+    #[name = "C#"]
+    CSharp,
+    #[id = "d"]
+    #[name = "D"]
+    D,
+    #[id = "d#"]
+    #[name = "D#"]
+    DSharp,
+    #[id = "e"]
+    #[name = "E"]
+    E,
+    #[id = "f"]
+    #[name = "F"]
+    F,
+    #[id = "f#"]
+    #[name = "F#"]
+    FSharp,
+    #[id = "g"]
+    #[name = "G"]
+    G,
+    #[id = "g#"]
+    #[name = "G#"]
+    GSharp,
+    #[id = "a"]
+    #[name = "A"]
+    A,
+    #[id = "a#"]
+    #[name = "A#"]
+    ASharp,
+    #[id = "b"]
+    #[name = "B"]
+    B,
+}
+
+/// The scale tuned to; ids from the contract.
+#[derive(Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScaleChoice {
+    #[id = "major"]
+    #[name = "Major"]
+    Major,
+    #[id = "minor"]
+    #[name = "Minor"]
+    Minor,
+    #[id = "harmonic_minor"]
+    #[name = "Harm min"]
+    HarmonicMinor,
+    #[id = "major_pentatonic"]
+    #[name = "Maj pent"]
+    MajorPentatonic,
+    #[id = "minor_pentatonic"]
+    #[name = "Min pent"]
+    MinorPentatonic,
+}
+
+impl From<ScaleChoice> for Scale {
+    fn from(scale: ScaleChoice) -> Self {
+        match scale {
+            ScaleChoice::Major => Scale::Major,
+            ScaleChoice::Minor => Scale::Minor,
+            ScaleChoice::HarmonicMinor => Scale::HarmonicMinor,
+            ScaleChoice::MajorPentatonic => Scale::MajorPentatonic,
+            ScaleChoice::MinorPentatonic => Scale::MinorPentatonic,
         }
     }
 }
@@ -64,6 +141,10 @@ pub struct VoiceParams {
     pub tune_to: EnumParam<TuneTarget>,
     #[id = "notes"]
     pub notes: IntParam,
+    #[id = "key"]
+    pub key: EnumParam<Key>,
+    #[id = "scale"]
+    pub scale: EnumParam<ScaleChoice>,
     #[id = "amount"]
     pub amount: FloatParam,
     #[id = "reach"]
@@ -74,6 +155,8 @@ pub struct VoiceParams {
     pub smooth: FloatParam,
     #[id = "release"]
     pub release: FloatParam,
+    #[id = "vocode"]
+    pub vocode: FloatParam,
     #[id = "mix"]
     pub mix: FloatParam,
 }
@@ -111,6 +194,8 @@ impl Default for VoiceParams {
                     max: *NOTES.end() as i32,
                 },
             ),
+            key: EnumParam::new("Key", Key::C),
+            scale: EnumParam::new("Scale", ScaleChoice::Major),
             amount: percentage("Amount", defaults.amount),
             reach: skewed(
                 "Reach",
@@ -146,6 +231,7 @@ impl Default for VoiceParams {
                 " ms",
                 0,
             ),
+            vocode: percentage("Vocode", defaults.vocode),
             mix: mix(defaults.mix),
         }
     }
@@ -160,15 +246,16 @@ impl PresetParams for VoiceParams {
 impl Effect for VoiceEffect {
     const NAME: &'static str = "Tumeric Voice";
     const CLAP_ID: &'static str = "tumeric-quest.fx.voice";
-    const DESCRIPTION: &'static str = "Changes a recorded voice's character and pitch, and gently \
-                                       steers it toward the notes the sidechain plays";
+    const DESCRIPTION: &'static str = "Changes a voice's character and pitch, tunes it to the \
+                                       notes the sidechain plays or to a key, gently or hard, \
+                                       and vocodes it with the sidechain's sound";
     const FEATURES: &'static [ClapFeature] = &[
         ClapFeature::AudioEffect,
         ClapFeature::PitchShifter,
         ClapFeature::PitchCorrection,
         ClapFeature::Stereo,
     ];
-    const EDITOR_SIZE: (u32, u32) = (964, 394);
+    const EDITOR_SIZE: (u32, u32) = (1186, 394);
     const PRESETS: Library = Library {
         plugin: "fx-voice",
         env_var: Some("TUMERIC_FX_VOICE_PRESETS"),
@@ -190,6 +277,10 @@ impl Effect for VoiceEffect {
             include_str!("../presets/voice/follow-gently.ron"),
             include_str!("../presets/voice/follow-closely.ron"),
             include_str!("../presets/voice/snap-to-semitones.ron"),
+            include_str!("../presets/voice/sing-the-melody.ron"),
+            include_str!("../presets/voice/hard-tune-in-key.ron"),
+            include_str!("../presets/voice/vocoder.ron"),
+            include_str!("../presets/voice/talking-synth.ron"),
         ],
     };
     const SIDECHAIN: bool = true;
@@ -214,12 +305,16 @@ impl Effect for VoiceEffect {
             smooth_ms: p.smooth.value(),
             release_ms: p.release.value(),
             notes: p.notes.value().max(1) as u32,
+            key: p.key.value().to_index() as u32,
+            scale: p.scale.value().into(),
+            vocode: p.vocode.value(),
             mix: p.mix.value(),
         }
     }
 
     fn layout(p: &VoiceParams) -> Vec<Section<'_>> {
-        let to_semitones = p.tune_to.value() == TuneTarget::Semitones;
+        let to_sidechain = p.tune_to.value() == TuneTarget::Sidechain;
+        let to_scale = p.tune_to.value() == TuneTarget::Scale;
         vec![
             Section::new(
                 "Character",
@@ -276,15 +371,34 @@ impl Effect for VoiceEffect {
                         "Tune to",
                         "Sidechain: steer toward the notes another track plays; choose that \
                          track as this effect's sidechain in Music Maker. Semitones: steer \
-                         toward the nearest semitone",
+                         toward the nearest semitone. Scale: steer toward the nearest note of \
+                         Key and Scale",
                     ),
                     dimmed_if(
-                        to_semitones,
+                        !to_sidechain,
                         selector(
                             &p.notes,
                             "Notes",
                             "How many of the sidechain's notes to follow at once, the strongest \
-                             first: 1 follows the main note, 3 a chord",
+                             first: 1 follows a melody, 3 a chord",
+                        ),
+                    ),
+                    dimmed_if(
+                        !to_scale,
+                        knob(
+                            &p.key,
+                            "Key",
+                            "The key the song is in, for Tune to Scale: the scale's first note",
+                        ),
+                    ),
+                    dimmed_if(
+                        !to_scale,
+                        knob(
+                            &p.scale,
+                            "Scale",
+                            "The scale whose notes the voice is tuned to, for Tune to Scale: \
+                             major, minor, harmonic minor, or the five-note major and minor \
+                             pentatonic",
                         ),
                     ),
                     knob(
@@ -296,7 +410,8 @@ impl Effect for VoiceEffect {
                         &p.reach,
                         "Reach",
                         "Notes further away than this are left alone, so leaps and slides are \
-                         not pulled",
+                         not pulled. 12 reaches every note, for a voice that is to sing a \
+                         melody it did not sing",
                     ),
                     knob(
                         &p.attack,
@@ -307,8 +422,9 @@ impl Effect for VoiceEffect {
                     knob(
                         &p.smooth,
                         "Smooth",
-                        "How slowly the pull follows the voice: short flattens vibrato and \
-                         wobble, long keeps them and moves only where the note sits",
+                        "How slowly the pull follows the voice: 0 jumps from note to note, the \
+                         hard sound of pop vocal tuning; short flattens vibrato and wobble; \
+                         long keeps them and moves only where the note sits",
                     ),
                     knob(
                         &p.release,
@@ -316,6 +432,16 @@ impl Effect for VoiceEffect {
                         "How long the pull takes to let go when no note is in reach",
                     ),
                 ],
+            ),
+            Section::new(
+                "Vocoder",
+                [knob(
+                    &p.vocode,
+                    "Vocode",
+                    "Puts the sidechain's sound in the voice's place, speaking with the \
+                     voice's mouth: a synth that talks. 0 is the voice alone, 100% the \
+                     sidechain alone. Choose the synth's track as this effect's sidechain",
+                )],
             ),
             Section::new(
                 "Output",
@@ -402,11 +528,11 @@ const GUTTER: f32 = 34.0;
 /// The view spans at least an octave around the voice, and at most this many semitones.
 const LEAST_SPAN: i32 = 12;
 const MOST_SPAN: i32 = 30;
-const NAMES: [&str; 12] = [
+pub(crate) const NAMES: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ];
 const NO_SIGNAL: &str = "No sidechain signal: choose a sidechain track for this effect in Music \
-                         Maker, or set Tune to Semitones";
+                         Maker, or set Tune to Semitones or Scale";
 
 /// The last seconds, newest on the right, against one line per semitone: the voice's pitch as
 /// it comes in (after Pitch) and where the tuning puts it, over bands on the notes the tuning

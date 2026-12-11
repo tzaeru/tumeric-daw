@@ -374,14 +374,37 @@ fn every_effect_matches_the_contract() {
         ("formant", float(-6.0, 6.0, 0.0)),
         (
             "tune_to",
-            Spec::Enum(&["sidechain", "semitones"], "sidechain"),
+            Spec::Enum(&["sidechain", "semitones", "scale"], "sidechain"),
         ),
         ("notes", int(1, 4, 3)),
+        (
+            "key",
+            Spec::Enum(
+                &[
+                    "c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b",
+                ],
+                "c",
+            ),
+        ),
+        (
+            "scale",
+            Spec::Enum(
+                &[
+                    "major",
+                    "minor",
+                    "harmonic_minor",
+                    "major_pentatonic",
+                    "minor_pentatonic",
+                ],
+                "major",
+            ),
+        ),
         ("amount", float(0.0, 1.0, 0.6)),
-        ("reach", float(0.25, 6.0, 2.0)),
+        ("reach", float(0.25, 12.0, 2.0)),
         ("attack", float(0.0, 500.0, 60.0)),
         ("smooth", float(0.0, 500.0, 100.0)),
         ("release", float(10.0, 2_000.0, 250.0)),
+        ("vocode", float(0.0, 1.0, 0.0)),
         ("mix", float(0.0, 1.0, 1.0)),
     ]);
 }
@@ -461,7 +484,7 @@ fn every_effect_has_its_factory_presets() {
     check_presets::<TapeEffect>(&mut folders, 2);
     check_presets::<DuckerEffect>(&mut folders, 2);
     // The voice's starting points: the changes asked for, and the ways of tuning.
-    check_presets::<VoiceEffect>(&mut folders, 17);
+    check_presets::<VoiceEffect>(&mut folders, 21);
 }
 
 /// What a state saved before the divisions grew holds: each division id with the index a host's
@@ -500,14 +523,14 @@ fn enum_params_stand_for_the_core_values_with_their_ids_also_in_old_states() {
     use fx_core::lfo::LfoWave;
     use fx_core::tempo::NoteDivision;
     use fx_core::vintage_reverb::VintageMode;
-    use fx_core::voice::TuneTo;
+    use fx_core::voice::{Scale, TuneTo};
 
     use super::params::{Division, Grid, PredelayDivision, Wave};
     use crate::chorus::SweepDivision;
     use crate::drive::DriveCurve;
     use crate::filter::FilterParams;
     use crate::vintage_reverb::{EchoDivision, Mode};
-    use crate::voice::TuneTarget;
+    use crate::voice::{Key, NAMES, ScaleChoice, TuneTarget};
 
     let division_id = |division: NoteDivision| division.id().to_owned();
     assert_ids::<Division>(|d| division_id(d.into()));
@@ -518,6 +541,8 @@ fn enum_params_stand_for_the_core_values_with_their_ids_also_in_old_states() {
     assert_ids::<Mode>(|m| VintageMode::from(m).id().to_owned());
     assert_ids::<DriveCurve>(|c| format!("{:?}", Curve::from(c)).to_lowercase());
     assert_ids::<TuneTarget>(|t| format!("{:?}", TuneTo::from(t)).to_lowercase());
+    assert_ids::<ScaleChoice>(|s| Scale::from(s).id().to_owned());
+    assert_ids::<Key>(|k| NAMES[k.to_index()].to_lowercase());
     for (index, id) in PredelayDivision::ids().unwrap().iter().enumerate() {
         let beats = PredelayDivision::from_index(index).beats();
         let division = NoteDivision::ALL.iter().find(|d| d.id() == *id);

@@ -272,16 +272,19 @@ Reacts to its stereo input port "Sidechain"; without one it passes the sound unt
 | `semitones` | -12..12 | 0 (pitch shift; the knob steps in whole semitones, fractions are kept) |
 | `fine` | -100..100 cents | 0 |
 | `formant` | -6..6 semitones | 0 (on top of what `gender` and `body` move) |
-| `tune_to` | `"sidechain" "semitones"` | `"sidechain"` |
+| `tune_to` | `"sidechain" "semitones" "scale"` | `"sidechain"` |
 | `notes` | int 1..4 | 3 (the sidechain's strongest notes followed) |
+| `key` | `"c" "c#" "d" "d#" "e" "f" "f#" "g" "g#" "a" "a#" "b"` | `"c"` (the key `tune_to` `"scale"` tunes to) |
+| `scale` | `"major" "minor" "harmonic_minor" "major_pentatonic" "minor_pentatonic"` | `"major"` |
 | `amount` | 0..1 | 0.6 (0 switches tuning off) |
-| `reach` | 0.25..6 semitones log | 2 |
+| `reach` | 0.25..12 semitones log | 2 (12 reaches every note) |
 | `attack` | 0..500, mid 60 | 60 |
 | `smooth` | 0..500, mid 100 | 100 |
 | `release` | 10..2000 log | 250 |
+| `vocode` | 0..1 | 0 (1 is the sidechain's sound alone, shaped by the voice) |
 | `mix` | 0..1 | 1 |
 
-Steers toward the notes on its stereo input port "Sidechain" while `tune_to` is `"sidechain"`; without one it only changes the voice. Reports about 20 ms of latency.
+Steers toward the notes on its stereo input port "Sidechain" while `tune_to` is `"sidechain"`, and vocodes with that port's sound while `vocode` is above 0; without one it only changes the voice and tunes to semitones or a scale. Reports about 20 ms of latency.
 
 ## Tumeric Sampler (`sampler`) — `tumeric-quest.sampler`
 

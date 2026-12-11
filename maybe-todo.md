@@ -25,7 +25,10 @@ Ideas for later. Nothing here is planned or promised.
 - Hear a moving bass sooner: a bass stepping a semitone without a rest takes about 0.4 s to be heard, because the low resonators are narrow. Its harmonics move just as far and could tell sooner.
 - Follow lower voices: the tracker stops at 75 Hz (D2), so a bass singer's lowest notes and creaky low speech pass unshifted. 60 Hz would make the latency 25 ms.
 - Less latency for higher voices: a "high voice" switch that follows only from 150 Hz up would halve the latency, to 10 ms.
-- Tune to a key: a key and scale (A minor, D major…) as a third Tune to choice, for tuning without a sidechain or between its chords.
+- Hold the last note: when the sidechain goes quiet under a voice that sings on, keep its last note instead of letting go over Release.
+- Octaves from the guide: it hears pitch classes only, so a melody wider than about an octave and a half is folded. Its strongest note's octave could be heard as well.
+- A scale of your own: twelve switches instead of the five built-in scales.
+- Vocoder controls: the number of bands (8 for the old robot sound), a noise carrier for unpitched sound instead of passing the voice, a formant shift of its own.
 - Harmony voices: one or two copies of the voice tuned to other notes of the sidechain's chord, for backing vocals from one take.
 
 ## Tumeric Vox

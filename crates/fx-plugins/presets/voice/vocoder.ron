@@ -1,0 +1,11 @@
+// A vocoder: the synth on the sidechain speaks with the voice's mouth, and the voice's own sound
+// is gone. Choose the synth's track as this effect's sidechain in Music Maker and play chords or
+// a melody there. Tuning is off: the notes are the synth's.
+(
+    format: 1,
+    name: "Vocoder",
+    params: {
+        "vocode": 1,
+        "amount": 0,
+    },
+)

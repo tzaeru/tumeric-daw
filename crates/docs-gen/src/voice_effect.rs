@@ -1,6 +1,7 @@
 //! Tumeric Voice: a sung vowel's harmonics before and after Pitch and Formant, the tuner pulling
-//! a voice toward the sidechain's note over its attack, smooth and release, and the editor with
-//! its live view of a short melody tuned to chords. Part of the effects component.
+//! a voice toward the sidechain's note over its attack, smooth and release, a voice on one pitch
+//! singing the sidechain's melody, a sawtooth vocoded with a vowel, and the editor with its live
+//! view of a short melody tuned to chords. Part of the effects component.
 
 use std::f32::consts::TAU;
 use std::io;
@@ -20,6 +21,8 @@ use crate::signals::{SR, magnitude_at};
 pub fn generate(out: &Output) -> io::Result<()> {
     out.svg("fx-voice-shift.svg", shift_chart())?;
     out.svg("fx-voice-tuning.svg", tuning_chart())?;
+    out.svg("fx-voice-melody.svg", melody_chart())?;
+    out.svg("fx-voice-vocoder.svg", vocoder_chart())?;
     editor_with_melody(out)
 }
 
@@ -344,6 +347,149 @@ fn tuning_chart() -> Svg {
         let tuned = run(&tight(smooth_ms), &vibrato, &[], |_| ());
         plot.line(pitch_track(&tuned, 0.9), class);
     }
+    svg
+}
+
+/// A voice that stays 30 cents above F♯3 while the sidechain plays a melody an octave higher:
+/// with Smooth at 0 it lands on each note at once, in its own octave, and with a longer Smooth
+/// it glides there.
+fn melody_chart() -> Svg {
+    let mut svg = Svg::new(
+        720.0,
+        270.0,
+        "Measured pitch of a voice held on one pitch through Tumeric Voice while the sidechain \
+         plays a melody: with Amount 100%, Reach 12, Attack 0 and Smooth 0 it steps onto each of \
+         the melody's notes at once, and with Smooth 60 ms it glides onto them",
+    );
+    const OWN: f32 = 54.3;
+    const NOTE_SECONDS: f32 = 0.4;
+    const LINE: [f32; 10] = [55.0, 57.0, 59.0, 60.0, 62.0, 60.0, 59.0, 57.0, 55.0, 52.0];
+    let seconds = LINE.len() as f32 * NOTE_SECONDS;
+    let voice = sung(seconds, |_| Some(OWN));
+    let guide: Vec<f32> = LINE
+        .iter()
+        .flat_map(|&key| chord(&[key + 12.0], NOTE_SECONDS))
+        .collect();
+    let stepping = VoiceSettings {
+        notes: 1,
+        amount: 1.0,
+        reach: 12.0,
+        attack_ms: 0.0,
+        smooth_ms: 0.0,
+        ..VoiceSettings::default()
+    };
+    let gliding = VoiceSettings {
+        smooth_ms: 60.0,
+        ..stepping
+    };
+    // The output is the effect's latency late, which a host makes up for.
+    let latency = Voice::new(SR).latency_samples() as f32 / SR;
+    let in_time = |settings: &VoiceSettings| -> Vec<(f32, f32)> {
+        pitch_track(&run(settings, &voice, &guide, |_| ()), 0.05)
+            .into_iter()
+            .map(|(time, key)| (time - latency, key))
+            .collect()
+    };
+    svg.legend(
+        56.0,
+        22.0,
+        &[
+            ("input", "as sung"),
+            ("output", "Sing the Melody (Smooth 0)"),
+            ("r0", "Smooth 60 ms"),
+            ("ref", "the sidechain's notes"),
+        ],
+    );
+    let names = [
+        (52.0, "E3"),
+        (55.0, "G3"),
+        (57.0, "A3"),
+        (59.0, "B3"),
+        (60.0, "C4"),
+        (62.0, "D4"),
+    ];
+    let frame = Frame::new(56.0, 60.0, 648.0, 150.0);
+    let y = Axis::linear(51.0, 63.0)
+        .ticks(names.map(|(key, name)| (key, name.to_owned())))
+        .title("pitch");
+    let x = Axis::linear(0.0, seconds)
+        .ticks(seconds_ticks(seconds, 0.5))
+        .title("time (s)");
+    let mut plot = svg.plot(frame, x, y);
+    plot.title("The sidechain plays G A B C D C B A G E, an octave above the voice");
+    for (index, &key) in LINE.iter().enumerate() {
+        let start = index as f32 * NOTE_SECONDS;
+        plot.line([(start, key), (start + NOTE_SECONDS, key)], "ref thin");
+    }
+    plot.line([(0.0, OWN), (seconds, OWN)], "input");
+    plot.line(in_time(&gliding), "r0");
+    plot.line(in_time(&stepping), "output");
+    svg
+}
+
+/// A sawtooth on A2 before and after it is vocoded with a sung "ah": harmonic by harmonic.
+fn vocoder_chart() -> Svg {
+    const KEY: f32 = 45.0;
+    const TOP_HZ: f32 = 4_000.0;
+    let mut svg = Svg::new(
+        720.0,
+        270.0,
+        "Measured harmonics of a sawtooth on the sidechain before and after Tumeric Voice vocodes \
+         it with a sung ah: the sawtooth keeps its harmonics, and their levels take the shape of \
+         the vowel's three resonances",
+    );
+    let voice = sung(1.5, |_| Some(54.3));
+    let carrier = chord(&[KEY], 1.5);
+    let vocoder = VoiceSettings {
+        amount: 0.0,
+        vocode: 1.0,
+        ..VoiceSettings::default()
+    };
+    let spoken = run(&vocoder, &voice, &carrier, |_| ());
+    let steady = &carrier[carrier.len() - SR as usize / 2..];
+    let strongest = (1..=(TOP_HZ / key_hz(KEY)) as usize)
+        .map(|n| magnitude_at(steady, (n as f32 * key_hz(KEY)) as f64) as f32)
+        .fold(1e-9, f32::max);
+    let before = harmonics(&carrier, KEY, TOP_HZ, strongest);
+    let after = harmonics(&spoken, KEY, TOP_HZ, strongest);
+    svg.legend(
+        56.0,
+        22.0,
+        &[
+            ("input", "the sidechain: a sawtooth (110 Hz)"),
+            ("output", "Vocode 100%, with a sung ah"),
+        ],
+    );
+    let frame = Frame::new(56.0, 60.0, 648.0, 150.0);
+    let x = Axis::linear(0.0, TOP_HZ)
+        .ticks((0..=4).map(|k| {
+            let label = if k == 0 {
+                "0".to_owned()
+            } else {
+                format!("{k}k")
+            };
+            (k as f32 * 1_000.0, label)
+        }))
+        .title("frequency (Hz)");
+    let y = Axis::linear(-60.0, 6.0)
+        .ticks(db_ticks(&[-60.0, -40.0, -20.0, 0.0]))
+        .title("dB");
+    let mut plot = svg.plot(frame, x, y);
+    plot.title("The sidechain keeps its harmonics and takes the vowel's shape");
+    for (index, (hz, _)) in AH.iter().enumerate() {
+        plot.vline(*hz, "ref thin");
+        plot.label(
+            (*hz, 6.0),
+            (3.0, 12.0),
+            &format!("F{}", index + 1),
+            "small muted",
+            Anchor::Start,
+        );
+    }
+    plot.line(before.iter().copied(), "input thin");
+    plot.dots(before.iter().copied(), "input", 2.5);
+    plot.line(after.iter().copied(), "output");
+    plot.dots(after.iter().copied(), "output", 3.0);
     svg
 }
 

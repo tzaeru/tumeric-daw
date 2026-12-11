@@ -1,0 +1,17 @@
+// Makes a spoken or sung voice sing the melody another track plays: the hard, stepped sound of
+// pop vocal tuning. Choose the melody's track as this effect's sidechain in Music Maker. The
+// voice lands on the melody's note at once, in the octave nearest to it, and is carried along
+// as the melody moves. Turn Smooth up for a glide between notes.
+(
+    format: 1,
+    name: "Sing the Melody",
+    params: {
+        "tune_to": "sidechain",
+        "notes": 1,
+        "amount": 1,
+        "reach": 12,
+        "attack": 0,
+        "smooth": 0,
+        "release": 100,
+    },
+)

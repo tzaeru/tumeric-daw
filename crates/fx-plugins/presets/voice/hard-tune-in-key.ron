@@ -1,0 +1,17 @@
+// Hard tuning to a key, with no sidechain: every moment lands on the nearest note of the scale at
+// once, so a slide becomes steps and nothing lands between the key's notes. Set Key and Scale to
+// the song's; it starts in C major.
+(
+    format: 1,
+    name: "Hard Tune in Key",
+    params: {
+        "tune_to": "scale",
+        "key": "c",
+        "scale": "major",
+        "amount": 1,
+        "reach": 12,
+        "attack": 0,
+        "smooth": 0,
+        "release": 100,
+    },
+)

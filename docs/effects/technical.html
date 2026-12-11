@@ -842,7 +842,7 @@ out    = dry + (wet − dry) · mix</code></pre>
 <h2 id="voice">Voice</h2>
 
 <figure>
-<svg class="diagram" viewBox="0 0 780 250" role="img" aria-label="Tumeric Voice. The input goes into two delay lines. The tracker follows the voice's pitch every 4 ms and tells the shifter its cycle and the tuner its pitch. The guide hears which notes the sidechain plays and tells the tuner. The tuner turns the two into a pitch shift for the shifter. The shifter lays the voice out one grain per cycle at the new pitch and formants; the tone stage adds the shelves and the breath; the mix blends it with the dry input, 20 ms late like the wet sound.">
+<svg class="diagram" viewBox="0 0 940 256" role="img" aria-label="Tumeric Voice. The input goes into two delay lines. The tracker follows the voice's pitch every 4 ms and tells the shifter its cycle and the tuner its pitch. The guide hears which notes the sidechain plays and tells the tuner. The tuner turns the two into a pitch shift for the shifter. The shifter lays the voice out one grain per cycle at the new pitch and formants; the tone stage adds the shelves and the breath; the vocoder can put the sidechain's sound, 20 ms late, in the voice's place, band by band; the mix blends the result with the dry input, 20 ms late like the wet sound.">
   <defs>
     <marker id="vo-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
     <marker id="vo-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
@@ -861,14 +861,18 @@ out    = dry + (wet − dry) · mix</code></pre>
   <rect x="470" y="36" width="130" height="48" rx="6" class="box"/>
   <text x="535" y="56" text-anchor="middle">Tone</text>
   <text x="535" y="74" text-anchor="middle" class="sub">shelves, breath</text>
-  <line x1="600" y1="60" x2="649" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
-  <text x="612" y="52" class="sub">wet</text>
-  <rect x="650" y="36" width="64" height="48" rx="6" class="box"/>
-  <text x="682" y="65" text-anchor="middle">Mix</text>
-  <line x1="714" y1="60" x2="743" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
-  <text x="748" y="64">out</text>
-  <path d="M125,36 V18 H682 V35" class="key" marker-end="url(#vo-key)"/>
-  <text x="400" y="12" text-anchor="middle" class="key-text">dry, 20 ms late</text>
+  <line x1="600" y1="60" x2="629" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <rect x="630" y="36" width="130" height="48" rx="6" class="box"/>
+  <text x="695" y="56" text-anchor="middle">Vocoder</text>
+  <text x="695" y="74" text-anchor="middle" class="sub">20 bands</text>
+  <line x1="760" y1="60" x2="809" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="772" y="52" class="sub">wet</text>
+  <rect x="810" y="36" width="64" height="48" rx="6" class="box"/>
+  <text x="842" y="65" text-anchor="middle">Mix</text>
+  <line x1="874" y1="60" x2="903" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="908" y="64">out</text>
+  <path d="M125,36 V18 H842 V35" class="key" marker-end="url(#vo-key)"/>
+  <text x="480" y="12" text-anchor="middle" class="key-text">dry, 20 ms late</text>
 
   <path d="M34,60 V130 H89" class="wire" marker-end="url(#vo-arrow)"/>
   <rect x="90" y="110" width="130" height="40" rx="6" class="box"/>
@@ -881,6 +885,9 @@ out    = dry + (wet − dry) · mix</code></pre>
 
   <text x="8" y="216">sidechain</text>
   <line x1="72" y1="212" x2="89" y2="212" class="wire" marker-end="url(#vo-arrow)"/>
+  <circle cx="80" cy="212" r="3" class="key-fill"/>
+  <path d="M80,212 V246 H695 V85" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="460" y="240" class="sub">the sidechain's sound, 20 ms late</text>
   <rect x="90" y="192" width="130" height="40" rx="6" class="box"/>
   <text x="155" y="210" text-anchor="middle">Guide</text>
   <text x="155" y="226" text-anchor="middle" class="sub">81 resonators</text>
@@ -896,7 +903,7 @@ out    = dry + (wet − dry) · mix</code></pre>
 <figcaption><code>Voice::process_keyed</code> (<code>voice.rs</code>). Both channels go through the same grains; the tracker hears their mean, the guide the sidechain's.</figcaption>
 </figure>
 
-<p>The tracker, guide, tuner, shifter and tone stage are each a module of <code>voice/</code>. One voice at a time: a choir or a chord has no single pitch and passes with only its formants and tone changed.</p>
+<p>The tracker, guide, scale, tuner, shifter, tone stage and vocoder are each a module of <code>voice/</code>. One voice at a time: a choir or a chord has no single pitch and passes with only its formants and tone changed.</p>
 
 <h3 id="voice-tracker">Following the pitch</h3>
 
@@ -955,24 +962,55 @@ notes       = the strongest classes, up to Notes: a class joins at 50% of the st
 
 <h3 id="voice-tuner">The tuner</h3>
 
-<p>At every reading of the tracker the tuner (<code>voice/tuner.rs</code>) takes the voice's pitch <code>p</code>, as a key number after Pitch and Fine, and the notes to steer toward: the guide's, or every semitone.</p>
+<p>At every reading of the tracker the tuner (<code>voice/tuner.rs</code>) takes the voice's pitch <code>p</code>, as a key number after Pitch and Fine, and the notes to steer toward: the guide's, every semitone, or the notes of Key and Scale (<code>voice/scale.rs</code>: major, minor, harmonic minor and the two pentatonics, as semitones up from the key's note).</p>
 
-<pre><code>near   = the note nearest to p, in any octave
-aim    = the note aimed for last time, while it still plays and is no more than
-         0.6 semitones further than near; else near
-centre = p averaged over 120 ms, restarted on a step of more than a semitone
-hold   = clamp((Reach − |aim − centre|) / (0.25 · Reach), 0, 1)
-toward → Amount · (aim − p)     over Smooth; jumps there while grip is under 2%
-grip   → hold                   over Attack while rising, over Release while falling
-shift  = grip · toward          semitones, added to Pitch and Fine</code></pre>
+<pre><code>k       = each note, in the octave below p and in the one above
+off(k)  = |k − p|                              how far the voice is from the note
+leap(k) = |k − aim|                            how far the note is from the last aim; 0 without one
+cost(k) = off(k) + min(off(k) / 2, 1) · leap(k)
+aim     = the k with the least cost, of those with hold(k) above 0
+centre  = p averaged over 120 ms, restarted on a step of more than a semitone
+hold(k) = clamp((Reach − |k − centre|) / (0.25 · Reach), 0, 1);   1 at Reach 12
+toward  → Amount · (aim − p)     over Smooth; jumps there while grip is under 2%
+grip    → hold(aim)              over Attack while rising, over Release while falling
+shift   = grip · toward          semitones, added to Pitch and Fine</code></pre>
 
 <ul>
   <li>"Over T" is a one-pole glide, 63% of the way in T; 0 jumps.</li>
-  <li><strong>Reach</strong> is asked of where the voice sits (<code>centre</code>), not of every wobble, and its edge is soft: full hold up to 75% of Reach, none at Reach, so a note near the edge is pulled part of the way and nothing beyond it is touched.</li>
-  <li><strong>Keeping its note</strong> (<code>aim</code>) stops vibrato half way between two notes from being thrown from one to the other.</li>
-  <li><strong>Smooth</strong> sets what is corrected. A goal that follows every reading cancels the wobble too; one that follows slowly cancels only the average offset, so vibrato stays, centred on the note. Measured: vibrato of ±0.35 semitones at 5.5&nbsp;Hz stays at Smooth 100&nbsp;ms and is flattened under 0.1 semitones at 5&nbsp;ms.</li>
+  <li><strong>Choosing the note.</strong> The nearest note wins, but a note's distance from the last aim counts too: in full for a voice two semitones or more off the note, less the nearer the voice is, and not at all for a voice on it. Three things follow.
+    <ul>
+      <li>A voice on a note gets it, whatever was aimed for before: a sung leap is never undone.</li>
+      <li>A voice between two notes keeps the one it is aiming for until it is 60% of the way to a neighbour a semitone off, two thirds of the way to one a whole tone off. Vibrato half way between two notes is not thrown from one to the other.</li>
+      <li>A voice that is on none of the notes, as a spoken one is, goes with the guide's melody: the next note is taken in the octave nearest the last one, not the one nearest the voice, until that is about ten semitones from the voice. The guide gives pitch classes only; this is what makes a melody of them.</li>
+    </ul>
+  </li>
+  <li><strong>The aim is kept</strong> through silence and consonants for 2&nbsp;s, so the next word carries the line on. After that the nearest note is taken afresh.</li>
+  <li><strong>Reach</strong> is asked of where the voice sits (<code>centre</code>), not of every wobble, and its edge is soft: full hold up to 75% of Reach, none at Reach, so a note near the edge is pulled part of the way and nothing beyond it is touched. At 12 there is no edge: every note in the two octaves around the voice is held in full, so a full Amount always lands on a note.</li>
+  <li><strong>Smooth</strong> sets what is corrected. A goal that follows every reading cancels the wobble too; one that follows slowly cancels only the average offset, so vibrato stays, centred on the note. Measured: vibrato of ±0.35 semitones at 5.5&nbsp;Hz stays at Smooth 100&nbsp;ms and is flattened under 0.1 semitones at 5&nbsp;ms. At Smooth 0 and Attack 0 a change of note is a step: the output is on the new note within about 20&nbsp;ms.</li>
   <li>Without a pitch (consonants, breath) the shift holds. A gap of more than 120&nbsp;ms starts a new phrase: the grip goes back to 0, so the next note gets the Attack again.</li>
-  <li>Measured: an off-key six-note melody with vibrato against A minor and D major chords lands within 5 cents of the chord's notes at Amount 100%, also with noise hits in the sidechain, and moves about 60% of the way at the default Amount.</li>
+  <li>Measured: an off-key six-note melody with vibrato against A minor and D major chords lands within 5 cents of the chord's notes at Amount 100%, also with noise hits in the sidechain, and moves about 60% of the way at the default Amount. A synthetic "ah" held 30 cents above F♯3 against a sawtooth playing G A B C D C B A G E an octave higher comes out within 0.1 semitones of each note in its own octave, the D included, which is nearer an octave down (<code>tests/effects/voice.rs</code>). In a song, Tumeric Vox speaking words on one pitch against an electric piano's melody is about 2 cents from the piano's note at the median, and within 15 cents for 95% of the time, the steps between notes included.</li>
+</ul>
+
+<h3 id="voice-vocoder">The vocoder</h3>
+
+<p>The vocoder (<code>voice/vocoder.rs</code>) is a channel vocoder after the tone stage. The voice is the modulator and the sidechain the carrier, delayed by the latency so that it meets the voice it is shaped by. Both go through the same 20 bands, their centres evenly spaced in pitch from 90&nbsp;Hz to 9&nbsp;kHz, a factor of 1.27 apart, three to the octave. A band is two state-variable band-passes in a row with a Q of 2.7: each passes −1.5&nbsp;dB where the band meets its neighbour.</p>
+
+<pre><code>v_b      = band b of the voice, both channels' mean
+c_b      = band b of the sidechain, each channel
+V_b, C_b = their powers, followed over 4 ms rising and 20 ms falling
+floor    = max(0.03² · the loudest C_b of the last second, 0.003²)
+gain_b   = √(V_b / max(C_b, peak(c_b²) / 4², floor))
+spoken   = Σ ±gain_b · c_b                      the sign alternates from band to band
+out      = (1 − u) · spoken + u · plays · voice   u: 0 while the voice has a pitch, 1 while not
+wet      = voice + (out − voice) · Vocode</code></pre>
+
+<ul>
+  <li><strong>Levelled bands.</strong> Dividing by the carrier's own power in the band makes each band come out with the power the voice has in it: the result has the voice's spectrum and loudness whatever the carrier's level and tilt. A classic vocoder multiplies only, and a dull carrier then speaks dully. Measured on Tumeric Vox speaking and holding a vowel through a sawtooth melody: the output's level is within 1.5&nbsp;dB of the voice's and its peaks 2–3&nbsp;dB under the voice's. Band by band it follows the voice as closely as 20 bands can: the peaks of the resonances within a few dB, a narrow valley between two of them filled in by up to 12&nbsp;dB.</li>
+  <li><strong>The floor.</strong> A band is brought up from at most 30&nbsp;dB under the carrier's loudest band of the last second, and never from under −50&nbsp;dB: what the carrier does not play stays quiet, and a note dying away takes the words with it. <code>plays</code> is how far the carrier's loudest band is above the floor, at most 1.</li>
+  <li><strong>Peaks.</strong> A power takes a few ms to rise, and a carrier's note can start faster. The carrier's squared peak is followed too, falling over 20&nbsp;ms, and a band's gain is held so that its peaks stay within 4 times the voice's level in it, also as a note starts.</li>
+  <li><strong>Alternating signs.</strong> Where two bands meet, each band's pair of filters has turned a tone 65° the one way or the other, 131° apart: added as they are, neighbours would cancel in part and leave a dip between every two bands. With every other band inverted they are 49° apart and add up.</li>
+  <li><strong>Unpitched sound passes.</strong> The tracker's reading says whether the voice has a pitch. While it has none (consonants, breath, a whisper) the voice itself is passed, as long as the carrier plays; the change takes 6&nbsp;ms. Silence in the carrier is silence out.</li>
+  <li>The vocoder runs only while Vocode is above 0, and is reset when it comes back to 0. The Tune knobs act on the voice before it, so below 100% the tuned voice and the speaking sidechain are mixed.</li>
 </ul>
 
 <h3 id="voice-character">Character</h3>
@@ -993,8 +1031,8 @@ breath       = Breath + 0.12 · max(Gender, 0)</code></pre>
 <h3 id="voice-cost">Tail, cost and the live view</h3>
 
 <ul>
-  <li><strong>Tail:</strong> the latency plus the last grain's fall, longest with the formants at their lowest, where grains are read slowest.</li>
-  <li><strong>Cost:</strong> 10&nbsp;s at 48&nbsp;kHz in 0.22&nbsp;s at neutral settings and 0.29&nbsp;s with Pitch +12, Formant −6, Breath and tuning on, optimised: under 3% of one core. The tracker's difference function is the most of it.</li>
+  <li><strong>Tail:</strong> the latency plus the last grain's fall, longest with the formants at their lowest, where grains are read slowest, plus 0.14&nbsp;s for the vocoder's levels to fall.</li>
+  <li><strong>Cost:</strong> 10&nbsp;s at 48&nbsp;kHz in 0.22&nbsp;s at neutral settings and 0.29&nbsp;s with Pitch +12, Formant −6, Breath and tuning on, optimised: under 3% of one core. The tracker's difference function is the most of it. The vocoder's 120 filters cost about as much again: 0.5&nbsp;s with Vocode on, 5% of one core.</li>
   <li><strong>Real time:</strong> everything is sized in <code>new</code>; measured, no allocation in <code>set</code> or <code>process_keyed</code> through every preset at 44.1, 48 and 96&nbsp;kHz. Input and sidechain samples pass <code>effect::finite</code>; a NaN or +46&nbsp;dB burst leaves the output finite and the pitch followed again right after.</li>
   <li><strong>Meter:</strong> <code>meter()</code> returns a <code>VoiceMeter</code>: the voice's pitch after Pitch and Fine (<code>None</code> without one), the tuner's shift, and the notes steered toward. The plugin reads it every 5&nbsp;ms for its live view.</li>
 </ul>
@@ -1026,9 +1064,9 @@ breath       = Breath + 0.12 · max(Gender, 0)</code></pre>
     <tr><td>Compressor Sidechain</td><td>at once; the gain follows at the attack or release time</td></tr>
     <tr><td>Ducker Depth, Threshold</td><td>20&nbsp;ms; Silent, at the top of Depth, fades in and out over 20&nbsp;ms</td></tr>
     <tr><td>Ducker Key Filter, Listen</td><td>the corner 20&nbsp;ms in octaves; on and off at its Off end, and Listen, a 10&nbsp;ms crossfade</td></tr>
-    <tr><td>Voice Gender, Body and Colour (their shelves), Breath, Mix</td><td>20&nbsp;ms</td></tr>
+    <tr><td>Voice Gender, Body and Colour (their shelves), Breath, Vocode, Mix</td><td>20&nbsp;ms</td></tr>
     <tr><td>Voice Pitch, Fine and Formant, and Gender's and Body's formant shift</td><td>from the next reading (4&nbsp;ms), grain by grain</td></tr>
-    <tr><td>Voice Amount, Reach, Attack, Smooth, Release, Tune to, Notes</td><td>at once; Attack, Smooth and Release are the smoothing</td></tr>
+    <tr><td>Voice Amount, Reach, Attack, Smooth, Release, Tune to, Notes, Key, Scale</td><td>at once; Attack, Smooth and Release are the smoothing</td></tr>
     <tr><td>Other selectors and switches: wave, sync, steps of, ping-pong</td><td>at once</td></tr>
   </tbody>
 </table></div>

@@ -1,22 +1,26 @@
 //! Tumeric Voice: changes the character of a sung or spoken voice (more feminine or masculine,
-//! deeper or thinner, darker or brighter, breathier), moves its pitch, and gently steers it
-//! toward the notes another line of music plays on the sidechain.
+//! deeper or thinner, darker or brighter, breathier), moves its pitch, tunes it to the notes
+//! another line of music plays on the sidechain or to a key, from a gentle lean to a hard
+//! snap, and can hand its words to the sidechain's sound as a vocoder does.
 //!
 //! Signal flow: the input is kept in two lines. A [`tracker`] follows the voice's pitch; a
-//! [`guide`] hears the sidechain's notes; a [`tuner`] turns the two into a small pitch shift
-//! that grows and lets go smoothly. The [`shifter`] re-lays the voice one glottal cycle at a
-//! time, which moves pitch and formants apart from each other, and the [`tone`] stage adds the
-//! shelves and the breath.
+//! [`guide`] hears the sidechain's notes, or a [`scale`] names a key's; a [`tuner`] turns the
+//! two into a pitch shift that grows and lets go as set. The [`shifter`] re-lays the voice one
+//! glottal cycle at a time, which moves pitch and formants apart from each other, and the
+//! [`tone`] stage adds the shelves and the breath. Last, the [`vocoder`] can put the
+//! sidechain's sound in the voice's place, shaped by the voice band by band.
 //!
 //! One voice at a time: a choir or a chord has no single pitch to follow, and passes through
 //! with only its formants and tone changed. The output is [`Shifter::latency`] late, dry signal
 //! included, about 20 ms.
 
 pub mod guide;
+pub mod scale;
 pub mod shifter;
 pub mod tone;
 pub mod tracker;
 pub mod tuner;
+pub mod vocoder;
 
 use std::ops::RangeInclusive;
 
@@ -27,10 +31,12 @@ use crate::smoothing::Smoother;
 
 use guide::Guide;
 pub use guide::{MAX_NOTES, Notes, hz_key, key_hz};
+pub use scale::Scale;
 use shifter::{Shift, Shifter};
 use tone::{Character, Tone};
 use tracker::{Reading, Tracker};
 use tuner::{Tuner, Tuning};
+use vocoder::Vocoder;
 
 pub const GENDER: RangeInclusive<f32> = -1.0..=1.0;
 pub const BODY: RangeInclusive<f32> = -1.0..=1.0;
@@ -40,11 +46,12 @@ pub const SEMITONES: RangeInclusive<f32> = -12.0..=12.0;
 pub const CENTS: RangeInclusive<f32> = -100.0..=100.0;
 pub const FORMANT: RangeInclusive<f32> = -6.0..=6.0;
 pub const AMOUNT: RangeInclusive<f32> = 0.0..=1.0;
-pub const REACH: RangeInclusive<f32> = 0.25..=6.0;
+pub const REACH: RangeInclusive<f32> = 0.25..=12.0;
 pub const ATTACK_MS: RangeInclusive<f32> = 0.0..=500.0;
 pub const SMOOTH_MS: RangeInclusive<f32> = 0.0..=500.0;
 pub const RELEASE_MS: RangeInclusive<f32> = 10.0..=2000.0;
 pub const NOTES: RangeInclusive<u32> = 1..=MAX_NOTES;
+pub const VOCODE: RangeInclusive<f32> = 0.0..=1.0;
 
 /// What the voice is steered toward.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -54,6 +61,8 @@ pub enum TuneTo {
     Sidechain,
     /// The nearest semitone, whatever plays.
     Semitones,
+    /// The nearest note of a key and scale, whatever plays.
+    Scale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -86,6 +95,11 @@ pub struct VoiceSettings {
     pub release_ms: f32,
     /// How many of the sidechain's notes are followed at once, the strongest first.
     pub notes: u32,
+    /// The key the scale is in, for [`TuneTo::Scale`]: C is 0, C♯ 1, up to B, 11.
+    pub key: u32,
+    pub scale: Scale,
+    /// 0..1: from the voice to the sidechain's sound speaking with the voice's mouth.
+    pub vocode: f32,
     pub mix: f32,
 }
 
@@ -106,6 +120,9 @@ impl Default for VoiceSettings {
             smooth_ms: 100.0,
             release_ms: 250.0,
             notes: 3,
+            key: 0,
+            scale: Scale::Major,
+            vocode: 0.0,
             mix: 1.0,
         }
     }
@@ -132,6 +149,12 @@ pub struct Voice {
     tuner: Tuner,
     shifter: Shifter,
     tone: Tone,
+    /// The sidechain as late as the voice comes out, for the vocoder.
+    carrier: [DelayLine; 2],
+    vocoder: Vocoder,
+    vocode: Smoother,
+    /// Whether the vocoder holds sound since its last reset.
+    vocoded: bool,
     /// The pitch and formant ratios in force, set at every reading.
     shift: Shift,
     mix: Smoother,
@@ -189,6 +212,7 @@ impl Voice {
             TuneTo::Sidechain if self.listens_to_sidechain() => self.guide.notes(),
             TuneTo::Sidechain => Notes::NONE,
             TuneTo::Semitones => Notes::ALL,
+            TuneTo::Scale => self.settings.scale.notes(self.settings.key),
         };
         let seconds = self.tracker.hop_samples() as f32 / self.sample_rate;
         let tuning = self.tuner.step(pitch, notes, &self.tuning(), seconds);
@@ -210,6 +234,7 @@ impl StereoEffect for Voice {
     fn new(sample_rate: f32) -> Self {
         let shifter = Shifter::new(sample_rate);
         let line = DelayLine::new(shifter.memory());
+        let carrier = DelayLine::new(shifter.latency() + 1);
         Self {
             sample_rate,
             settings: VoiceSettings::default(),
@@ -219,6 +244,10 @@ impl StereoEffect for Voice {
             tuner: Tuner::default(),
             shifter,
             tone: Tone::new(sample_rate),
+            carrier: [carrier.clone(), carrier],
+            vocoder: Vocoder::new(sample_rate),
+            vocode: Smoother::new(VoiceSettings::default().vocode, sample_rate),
+            vocoded: false,
             shift: Shift::NONE,
             mix: Smoother::new(VoiceSettings::default().mix, sample_rate),
             meter: VoiceMeter::default(),
@@ -227,9 +256,11 @@ impl StereoEffect for Voice {
     }
 
     fn reset(&mut self) {
-        for line in &mut self.lines {
+        for line in self.lines.iter_mut().chain(&mut self.carrier) {
             line.clear();
         }
+        self.vocoder.reset();
+        self.vocoded = false;
         self.tracker.reset();
         self.guide.reset();
         self.tuner.reset();
@@ -245,6 +276,7 @@ impl StereoEffect for Voice {
         self.settings = *settings;
         self.guide.set_limit(settings.notes);
         self.tone.set(&self.character(), snap);
+        self.vocode.set(clamp(settings.vocode, &VOCODE), snap);
         self.mix.set(clamp(settings.mix, &MIX), snap);
         if snap {
             self.shift = Shift {
@@ -276,12 +308,32 @@ impl StereoEffect for Voice {
             if let Some(reading) = self.tracker.push(0.5 * (input[0] + input[1])) {
                 self.heard(reading);
             }
+            let key = [key_sample(key_left, index), key_sample(key_right, index)];
             if listening {
-                let key = key_sample(key_left, index) + key_sample(key_right, index);
-                self.guide.push(0.5 * key);
+                self.guide.push(0.5 * (key[0] + key[1]));
+            }
+            for (line, &sample) in self.carrier.iter_mut().zip(&key) {
+                line.push(sample);
             }
             let shifted = self.shifter.next(&self.lines, self.shift);
-            let voice = self.tone.next(shifted);
+            let mut voice = self.tone.next(shifted);
+            let vocode = self.vocode.next();
+            if vocode > 0.0 {
+                let carrier = [
+                    self.carrier[0].at(latency + 1),
+                    self.carrier[1].at(latency + 1),
+                ];
+                let pitched = self.meter.pitch.is_some();
+                let spoken = self.vocoder.next(voice, carrier, pitched);
+                voice = [
+                    dry_wet(voice[0], spoken[0], vocode),
+                    dry_wet(voice[1], spoken[1], vocode),
+                ];
+                self.vocoded = true;
+            } else if self.vocoded {
+                self.vocoder.reset();
+                self.vocoded = false;
+            }
             let mix = self.mix.next();
             *l = dry_wet(self.lines[0].at(latency + 1), voice[0], mix);
             *r = dry_wet(self.lines[1].at(latency + 1), voice[1], mix);
@@ -289,7 +341,7 @@ impl StereoEffect for Voice {
     }
 
     fn tail_samples(&self) -> u32 {
-        self.shifter.tail() as u32
+        (self.shifter.tail() + self.vocoder.tail()) as u32
     }
 
     fn latency_samples(&self) -> u32 {
