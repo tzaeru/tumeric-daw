@@ -37,98 +37,125 @@ Builds of the latest commit are on the [releases page](https://github.com/tzaeru
 ## Default plugins
 
 - Tumeric FM: two-chain FM synth
+- Tumeric Hybrid: subtractive synth, FM oscillators
+- Tumeric Sub: bass for small speakers
+- Tumeric LA: MT-32-style synth
+- Tumeric Chip: C64 SID-style synth
+- Tumeric Pluck: plucked and struck strings
+- Tumeric Vox: voice saying short words
+- Tumeric Sampler: drum kits, samples, loops
+- Tumeric Bit SFX: lo-fi bit-crusher
+- Tumeric Filter: resonant multi-mode filter
+- Tumeric Delay: stereo echo in note steps
+- Tumeric Reverb: small room to long hall
+- Tumeric Vintage Reverb: grainy late-80s digital reverb
+- Tumeric Ambience: warm, wistful reverb
+- Tumeric Chorus: slowly swept delayed copies
+- Tumeric Tremolo: tremolo and auto-pan
+- Tumeric Tape: worn tape machine
+- Tumeric Drive: saturation, fuzz and folding
+- Tumeric Compressor: compressor with a sidechain
+- Tumeric Ducker: ducks under another track
+- Tumeric EQ: cuts, shelves and a bell
+- Tumeric Utility: gain, balance, stereo width
+- Tumeric Pitch: pitch shifter with feedback
+- Tumeric Voice: voice changer and tuner
+
+### Screenshots
+
+- Tumeric FM
 
   ![Tumeric FM](docs/img/fm-synth-editor.png)
 
-- Tumeric Hybrid: subtractive synth, FM oscillators
+- Tumeric Hybrid
 
   ![Tumeric Hybrid](docs/img/hybrid-synth-editor.png)
 
-- Tumeric Sub: bass for small speakers
+- Tumeric Sub
 
   ![Tumeric Sub](docs/img/sub-synth-editor.png)
 
-- Tumeric LA: MT-32-style synth
+- Tumeric LA
 
   ![Tumeric LA](docs/img/la-synth-editor.png)
 
-- Tumeric Chip: C64 SID-style synth
+- Tumeric Chip
 
   ![Tumeric Chip](docs/img/chip-synth-editor.png)
 
-- Tumeric Pluck: plucked and struck strings
+- Tumeric Pluck
 
   ![Tumeric Pluck](docs/img/pluck-synth-editor.png)
 
-- Tumeric Vox: voice saying short words
+- Tumeric Vox
 
   ![Tumeric Vox](docs/img/vox-synth-editor.png)
 
-- Tumeric Sampler: drum kits, samples, loops
+- Tumeric Sampler
 
   ![Tumeric Sampler](docs/img/sampler-editor.png)
 
-- Tumeric Bit SFX: lo-fi bit-crusher
+- Tumeric Bit SFX
 
   ![Tumeric Bit SFX](docs/img/bit-sfx-editor.png)
 
-- Tumeric Filter: resonant multi-mode filter
+- Tumeric Filter
 
   ![Tumeric Filter](docs/img/fx-filter-editor.png)
 
-- Tumeric Delay: stereo echo in note steps
+- Tumeric Delay
 
   ![Tumeric Delay](docs/img/fx-delay-editor.png)
 
-- Tumeric Reverb: small room to long hall
+- Tumeric Reverb
 
   ![Tumeric Reverb](docs/img/fx-reverb-editor.png)
 
-- Tumeric Vintage Reverb: grainy late-80s digital reverb
+- Tumeric Vintage Reverb
 
   ![Tumeric Vintage Reverb](docs/img/fx-vintage-reverb-editor.png)
 
-- Tumeric Ambience: warm, wistful reverb
+- Tumeric Ambience
 
   ![Tumeric Ambience](docs/img/fx-ambience-editor.png)
 
-- Tumeric Chorus: slowly swept delayed copies
+- Tumeric Chorus
 
   ![Tumeric Chorus](docs/img/fx-chorus-editor.png)
 
-- Tumeric Tremolo: tremolo and auto-pan
+- Tumeric Tremolo
 
   ![Tumeric Tremolo](docs/img/fx-tremolo-editor.png)
 
-- Tumeric Tape: worn tape machine
+- Tumeric Tape
 
   ![Tumeric Tape](docs/img/fx-tape-editor.png)
 
-- Tumeric Drive: saturation, fuzz and folding
+- Tumeric Drive
 
   ![Tumeric Drive](docs/img/fx-drive-editor.png)
 
-- Tumeric Compressor: compressor with a sidechain
+- Tumeric Compressor
 
   ![Tumeric Compressor](docs/img/fx-compressor-editor.png)
 
-- Tumeric Ducker: ducks under another track
+- Tumeric Ducker
 
   ![Tumeric Ducker](docs/img/fx-ducker-editor.png)
 
-- Tumeric EQ: cuts, shelves and a bell
+- Tumeric EQ
 
   ![Tumeric EQ](docs/img/fx-eq-editor.png)
 
-- Tumeric Utility: gain, balance, stereo width
+- Tumeric Utility
 
   ![Tumeric Utility](docs/img/fx-utility-editor.png)
 
-- Tumeric Pitch: pitch shifter with feedback
+- Tumeric Pitch
 
   ![Tumeric Pitch](docs/img/fx-pitch-editor.png)
 
-- Tumeric Voice: voice changer and tuner
+- Tumeric Voice
 
   ![Tumeric Voice](docs/img/fx-voice-editor.png)
 
