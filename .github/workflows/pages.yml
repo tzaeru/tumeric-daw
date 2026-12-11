@@ -1,0 +1,64 @@
+# Publishes docs/ as the project's GitHub Pages site whenever a push to main changes it.
+# Needs Pages switched on once, in the repository's Settings > Pages: Source "GitHub Actions".
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer push waits for the running deployment rather than cutting it off half-way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Publish
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The site is docs/ as it is. Links that leave docs/ (the README, the specs) would leave
+      # the site too, so they become links to the same files on GitHub.
+      - name: Lay out the site
+        run: |
+          repository="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
+          cp -r docs _site
+          find _site -name '*.html' | while read -r page; do
+            below=${page#_site/}
+            out='\.\./'
+            while [[ $below == */* ]]; do
+              out+='\.\./'
+              below=${below#*/}
+            done
+            sed -i -E "s#(href|src)=\"$out([^\"]*)\"#\1=\"$repository/\2\"#g" "$page"
+          done
+          { grep -rhoE "\"$repository/[^\"#]+" _site --include='*.html' || true; } | sort -u |
+            while read -r link; do
+              file=${link#\"$repository/}
+              if [[ ! -e $file ]]; then
+                echo "::error::the docs link to $file, which is not in the repository"
+                exit 1
+              fi
+            done
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

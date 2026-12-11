@@ -30,7 +30,7 @@ The only thing special about this DAW is that it offers the features and the UX 
 
 ## Platforms and downloads
 
-Made and tested on Linux. Windows and macOS builds exist but are untested. No VST or LV2 in the DAW; The plugins can be compiled as CLAP or VST3. The manual is `docs/index.html`.
+Made and tested on Linux. Windows and macOS builds exist but are untested. No VST or LV2 in the DAW; The plugins can be compiled as CLAP or VST3. The manual is `docs/index.html`, also [online](https://tzaeru.github.io/tumeric-daw/).
 
 Builds of the latest commit are on the [releases page](https://github.com/tzaeru/tumeric-daw/releases).
 
