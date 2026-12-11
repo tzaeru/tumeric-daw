@@ -1,0 +1,37 @@
+// A singing sync lead: oscillator 1 is a saw a major tenth above the note, hard-synced to a
+// silent oscillator 3 at the note, so it plays the note's pitch with a vocal, nasal formant. A
+// quiet pulse at the note adds body. The 6581's low-pass opens over half a second and closes
+// again slowly, so every note brightens as it is held, and vibrato joins after 300 ms.
+(
+    format: 1,
+    name: "Sync Lead",
+    params: {
+        "o1_wave": "saw",
+        "o1_crs": 16,
+        "o1_sync": true,
+        "o1_atk": 1,
+        "o1_dec": 9,
+        "o1_sus": 12,
+        "o1_rel": 7,
+        "o1_flt": true,
+        "o2_on": true,
+        "o2_pw": 0.5,
+        "o2_lvl": 0.45,
+        "o2_atk": 1,
+        "o2_dec": 9,
+        "o2_sus": 12,
+        "o2_rel": 7,
+        "o2_flt": true,
+        "flt_cut": 500,
+        "flt_res": 6,
+        "flt_env": 900,
+        "flt_env_atk": 10,
+        "flt_env_dec": 11,
+        "flt_env_sus": 8,
+        "flt_env_rel": 8,
+        "vib_depth": 20,
+        "vib_rate": 6,
+        "vib_delay": 300,
+        "out_vel": 0.5,
+    },
+)

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Sub user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sub pages">
+    <span class="component">Tumeric Sub</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Sub: user guide</h1>
+
+<p class="lede">A one-oscillator subtractive synth for cozy, round basses that stay even from note to note, and for soft leads and slow textures: a CLAP instrument with stereo output, 16 voices, and mono and legato modes. Its own twist, <a href="#phantom">Phantom</a>, keeps low notes audible on laptop and phone speakers.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/sub-synth-editor.png"><img src="../img/sub-synth-editor.png" width="1250" height="726" alt="The Tumeric Sub editor with the Cozy Sub preset loaded: a header with the preset bar and the signal flow, then four rows of sections, Source and Drive; Filters, Filter envelope and Amp; LFO 1 and LFO 2; EQ, Phantom and Voice. The filter envelope and both LFOs are dimmed."></a>
+  <figcaption>The Cozy Sub preset: a sine with a little colour and a sub an octave down, lightly driven, under a 24&nbsp;dB low-pass that follows the keyboard, with Phantom keeping its low notes on a laptop speaker. The filter envelope and both LFOs are unused, so they are dimmed. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>Four rows follow the sound: <a href="#source">Source</a> and <a href="#drive">Drive</a>; <a href="#filters">Filters</a>, <a href="#envelopes">Filter envelope and Amp</a>; <a href="#lfos">LFO 1 and LFO 2</a>; <a href="#eq">EQ</a>, <a href="#phantom">Phantom</a> and <a href="#voice">Voice</a>. The <a href="#presets">preset bar</a> is in the header, and its right end spells out the flow: <em>Source ▶ Drive ▶ Filters ▶ Amp + Phantom ▶ EQ</em>. Every note has its own source, drive, filters and amp; the notes are then summed and go through the Level and the EQ. <a href="technical.html#signal-flow">How it works</a> draws the signal path.</p>
+
+<ul>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click to reset, use the wheel to step. Hover over any control for a hint.</li>
+  <li>Controls that do nothing in the current setting dim, but stay editable: a setting of a wave at level 0 (Harmonics for the Sine, Width for the Square, Sub octave for the Sub), the drive's Curve at Amount 0, the low-pass's Velocity and the Filter envelope while Env is 0, an LFO whose routes do nothing, a route's Depth while its target is Off, an EQ frequency while its gain is 0, Phantom's chart (and Speaker, unless the speaker check is on) at Amount 0, and Glide in Poly.</li>
+</ul>
+
+<h2 id="presets">Presets</h2>
+
+<p>The preset bar works as in <a href="../fm-synth/user-guide.html#presets">Tumeric FM</a>: <strong>◀ ▶</strong> step through the factory presets and then yours, <strong>Save</strong> overwrites the loaded user preset (or asks for a name), <strong>Save As</strong> saves under a new name, and <strong>Init</strong> sets every control to its default: a saw through a 24&nbsp;dB low-pass at 2&nbsp;kHz (at C4, with half key tracking and 10&nbsp;% resonance), a gentle amp envelope, everything else neutral, Poly. The project remembers which preset is loaded.</p>
+
+<p>The factory presets are starting points and worked examples of the <a href="#recipes">recipes below</a>: basses (a deep sub, a plucked felt bass, a warm analog one), soft leads (an ocarina, a pulse lead, a singing saw lead) and textures (wind, a drone). The basses use Phantom to stay even on small speakers. They are compiled in from <code>crates/sub-synth/presets/</code>; each file begins with a comment on how its sound is built.</p>
+
+<p><strong>User presets</strong> are files in <code>$TUMERIC_SUB_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/sub-synth/presets</code>, or else <code>~/.local/share/tumeric-daw/sub-synth/presets</code>, in the format all Tumeric plugins share (<a href="../plugin-ui.html#preset-format">plugin-ui</a>). A preset lists parameters by <a href="#ids">id</a>; those it leaves out take their defaults. Values are the parameters' plain values, given in brackets in the <a href="#ids">id tables</a> where they differ from what the editor shows.</p>
+
+<pre><code class="language-ron">(
+    format: 1,
+    name: "Cozy Sub",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 35,
+        "src_saw": 0,
+        "src_sine": 1,
+        "src_harm": 0.22,
+        "src_sub": 0.45,
+        "drv_curve": "warm",
+        "ph_amt": 0.7,
+        "ph_spk": 180,
+    },
+)</code></pre>
+
+<p><code>cargo run -p sub-synth --example sub_render_preset -- "Cozy Sub" cozy-sub.wav 28,40 2 3</code> renders a factory preset to a stereo 48&nbsp;kHz WAV file: the preset's name (<code>Init</code> for the init patch), the output file, the keys played together at velocity 0.8, then the seconds they are held and the seconds rendered in all.</p>
+
+<h2 id="source">Source</h2>
+
+<p>The oscillator: one per note, with every wave at its own level. All four waves read the same phase with their fundamentals in phase, so a mix is one steady waveform whose fundamentals add rather than cancel. The mix is not normalised: two waves at full level are louder than one, as on a mixer.</p>
+
+<ul>
+  <li><strong>Sine, Triangle, Saw, Square</strong> (each 0–100&nbsp;%; Init plays the Saw at 100&nbsp;%, the others at 0): the waves. The triangle has soft odd harmonics, the saw every harmonic, bright and full, and the square hollow odd ones. All are band-limited, so high notes stay clean.</li>
+  <li><strong>Noise</strong> (0–100&nbsp;%, default 0): soft pink noise, gentler than white, for breath and texture.</li>
+  <li><strong>Sub</strong> (0–100&nbsp;%, default 0): a plain sine an octave or two below the note, mono and centred, locked to the oscillator's phase.</li>
+  <li><strong>Harmonics</strong> (0–100&nbsp;%, default 50&nbsp;%) gives the sine overtones of its own, each a fixed number of decibels below the one beneath it. At 0 it is a pure sine; at 100&nbsp;% each harmonic is only 1.4&nbsp;dB below the last, brighter than a saw in the low harmonics. The sine keeps its loudness at every setting, so the knob changes the colour, not the level.</li>
+  <li><strong>Width</strong> (50 down to 10&nbsp;%, default 50&nbsp;%) is the square's pulse width: 50&nbsp;% is a square, narrower is thinner and more nasal.</li>
+  <li><strong>Detune</strong> (0–50 cents, default 0) plays the waves as two copies this many cents apart, spread in stereo (fully from 8 cents); the sub and the noise stay single and centred. Both copies start every note in step, so each attack has its full fundamental. A few cents is the slow chorus of two analog oscillators, 10–15 a wide lead.</li>
+  <li><strong>Sub octave</strong> (<em>−1 oct</em> or <em>−2 oct</em>, default −1) is how far below the note the sub plays.</li>
+</ul>
+
+<figure>
+  <img src="../img/sub-harmonics.svg" width="720" height="250" alt="Three stem plots of the sine's first 16 harmonics on A2, at Harmonics 25, 50 and 100 %, each over a saw's harmonics as grey marks: the harmonics fall 13.5, 7.4 and 1.4 dB a step.">
+  <figcaption>The sine on A2 at three Harmonics settings, measured, against a saw on the same note (marks). Each setting falls by the same number of decibels per harmonic; at 100&nbsp;% the sine's harmonics stay above the saw's all the way to the 16th.</figcaption>
+</figure>
+
+<p>Beside the knobs, the <strong>waveform</strong> preview draws two cycles of the mix (four when the sub plays two octaves down), without the noise or the detune. Loud mixes shrink to fit the box; quiet ones stay small.</p>
+
+<figure>
+  <img src="../img/sub-waves.svg" width="720" height="230" alt="Two cycles each of three mixes: a sine at Harmonics 50 %, a softened saw; half triangle and half square; and a saw at 80 % riding on a sub at 50 % an octave down.">
+  <figcaption>Three mixes as the preview draws them, at the level they leave the source. Each is one steady shape; a sub an octave down makes every second cycle different.</figcaption>
+</figure>
+
+<h2 id="drive">Drive</h2>
+
+<p>Saturation for each voice, before the filters, so chords do not turn to mush and the low-pass smooths what the drive adds. <a href="technical.html#drive">How it works</a> measures each curve's harmonics.</p>
+
+<ul>
+  <li><strong>Amount</strong> (0–100&nbsp;%, default 0, clean). The lower half of the knob is gentle saturation, a rounder, fuller tone; the upper half compresses and then flattens the wave. A full-scale signal still peaks near full scale.</li>
+  <li><strong>Curve</strong> (default Soft): <em>Soft</em> is smooth and symmetrical, adding odd harmonics. <em>Warm</em> saturates the wave's lower half earlier, like a tube, adding even harmonics too: an octave of body rather than an edge, strongest in the knob's lower half. <em>Fold</em> folds the wave back on itself once it passes full scale, a metallic sound for textures.</li>
+</ul>
+
+<h2 id="filters">Filters</h2>
+
+<p>Two resonant filters in series, both in every voice: a high-pass, then a low-pass.</p>
+
+<ul>
+  <li><strong>High-pass</strong>, always 12&nbsp;dB per octave. <strong>Cutoff</strong> runs from 10&nbsp;Hz to 2&nbsp;kHz (default 10&nbsp;Hz, where it only blocks rumble and DC). <strong>Resonance</strong> (0–100&nbsp;%, default 0) raises a peak at the cutoff: a little at 25–40&nbsp;Hz tightens and lifts the lowest notes of a bass; higher up, with the low-pass, it makes a resonant band. The high-pass does not follow the keyboard.</li>
+  <li><strong>Low-pass</strong>: the <em>12&nbsp;dB</em> and <em>24&nbsp;dB</em> buttons set its slope (default 24&nbsp;dB): 12&nbsp;dB per octave is gentle and open, 24 darker and rounder. <strong>Cutoff</strong> runs from 20&nbsp;Hz to 20&nbsp;kHz (default 2&nbsp;kHz) and is the cutoff at C4. <strong>Resonance</strong> (0–100&nbsp;%, default 10&nbsp;%) raises a peak at the cutoff, from none at 0 to close to self-oscillation at 100&nbsp;%; at 70&nbsp;% the 24&nbsp;dB slope peaks about 15&nbsp;dB high.</li>
+  <li><strong>Key</strong> (0–100&nbsp;%, default 50&nbsp;%) is key tracking, pivoting on C4: at 100&nbsp;% the cutoff moves an octave for every octave the note is away from C4, at 50&nbsp;% half an octave, at 0 not at all. A bass with Key around 50–60&nbsp;% keeps a similar brightness across its range: 900&nbsp;Hz at Key 60&nbsp;% is about 390&nbsp;Hz on C2.</li>
+  <li><strong>Env</strong> (±6 octaves, default 0) is how far the <a href="#envelopes">filter envelope</a> moves the cutoff at its peak; negative values close the filter as the envelope rises.</li>
+  <li><strong>Velocity</strong> (0–100&nbsp;%, default 0) is how much velocity scales Env: at 100&nbsp;% a note at half velocity moves the cutoff half as far; at 0 velocity is ignored.</li>
+</ul>
+
+<p>The <strong>response curve</strong> on the right shows both filters together with the envelope and the LFOs at rest, from +24 to −48&nbsp;dB and 20&nbsp;Hz to 20&nbsp;kHz. It is drawn for C2, where a bass plays, so it shows key tracking at work. The moved cutoff stays between 10&nbsp;Hz and 0.45 × the sample rate.</p>
+
+<figure>
+  <img src="../img/sub-filters.svg" width="720" height="280" alt="Gain from 20 Hz to 20 kHz at C4 for four settings: Init; a 24 dB low-pass at 800 Hz with a +15 dB resonant peak; a 12 dB low-pass at 3 kHz over a high-pass at 120 Hz with a +15 dB peak there; and Pine Wind's band, peaking +10 dB at 1.1 kHz.">
+  <figcaption>Both filters together at C4, where key tracking leaves the cutoffs as the knobs say. The high-pass's resonance makes a bump at its cutoff; Pine Wind's two filters make a resonant band.</figcaption>
+</figure>
+
+<h2 id="envelopes">Filter envelope and Amp</h2>
+
+<p>Both are ADSR envelopes drawn beside their knobs, with times on a log scale so a few milliseconds and several seconds both read. <strong>Attack</strong> is a straight rise; <strong>Decay</strong> and <strong>Release</strong> are curves that reach their target at the time set. Each time runs from 0 to 30&nbsp;s. Both restart with every note; in Legato, tied notes carry on.</p>
+
+<ul>
+  <li>The <strong>Filter envelope</strong> (default 1&nbsp;ms, 400&nbsp;ms, 0&nbsp;%, 300&nbsp;ms) moves the low-pass's cutoff by Env octaves at its peak. A short decay to a low sustain is the classic pluck.</li>
+  <li>The <strong>Amp</strong> envelope (default 3&nbsp;ms, 300&nbsp;ms, 80&nbsp;%, 150&nbsp;ms) shapes the level. <strong>Velocity</strong> (0–100&nbsp;%, default 50&nbsp;%) is how much velocity sets the level: at 100&nbsp;% a note at half velocity is half as loud; at 0 every note plays alike. A note ends the moment its amp envelope finishes; nothing rings on after it.</li>
+</ul>
+
+<h2 id="lfos">LFO 1 and LFO 2</h2>
+
+<p>Two LFOs, each with its own targets. The top row sets the LFO itself:</p>
+
+<ul>
+  <li><strong>Wave</strong>: <em>Sine</em>, <em>Triangle</em>, <em>Saw</em> (falling over each cycle; a negative depth makes it rise), <em>Square</em>, <em>Random</em> (a new random level every cycle) or <em>Drift</em> (a smooth random wander, gliding to a new random level each cycle). LFO 1 starts as a sine, LFO 2 as a triangle. The square's edges, the saw's reset and the random steps take 2&nbsp;ms rather than jumping, so a square on the level or Random on the pan never clicks.</li>
+  <li><strong>Rate</strong>, 0.02 to 30&nbsp;Hz (LFO 1 5&nbsp;Hz, LFO 2 0.5&nbsp;Hz). With <strong>Sync</strong> on, the same slot shows <strong>Division</strong> instead: one cycle per note length at the host's tempo, from 1/1 to 1/32 with dotted and triplet values (default 1/4). Sync sets the speed only; the cycle does not line up with the bar.</li>
+  <li><strong>Key sync</strong> (default on): every note runs its own LFO from the start of its cycle. Off, all notes share one free-running LFO, so a chord moves together.</li>
+  <li><strong>Fade</strong> (0–5&nbsp;s, default 0): after a note starts, the depth fades in over this time along an S-curve, mostly waiting and then growing, which stands in for a delay knob. Vibrato with a Fade of 400–700&nbsp;ms leaves short notes straight and lets long ones bloom. It counts from each note's start, with Key sync off too.</li>
+</ul>
+
+<figure>
+  <img src="../img/sub-lfo-waves.svg" width="720" height="300" alt="Three cycles of each LFO wave, from −1 to 1: Sine and Triangle start at 0 and rise, Saw falls from 1 to −1, Square is 1 then −1, Random holds one level per cycle, and Drift glides into each of those levels.">
+  <figcaption>The six waves, measured through the synth at 2&nbsp;Hz with Key sync on (<a href="technical.html#lfos">how</a>). Random and Drift drew the same random levels here: Random steps to each, Drift glides into it over the cycle.</figcaption>
+</figure>
+
+<p>Underneath are the LFO's two <strong>routes</strong>: a <strong>Target</strong> list and a <strong>Depth</strong> (−100 to +100&nbsp;%, default 0, finer near 0), with a readout beside the knob saying what the depth means in the target's own unit. A negative depth turns the LFO upside down. Routes add up, also across both LFOs, so LFO 1 and LFO 2 on the same target make a more complex movement.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Target</th><th>What depth 100&nbsp;% does</th><th>Readout</th></tr></thead>
+  <tbody>
+    <tr><td>Off</td><td>Nothing.</td><td></td></tr>
+    <tr><td>Pitch</td><td>Vibrato of 12 semitones either way. A few percent is plenty: 1&nbsp;% is ±12 cents.</td><td>cents below a semitone (<em>±60 ct</em> at 5&nbsp;%), semitones above (<em>±3.0 st</em> at 25&nbsp;%)</td></tr>
+    <tr><td>Cutoff</td><td>Moves the low-pass 4 octaves either way.</td><td><em>±1.20 oct</em> at 30&nbsp;%</td></tr>
+    <tr><td>Level</td><td>Tremolo: full level at the LFO's peak (its trough with a negative depth), silence at the other end. At 60&nbsp;% the level dips to 40&nbsp;%.</td><td>how low it dips: <em>to 40 %</em> at 60&nbsp;%</td></tr>
+    <tr><td>Pan</td><td>From hard left to hard right, at constant power.</td><td><em>±50 %</em> at 50&nbsp;%</td></tr>
+    <tr><td>Pulse Width</td><td>Moves the square's width 40 percentage points either way, kept within 5–50&nbsp;%: pulse-width modulation.</td><td>in percentage points: <em>±8 %</em> at 20&nbsp;%</td></tr>
+    <tr><td>Harmonics</td><td>Moves the sine's Harmonics knob 100 points either way, kept within 0–100&nbsp;%.</td><td><em>±25 %</em> at 25&nbsp;%</td></tr>
+    <tr><td>Noise</td><td>Moves the Noise level 100 points either way, kept within 0–100&nbsp;%: gusts and breath.</td><td><em>±25 %</em> at 25&nbsp;%</td></tr>
+  </tbody>
+</table></div>
+
+<p>Resonance, the high-pass, the drive, the sub, the other wave levels, envelope times, glide and the EQ are left out on purpose: they are rarely moved by an LFO.</p>
+
+<h2 id="eq">EQ</h2>
+
+<p>A three-band EQ on the sum of every voice: a low shelf, a gentle mid bell (a little over an octave and a half wide) and a high shelf. The top row is the gains, <strong>Low</strong>, <strong>Mid</strong> and <strong>High</strong>, each ±12&nbsp;dB (default 0); the bottom row their frequencies, <strong>Low Hz</strong> (20&nbsp;Hz – 1&nbsp;kHz, default 100&nbsp;Hz), <strong>Mid Hz</strong> (100&nbsp;Hz – 10&nbsp;kHz, default 800&nbsp;Hz) and <strong>High Hz</strong> (1–20&nbsp;kHz, default 6&nbsp;kHz). Use it to trim the lows of a lead so it sits above the bass, or take the edge off the top.</p>
+
+<h2 id="phantom">Phantom</h2>
+
+<p>Laptops, phones and handheld consoles play little below 150 to 300&nbsp;Hz, so on them a low bass note loses its fundamental: the lowest notes of a line come out quieter than the rest, or as faint clicks. The ear still hears a note's pitch from its harmonics when the fundamental is missing, so to every note whose fundamental lies below the speaker's range Phantom adds harmonics of that note in the range the speaker does play.</p>
+
+<p>The harmonics are clean, locked to the oscillator, so they do not muddy chords as a bass-enhancer effect's distortion would. They follow the level of the fundamental that is actually there after the drive and filters, and they rise and fall with the amp envelope. Notes from twice the Speaker frequency up are left exactly as they are (<a href="technical.html#phantom">how it works</a>).</p>
+
+<ul>
+  <li><strong>Amount</strong> (0–100&nbsp;%, default 0, off). At 100&nbsp;% the harmonics give back, through a speaker that starts at the Speaker frequency, all the energy it takes from the note's fundamental, so every note comes through it as strong as on a full-range speaker. On a full-range speaker they make low notes a little louder (up to about 3&nbsp;dB at 100&nbsp;%) and a little brighter, so 30–70&nbsp;% is the usual range.</li>
+  <li><strong>Speaker</strong> (60–400&nbsp;Hz, default 180&nbsp;Hz): the lowest frequency the smallest speaker you care about plays, around 150–250&nbsp;Hz for laptops and higher for phones. Such a speaker takes nearly all of a note's fundamental from an octave below this down, half of it at this frequency, and a little up to about twice it; Phantom gives back that share, as harmonics from this frequency up.</li>
+</ul>
+
+<p>Set Speaker first, then turn up Amount on low basses until the line holds together through the speaker check. Set Speaker to the speaker's real limit, not above it: a higher Speaker lifts notes the speaker would have played anyway, and they then get louder and brighter on every other speaker. Leads and textures that play above the speaker need no Phantom.</p>
+
+<p id="speaker-check">The <strong>Speaker check</strong> switch plays the synth's whole output through a small speaker's bass roll-off, a 24&nbsp;dB high-pass at the Speaker frequency, so you can hear on good headphones what a laptop will leave. It works with Phantom at 0 too, so you can compare. It is for listening only: it is not a parameter, is never saved with a song or preset, and switches itself off when the editor closes.</p>
+
+<p>The chart beside the knobs shows what Phantom adds to E1 (41&nbsp;Hz) on a log scale from 25&nbsp;Hz to 2.5&nbsp;kHz: the note itself as a grey line, Phantom's harmonics as bars, and the band the speaker plays shaded from the Speaker frequency up. The line above it says how much each note is lifted: at 180&nbsp;Hz, <em>Full lift from F#2 down, half at F#3, none from F#4 up</em>.</p>
+
+<figure>
+  <img src="../img/sub-phantom.svg" width="720" height="270" alt="RMS level of every semitone from E1 to E3: flat at −3 dBFS on a full-range speaker; through the small speaker a ramp from −43 dBFS on E1 to −8 on E3 with Phantom off, and back on the full-range line with Phantom at 100 %.">
+  <figcaption>A round bass (a sine at Harmonics 20&nbsp;% under a 24&nbsp;dB low-pass at 400&nbsp;Hz, Speaker 180&nbsp;Hz) held on every semitone from E1 to E3, measured through a 24&nbsp;dB high-pass at 180&nbsp;Hz standing in for a laptop speaker. Without Phantom the notes lose 40&nbsp;dB (E1) down to 4.6&nbsp;dB (E3); with it at 100&nbsp;% every note comes through within 0.6&nbsp;dB of its full-range level.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/sub-phantom-spectrum.svg" width="720" height="270" alt="The spectrum of E1 through the small speaker. With Phantom off nothing rises above −60 dBFS in the band the speaker plays; with Phantom at 100 % the note's harmonics 5 to 16 stand there at −9 to −16 dBFS.">
+  <figcaption>E1 of the same bass through the speaker stand-in. On its own almost nothing of it is left; Phantom puts its harmonics 5 to 16, from 206 to 659&nbsp;Hz, where the speaker plays. Their common period is still E1's, and a pitch detector hears 41.2&nbsp;Hz in it.</figcaption>
+</figure>
+
+<h2 id="voice">Voice</h2>
+
+<ul>
+  <li><strong>Mode</strong>: <em>Poly</em> (default, up to 16 notes), <em>Mono</em> or <em>Legato</em>. Mono and Legato play one note at a time, the newest key held; when it goes up, the note returns to the newest key still held. Mono restarts the envelopes (from where they are) for each key; Legato only changes the pitch while another key is held, so the envelopes and LFOs carry on. Changing the mode releases every note.</li>
+  <li><strong>Glide</strong> (0–5&nbsp;s, default 0): in Mono and Legato, the time to slide from one note to the next.</li>
+  <li><strong>Octave</strong> (−2 to +2, default 0) moves the whole keyboard by octaves.</li>
+  <li><strong>Bend</strong> (0–12 semitones, default 2) is how far the pitch wheel bends, either way.</li>
+  <li><strong>Level</strong> is the output level, up to +6&nbsp;dB. It starts at −6&nbsp;dB because voices and waves add up.</li>
+</ul>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li>In Poly, a key that is still sounding restarts its own voice rather than stacking a new one. When all 16 voices are busy, the quietest released note is reused first, then the oldest. Reused voices restart without clicks: the envelopes carry on from their level and the oscillator and filters keep running.</li>
+  <li>A velocity of zero releases the key, like MIDI. Notes respond to velocity and pitch bend on every MIDI channel. The sustain pedal (CC 64) holds released notes in every mode. CC 123 releases all notes; CC 120 silences everything at once. A note choked by the host is released like any other.</li>
+  <li>Knobs glide over 10&nbsp;ms, except times (the envelopes', Glide and the LFOs' Fade) and the LFOs' Rate, which apply at once. Switches and choices act at once: the LFO waves, Sync, Key sync and Division, the drive curve, the slope, the targets, the sub octave and the mode.</li>
+</ul>
+
+<h2 id="recipes">Recipes</h2>
+
+<h3>A deep sub bass that survives small speakers</h3>
+
+<ol>
+  <li>From Init, turn the Saw to 0 and the Sine to 100&nbsp;%; Harmonics around 20&nbsp;% gives it a little colour without an edge.</li>
+  <li>Add the Sub at −1 oct, 40–50&nbsp;%, for weight on big speakers.</li>
+  <li>Close the 24&nbsp;dB low-pass to about 900&nbsp;Hz with Key around 60&nbsp;%, and set the high-pass to 25–30&nbsp;Hz with a little resonance to tighten the lowest notes.</li>
+  <li>Set Phantom's Speaker to the speaker you aim at (180&nbsp;Hz for a laptop) and Amount to 60–80&nbsp;%. Switch the Speaker check on and play the line from E1 up: every note should come through at about the same size. Switch it off again.</li>
+  <li>A little Warm drive rounds the attack. Legato with a short glide suits one line at a time.</li>
+</ol>
+
+<p>Cozy Sub is built this way.</p>
+
+<h3>A plucked bass</h3>
+
+<ol>
+  <li>From Init, swap the Saw for a Triangle around 85&nbsp;%, and add a little narrow Square (25&nbsp;% at Width 30&nbsp;%) for the knock of the attack and a Sub for weight.</li>
+  <li>Close the low-pass low (around 250&nbsp;Hz) and let its envelope snap it open: Env +3 octaves, Attack 1&nbsp;ms, Decay 150–200&nbsp;ms, Sustain under 10&nbsp;%. Velocity 50–60&nbsp;% makes soft notes darker.</li>
+  <li>Let the amp die away while held: Decay most of a second, Sustain 10–15&nbsp;%.</li>
+  <li>Warm drive and a few percent of Noise give the attack some texture; Phantom at 70&nbsp;% keeps the low notes on small speakers.</li>
+</ol>
+
+<p>Felt Bass is built this way.</p>
+
+<h3>A PWM lead with delayed vibrato</h3>
+
+<ol>
+  <li>From Init, swap the Saw for the Square at 80&nbsp;%, Width 40&nbsp;%, and add Detune of 5–8 cents for width.</li>
+  <li>LFO 2: Triangle, about 0.6&nbsp;Hz, Key sync off so every note moves together; Target A <em>Pulse Width</em>, Depth around +30&nbsp;% (the readout says ±12&nbsp;%).</li>
+  <li>LFO 1: Sine, about 5.5&nbsp;Hz; Target A <em>Pitch</em>, Depth +1&nbsp;% (±12 cents), and Fade 400–500&nbsp;ms, so short notes stay straight and held ones bloom into vibrato.</li>
+  <li>Legato with a 40–50&nbsp;ms glide; a little filter envelope (Env +1.5 octaves, short Decay) gives each note a soft start.</li>
+</ol>
+
+<p>Lantern Lead is built this way.</p>
+
+<h3>A wind texture</h3>
+
+<ol>
+  <li>From Init, turn the Saw to 0 and the Noise to 100&nbsp;%.</li>
+  <li>Make a resonant band: the high-pass at about 280&nbsp;Hz, and the low-pass at 12&nbsp;dB, about 1.1&nbsp;kHz, Resonance 40&nbsp;%. A few percent of Sine (with Harmonics at 0) adds a faint whistle at the note.</li>
+  <li>Slow the amp: Attack over a second, Sustain 100&nbsp;%, Release a few seconds.</li>
+  <li>LFO 1: Drift, about 0.5&nbsp;Hz, Key sync off; Target A <em>Cutoff</em> +20&nbsp;%, Target B <em>Level</em> +80&nbsp;%: gusts that brighten as they swell. LFO 2: Drift, slower, Key sync off; <em>Pan</em> +60&nbsp;% to carry it from side to side.</li>
+</ol>
+
+<p>Pine Wind is built this way.</p>
+
+<h3>A slowly evolving pad</h3>
+
+<ol>
+  <li>From Init, turn the Saw to 0; mix a Sine at 60&nbsp;% with Harmonics 45&nbsp;%, a narrow Square (20–25&nbsp;% at Width 30&nbsp;%) and a Sub at 30&nbsp;%, with Detune about 10 cents.</li>
+  <li>Swell in and fade out: Attack 2–3&nbsp;s, Sustain 100&nbsp;%, Release around 4&nbsp;s.</li>
+  <li>LFO 1: Drift at about 0.1&nbsp;Hz, Key sync off; <em>Harmonics</em> +35&nbsp;% and <em>Pan</em> +40&nbsp;%. LFO 2: Triangle slower still, Key sync off; <em>Pulse Width</em> +30&nbsp;% and <em>Cutoff</em> +10&nbsp;%. Nothing repeats for a long time, and every note moves together.</li>
+  <li>Warm drive warms it; turn the Level down for chords, since a pad's notes pile up.</li>
+</ol>
+
+<p>Ember Drone is built this way.</p>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs and presets refer to parameters by these ids, so they do not change. The ranges are as the editor shows them, with what a preset stores in brackets where it differs.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Source and drive</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Sine, Triangle, Saw, Square, Noise, Sub</td><td>0–100&nbsp;% (0–1)</td><td>Saw 100&nbsp;%, the others 0</td><td><code>src_sine</code>, <code>src_tri</code>, <code>src_saw</code>, <code>src_sqr</code>, <code>src_noise</code>, <code>src_sub</code></td></tr>
+    <tr><td>Harmonics</td><td>0–100&nbsp;% (0–1)</td><td>50&nbsp;%</td><td><code>src_harm</code></td></tr>
+    <tr><td>Width (pulse width)</td><td>10–50&nbsp;% (0.1–0.5)</td><td>50&nbsp;%</td><td><code>src_pw</code></td></tr>
+    <tr><td>Sub octave</td><td>−1 oct (<code>1</code>), −2 oct (<code>2</code>)</td><td>−1 oct</td><td><code>src_subo</code></td></tr>
+    <tr><td>Detune</td><td>0–50 cents</td><td>0</td><td><code>src_det</code></td></tr>
+    <tr><td>Drive Amount</td><td>0–100&nbsp;% (0–1)</td><td>0</td><td><code>drv_amt</code></td></tr>
+    <tr><td>Drive Curve</td><td>Soft (<code>soft</code>), Warm (<code>warm</code>), Fold (<code>fold</code>)</td><td>Soft</td><td><code>drv_curve</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Filters and envelopes</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>High-pass Cutoff</td><td>10&nbsp;Hz – 2&nbsp;kHz (Hz)</td><td>10&nbsp;Hz</td><td><code>hp_cut</code></td></tr>
+    <tr><td>High-pass Resonance</td><td>0–100&nbsp;% (0–1)</td><td>0</td><td><code>hp_res</code></td></tr>
+    <tr><td>Low-pass slope</td><td>12&nbsp;dB (<code>12</code>), 24&nbsp;dB (<code>24</code>)</td><td>24&nbsp;dB</td><td><code>lp_slope</code></td></tr>
+    <tr><td>Low-pass Cutoff, at C4</td><td>20&nbsp;Hz – 20&nbsp;kHz (Hz)</td><td>2&nbsp;kHz</td><td><code>lp_cut</code></td></tr>
+    <tr><td>Low-pass Resonance</td><td>0–100&nbsp;% (0–1)</td><td>10&nbsp;%</td><td><code>lp_res</code></td></tr>
+    <tr><td>Key</td><td>0–100&nbsp;% (0–1)</td><td>50&nbsp;%</td><td><code>lp_key</code></td></tr>
+    <tr><td>Env</td><td>±6 octaves</td><td>0</td><td><code>lp_env</code></td></tr>
+    <tr><td>Low-pass Velocity</td><td>0–100&nbsp;% (0–1)</td><td>0</td><td><code>lp_vel</code></td></tr>
+    <tr><td>Filter envelope Attack, Decay, Release</td><td>0–30&nbsp;s (milliseconds)</td><td>1&nbsp;ms, 400&nbsp;ms, 300&nbsp;ms</td><td><code>lp_atk</code>, <code>lp_dec</code>, <code>lp_rel</code></td></tr>
+    <tr><td>Filter envelope Sustain</td><td>0–100&nbsp;% (0–1)</td><td>0</td><td><code>lp_sus</code></td></tr>
+    <tr><td>Amp Attack, Decay, Release</td><td>0–30&nbsp;s (milliseconds)</td><td>3&nbsp;ms, 300&nbsp;ms, 150&nbsp;ms</td><td><code>amp_atk</code>, <code>amp_dec</code>, <code>amp_rel</code></td></tr>
+    <tr><td>Amp Sustain</td><td>0–100&nbsp;% (0–1)</td><td>80&nbsp;%</td><td><code>amp_sus</code></td></tr>
+    <tr><td>Amp Velocity</td><td>0–100&nbsp;% (0–1)</td><td>50&nbsp;%</td><td><code>amp_vel</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>LFO 1 (<code>lfo1_</code>) and LFO 2 (<code>lfo2_</code>)</th><th>Range</th><th>Init</th><th>Id suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Wave</td><td>Sine (<code>sine</code>), Triangle (<code>tri</code>), Saw (<code>saw</code>), Square (<code>square</code>), Random (<code>random</code>), Drift (<code>drift</code>)</td><td>LFO 1 Sine, LFO 2 Triangle</td><td><code>wave</code></td></tr>
+    <tr><td>Rate</td><td>0.02–30&nbsp;Hz</td><td>LFO 1 5&nbsp;Hz, LFO 2 0.5&nbsp;Hz</td><td><code>rate</code></td></tr>
+    <tr><td>Sync, Key sync</td><td>on, off (<code>true</code>, <code>false</code>)</td><td>off, on</td><td><code>sync</code>, <code>key</code></td></tr>
+    <tr><td>Division</td><td>1/1 – 1/32</td><td>1/4</td><td><code>div</code></td></tr>
+    <tr><td>Fade</td><td>0–5&nbsp;s (milliseconds)</td><td>0</td><td><code>fade</code></td></tr>
+    <tr><td>Target A, Target B</td><td>Off (<code>off</code>), Pitch (<code>pitch</code>), Cutoff (<code>cutoff</code>), Level (<code>level</code>), Pan (<code>pan</code>), Pulse Width (<code>pw</code>), Harmonics (<code>harm</code>), Noise (<code>noise</code>)</td><td>Off</td><td><code>dst_a</code>, <code>dst_b</code></td></tr>
+    <tr><td>Depth A, Depth B</td><td>−100 to +100&nbsp;% (−1 to 1)</td><td>0</td><td><code>amt_a</code>, <code>amt_b</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>EQ, Phantom, voice and output</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>EQ Low, Mid, High</td><td>±12&nbsp;dB</td><td>0</td><td><code>eq_low</code>, <code>eq_mid</code>, <code>eq_high</code></td></tr>
+    <tr><td>EQ Low Hz</td><td>20&nbsp;Hz – 1&nbsp;kHz (Hz)</td><td>100&nbsp;Hz</td><td><code>eq_lowhz</code></td></tr>
+    <tr><td>EQ Mid Hz</td><td>100&nbsp;Hz – 10&nbsp;kHz (Hz)</td><td>800&nbsp;Hz</td><td><code>eq_midhz</code></td></tr>
+    <tr><td>EQ High Hz</td><td>1–20&nbsp;kHz (Hz)</td><td>6&nbsp;kHz</td><td><code>eq_highhz</code></td></tr>
+    <tr><td>Phantom Amount</td><td>0–100&nbsp;% (0–1)</td><td>0</td><td><code>ph_amt</code></td></tr>
+    <tr><td>Speaker</td><td>60–400&nbsp;Hz</td><td>180&nbsp;Hz</td><td><code>ph_spk</code></td></tr>
+    <tr><td>Mode</td><td>Poly (<code>poly</code>), Mono (<code>mono</code>), Legato (<code>legato</code>)</td><td>Poly</td><td><code>vc_mode</code></td></tr>
+    <tr><td>Glide</td><td>0–5&nbsp;s (milliseconds)</td><td>0</td><td><code>vc_glide</code></td></tr>
+    <tr><td>Octave</td><td>−2 to +2</td><td>0</td><td><code>vc_oct</code></td></tr>
+    <tr><td>Bend</td><td>0–12 semitones</td><td>2</td><td><code>vc_bend</code></td></tr>
+    <tr><td>Level</td><td>−inf to +6&nbsp;dB (linear gain 0–2)</td><td>−6&nbsp;dB (0.5)</td><td><code>out_level</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>For example, <code>lfo2_dst_a</code> is LFO 2's first target and <code>lfo1_amt_b</code> the depth of LFO 1's second route. Divisions are stored as <code>1</code>, <code>2</code>, <code>4d</code>, <code>4</code>, <code>4t</code>, <code>8d</code>, <code>8</code>, <code>8t</code>, <code>16</code>, <code>16t</code>, <code>32</code> (d dotted, t triplet). Hosts show names such as <em>Pulse Width</em>, <em>HP Cutoff</em>, <em>LP Env Amount</em>, <em>LP Key Tracking</em>, <em>Filter Attack</em>, <em>LFO 2 Target A</em>, <em>LFO 1 Depth B</em>, <em>EQ Mid Hz</em>, <em>Phantom</em>, <em>Speaker</em> and <em>Bend Range</em>, grouped as Source, Drive, High-pass, Low-pass, Amp, LFO 1, LFO 2, EQ, Phantom, Voice and Output. The CLAP id is <code>tumeric-quest.sub</code>.</p>
+
+</main>
+</body>
+</html>

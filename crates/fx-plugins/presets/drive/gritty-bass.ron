@@ -1,0 +1,13 @@
+// Grit for a bass that keeps its weight: hard clipping at 24 dB, darkened, blended in parallel
+// (40%) under the clean bass, its level matched on a bass line.
+(
+    format: 1,
+    name: "Gritty Bass",
+    params: {
+        "curve": "hard",
+        "drive": 24,
+        "tone": -0.4,
+        "out": -18,
+        "mix": 0.4,
+    },
+)

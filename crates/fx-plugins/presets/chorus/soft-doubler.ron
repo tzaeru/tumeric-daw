@@ -1,0 +1,12 @@
+// A gentle double for a lead, a lute or a voice: one voice a side around 20 ms, sweeping slowly
+// and shallowly, so the part widens and thickens without audible wobble.
+(
+    format: 1,
+    name: "Soft Doubler",
+    params: {
+        "rate": 0.25,
+        "depth": 0.3,
+        "delay": 20,
+        "mix": 0.3,
+    },
+)

@@ -1,0 +1,15 @@
+// A small wooden room for indoor scenes: short (0.7 s), small, warm (damping at 5 kHz), with the
+// bass kept out of it and a slightly narrowed tail, mixed in lightly.
+(
+    format: 1,
+    name: "Cottage Room",
+    params: {
+        "decay": 0.7,
+        "size": 0.25,
+        "predelay": 5,
+        "damp": 5000,
+        "lowcut": 150,
+        "width": 0.8,
+        "mix": 0.18,
+    },
+)

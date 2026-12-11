@@ -1,0 +1,18 @@
+// The classic dotted-eighth echo, synced: echoes every 3/16 bouncing left, right, left
+// (ping-pong), 35% feedback, each repeat thinner and darker (cuts at 200 Hz and 4.5 kHz), mixed
+// low enough to sit behind a lead or a pluck.
+(
+    format: 1,
+    name: "Dotted Eighth",
+    params: {
+        "sync": true,
+        "grid": "16",
+        "steps_l": 3,
+        "steps_r": 3,
+        "feedback": 0.35,
+        "pingpong": true,
+        "lowcut": 200,
+        "highcut": 4500,
+        "mix": 0.25,
+    },
+)

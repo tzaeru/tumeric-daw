@@ -1,0 +1,13 @@
+[package]
+name = "fx-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "DSP for the Tumeric effects (filter, delay, reverb, chorus, drive, compressor, ducker, EQ, utility, pitch, vintage reverb, ambience, tremolo, tape, voice). No plugin or GUI dependencies."
+
+[dependencies]
+
+[dev-dependencies]
+analysis.workspace = true
+hound.workspace = true

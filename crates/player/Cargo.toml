@@ -1,0 +1,33 @@
+[package]
+name = "player"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Music Maker: compose songs from patterns with CLAP plugins and test effect plugins"
+
+[dependencies]
+engine.workspace = true
+export-file.workspace = true
+song.workspace = true
+host.workspace = true
+analysis.workspace = true
+als-import.workspace = true
+sampler-core.workspace = true
+eframe.workspace = true
+audio-out.workspace = true
+midir.workspace = true
+anyhow.workspace = true
+realfft.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+egui_kittest = "0.35"
+hound.workspace = true
+
+[[bin]]
+name = "music-maker"
+path = "src/main.rs"
+# No unit tests of its own: skip the empty test binary.
+test = false

@@ -1,0 +1,90 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[workspace.dependencies]
+# Workspace crates
+fm-core = { path = "crates/fm-core" }
+bit-core = { path = "crates/bit-core" }
+analysis = { path = "crates/analysis" }
+song = { path = "crates/song" }
+host = { path = "crates/host" }
+engine = { path = "crates/engine" }
+plugin-ui = { path = "crates/plugin-ui" }
+audio-out = { path = "crates/audio-out" }
+fx-core = { path = "crates/fx-core" }
+sampler-core = { path = "crates/sampler-core" }
+chip-core = { path = "crates/chip-core" }
+la-core = { path = "crates/la-core" }
+hybrid-core = { path = "crates/hybrid-core" }
+sub-core = { path = "crates/sub-core" }
+fm-synth = { path = "crates/fm-synth" }
+fm-params = { path = "crates/fm-params" }
+bit-sfx = { path = "crates/bit-sfx" }
+als-import = { path = "crates/als-import" }
+audio-encode = { path = "crates/audio-encode" }
+export-file = { path = "crates/export-file" }
+
+# Plugin framework. Default features off drops the GPL VST3 bindings: only a plugin crate's
+# `vst3` feature (`just vst3`) brings them in.
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false, features = ["assert_process_allocs"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+nih_plug_xtask = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+
+# CLAP hosting
+clack-host = { git = "https://github.com/prokopyl/clack", rev = "27ca28391b57a61bad4bb5099288a7bf9247350d" }
+clack-extensions = { git = "https://github.com/prokopyl/clack", rev = "27ca28391b57a61bad4bb5099288a7bf9247350d", features = ["clack-host", "audio-ports", "note-ports", "gui", "log", "params", "state", "timer", "latency", "raw-window-handle_06"] }
+
+# Player GUI and IO
+eframe = "0.35"
+cpal = "0.17"
+midir = "0.11"
+rtrb = "0.3"
+
+# Data, maths, analysis
+serde = { version = "1", features = ["derive"] }
+ron = "0.12"
+hound = "3.5"
+realfft = "3.5"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+quick-xml = "0.41"
+symphonia = { version = "0.5.5", default-features = false, features = ["wav", "flac", "mp3", "aiff", "pcm", "ogg", "vorbis"] }
+# Export encoders: libvorbis (aoTuV) and LAME, vendored C sources built with cc
+vorbis_rs = { version = "0.5.6", default-features = false }
+mp3lame-encoder = { version = "0.2.5", features = ["std"] }
+
+[profile.dev]
+opt-level = 1
+
+# DSP and GUI dependencies are far too slow for real-time audio unoptimised
+[profile.dev.package."*"]
+opt-level = 2
+# Skip dependencies' debug info to keep target/ small; workspace crates keep theirs
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+
+# Day-to-day builds for `just run`: optimised like release, without link-time optimisation and
+# with incremental compilation, so a change rebuilds in seconds rather than a minute.
+[profile.fast]
+inherits = "release"
+lto = false
+incremental = true
+
+# baseview (the plugin editors' windowing, through nih-plug) at nih-plug's pinned revision, with
+# the editors' OpenGL context destroyed on close: leaked contexts made reopened editors stay black.
+# See vendor/baseview/PATCHED.md.
+[patch."https://github.com/RustAudio/baseview.git"]
+baseview = { path = "vendor/baseview" }

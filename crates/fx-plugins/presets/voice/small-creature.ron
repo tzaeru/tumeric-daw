@@ -1,0 +1,13 @@
+// A voice from something small: a fifth higher, the vowels' resonances about 6 semitones up (a
+// throat 30 % shorter), little chest and a bit more sparkle.
+(
+    format: 1,
+    name: "Small Creature",
+    params: {
+        "semitones": 7,
+        "formant": 5,
+        "body": -0.6,
+        "colour": 0.3,
+        "amount": 0,
+    },
+)

@@ -1,0 +1,36 @@
+// Approximates "B Bass" (a Simpler playing Live's "Synth Bass BBass" sample two octaves up;
+// pörinää, unplayed): a synth bass that starts bright and settles.
+// Chain 1 is a 1:1 FM pair; A1 with feedback (close to a saw) starts at index 2.2 and falls to
+// a third of it in 0.6 s, the original's filter-envelope decay. Chain 2 is a quiet sine an
+// octave down. The amp holds while the key is down and releases in 0.7 s.
+// Approximate: the sample's own timbre is unknown here (it is not on this machine), so this
+// is a generic synth bass with the original's envelope times. The Amp and Overdrive after it
+// are effects, not part of this recipe.
+(
+    format: 1,
+    name: "B Bass",
+    params: {
+        "vc_mode": "mono",
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 0.1,
+        "c1_car_dec": 600,
+        "c1_car_sus": 1,
+        "c1_car_rel": 700,
+        "c1_ma_fb": 0.6,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 600,
+        "c1_ma_sus": 0.3,
+        "c1_ma_rel": 700,
+        "in_c1_pm": 2.2,
+        "c2_on": true,
+        "c2_tr": -12,
+        "c2_car_lvl": 0.45,
+        "c2_car_vel": 0.5,
+        "c2_car_atk": 0.1,
+        "c2_car_dec": 600,
+        "c2_car_sus": 1,
+        "c2_car_rel": 700,
+        "c2_ma_on": false,
+        "mx_gain": 0.4,
+    },
+)

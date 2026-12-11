@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="270" viewBox="0 0 720 270" role="img">
+<title>Spectrum of the round bass on E1 through a small speaker, with Phantom at 100 % and off, with the speaker's band shaded</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="270" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line input"/>
+<text x="80" y="22" class="" text-anchor="start">Phantom off</text>
+<line x1="179" y1="18" x2="197" y2="18" class="line output"/>
+<text x="203" y="22" class="" text-anchor="start">Phantom 100 %</text>
+<clipPath id="clip0"><rect x="52" y="60" width="656" height="158"/></clipPath>
+<line x1="104.9" y1="64" x2="104.9" y2="214" class="grid"/>
+<text x="104.9" y="229" class="muted small" text-anchor="middle">E1</text>
+<line x1="134.8" y1="64" x2="134.8" y2="214" class="grid"/>
+<line x1="241.8" y1="64" x2="241.8" y2="214" class="grid"/>
+<text x="241.8" y="229" class="muted small" text-anchor="middle">100</text>
+<line x1="332.5" y1="64" x2="332.5" y2="214" class="grid"/>
+<text x="332.5" y="229" class="muted small" text-anchor="middle">180</text>
+<line x1="348.7" y1="64" x2="348.7" y2="214" class="grid"/>
+<line x1="490.1" y1="64" x2="490.1" y2="214" class="grid"/>
+<text x="490.1" y="229" class="muted small" text-anchor="middle">500</text>
+<line x1="597" y1="64" x2="597" y2="214" class="grid"/>
+<text x="597" y="229" class="muted small" text-anchor="middle">1k</text>
+<line x1="704" y1="64" x2="704" y2="214" class="grid"/>
+<text x="704" y="229" class="muted small" text-anchor="middle">2k</text>
+<line x1="56" y1="214" x2="704" y2="214" class="grid"/>
+<text x="50" y="218" class="muted small" text-anchor="end">−100</text>
+<line x1="56" y1="184" x2="704" y2="184" class="grid"/>
+<text x="50" y="188" class="muted small" text-anchor="end">−80</text>
+<line x1="56" y1="154" x2="704" y2="154" class="grid"/>
+<text x="50" y="158" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="124" x2="704" y2="124" class="grid"/>
+<text x="50" y="128" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="94" x2="704" y2="94" class="grid"/>
+<text x="50" y="98" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="64" x2="704" y2="64" class="grid"/>
+<text x="50" y="68" class="muted small" text-anchor="end">0</text>
+<text x="380" y="246" class="muted small" text-anchor="middle">frequency (Hz); E1 is 41.2 Hz, through a 24 dB high-pass at 180 Hz</text>
+<text x="56" y="56" class="muted small" text-anchor="start">level (dBFS)</text>
+<rect x="332.5" y="64" width="267.4" height="150" class="band"/>
+<text x="466.2" y="56" class="muted small" text-anchor="middle">Phantom's band, 180 Hz to 1 kHz</text>
+<polyline points="56.6,214 89,214 90.3,206.9 92.9,206.9 94.2,190.6 96.8,190.6 98.1,154.7 100.7,154.7 102,141.4 105.9,141.4 107.2,146.6 109.8,146.6 111.1,180.8 113.7,180.8 115,201.1 116.3,201.1 117.6,213.9 199.2,214 200.5,209 201.8,200.8 203.1,200.8 204.4,190.2 205.7,190.2 207,175.4 208.3,147.7 209.6,129.4 212.2,129.4 213.5,131 214.8,155.2 216.1,155.2 217.4,178.6 218.6,192.4 219.9,192.4 221.2,202.4 222.5,210.3 223.8,214 265.3,214 266.6,212.9 267.9,205 269.2,195.1 270.5,181.4 273.1,133.4 274.4,131.5 275.7,131.5 277,149.3 278.3,177.5 279.6,192.4 280.9,203 282.2,211.3 283.4,214 314.6,214 315.8,202.3 317.1,146.8 318.4,141.3 319.7,141.3 321,154.1 322.3,207.7 323.6,214 347,214 348.2,213.6 349.5,197.4 350.8,167.7 352.1,100.4 353.4,91 354.7,99.7 356,185.1 357.3,206.1 358.6,213.3 359.9,214 367.7,214 369,210.5 370.3,206 372.9,195.1 374.2,188.2 375.5,179.6 376.8,168.6 378.1,153.1 379.4,125.8 380.6,77.2 381.9,77.2 384.5,148.6 385.8,165.8 388.4,191.1 392.3,212.8 393.6,212.7 396.2,200.6 397.5,191.3 398.8,184.1 400.1,175.6 402.7,139.4 404,97.4 405.3,78.7 406.6,103.5 407.9,141.2 409.2,165.8 411.8,188.7 413,195.7 414.3,206.2 415.6,214 416.9,209.2 418.2,201.3 419.5,190.6 420.8,182.6 422.1,167.6 423.4,143.2 424.7,81.3 426,79.1 427.3,96.4 428.6,150.8 429.9,171.7 431.2,185.2 432.5,195.5 433.8,204.1 435.1,212.2 436.4,214 437.7,207.3 439,196.2 440.3,177.3 441.6,154 442.9,84.7 444.2,78.8 445.4,129.5 446.7,166.1 448,184.2 449.3,196.4 450.6,208.2 451.9,214 454.5,214 455.8,213.4 457.1,199.3 458.4,165.1 459.7,79.3 461,79.3 462.3,176.2 463.6,198.5 464.9,214 467.5,214 468.8,209 470.1,197.9 471.4,182.2 472.7,164.2 474,94.5 475.3,80.4 476.6,137.8 477.8,174.2 479.1,192 480.4,202.7 481.7,205.9 483,198.9 484.3,187 485.6,168.1 488.2,82.2 489.5,106.1 490.8,162.3 492.1,183.5 493.4,198.8 494.7,205 496,198.1 497.3,185.7 498.6,164.8 499.9,84.9 501.2,82.4 502.5,143.7 503.8,180.4 505.1,198.4 506.4,207.4 507.7,207.5 509,196.3 510.2,168.9 511.5,83 512.8,83 514.1,171.5 515.4,198.6 516.7,214 519.3,214 520.6,193.7 521.9,94.9 523.2,84.9 524.5,176.3 525.8,212.1 527.1,214 528.4,212.6 529.7,197.4 531,171 532.3,87.9 533.6,92.2 534.9,180.9 536.2,202.8 537.5,214 540.1,214 541.4,164.7 542.6,164.7 543.9,214 549.1,214 550.4,191.7 551.7,191.7 553,214 558.2,214 559.5,189 560.8,214 703.4,214" class="line output" clip-path="url(#clip0)"/>
+<polyline points="56.6,214 89,214 90.3,206.9 92.9,206.9 94.2,190.6 96.8,190.6 98.1,154.7 100.7,154.7 102,141.4 105.9,141.4 107.2,146.6 109.8,146.6 111.1,180.8 113.7,180.8 115,201.1 116.3,201.1 117.6,213.9 199.2,214 200.5,209 201.8,200.8 203.1,200.8 204.4,190.2 205.7,190.2 207,175.4 208.3,147.7 209.6,129.4 212.2,129.4 213.5,131 214.8,155.2 216.1,155.2 217.4,178.6 218.6,192.4 219.9,192.4 221.2,202.5 222.5,210.4 223.8,214 265.3,214 266.6,213 267.9,205.1 269.2,195.1 270.5,181.4 273.1,133.5 274.4,131.6 275.7,131.6 277,149.3 278.3,177.5 279.6,192.5 280.9,203.1 282.2,211.3 283.4,214 314.6,214 315.8,202 317.1,146.5 318.4,141 319.7,141 321,153.8 322.3,207.3 323.6,214 350.8,214 352.1,167.8 353.4,158.5 354.7,167.2 356,214 379.4,214 380.6,180.7 381.9,180.7 383.2,214 404,214 405.3,204.8 406.6,214 703.4,214" class="line input" clip-path="url(#clip0)"/>
+</svg>

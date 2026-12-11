@@ -1,0 +1,61 @@
+// Approximates "Ambient Computer Bell" (Live's Collision: a mallet striking the middle of one
+// dark marimba bar; joku melodia, never alone, the cauldron).
+// A bar struck in the middle rings in its odd modes. The renders show the fundamental and the
+// third mode at 10.68 times it (3 octaves and a fourth up); the mode at 3.95x is weaker and
+// is left out. Chain 1 is the fundamental, with A1 as a short burst of noise for the mallet;
+// chain 2 the 10.68x mode, louder for low notes and fading for high ones (-3 dB per octave of
+// key level). Collision's dark "Bright" setting is a fixed low-pass: the voice filter at
+// 1.5 kHz, 24 dB, without key tracking, so low notes keep their bright mode and high ones
+// lose it, as in the renders. Its envelope opens it for the first 80 ms, the mallet's click.
+// Approximate: mode levels and decays are read from the user's renders (the cauldron, F1 and
+// F#1; strangerness, E3 to B3), not from Collision. The rack's overdrive, echo and reverb,
+// and the vowel filter that makes the ~1 kHz partials ring, are effects, not part of this
+// recipe.
+(
+    format: 1,
+    name: "Ambient Computer Bell",
+    params: {
+        "c1_car_vel": 0.6,
+        "c1_car_atk": 1,
+        "c1_car_dec": 1500,
+        "c1_car_sus": 0,
+        "c1_car_rel": 800,
+        "c1_car_kr": 0.3,
+        "c1_ma_on": true,
+        "c1_ma_wave": "noise",
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 60,
+        "c1_ma_sus": 0,
+        "c1_ma_rel": 20,
+        "in_c1_pm": 1.5,
+        "c2_on": true,
+        "c2_car_crs": 10,
+        "c2_car_fine": 0.68,
+        "c2_car_lvl": 0.06,
+        "c2_car_vel": 0.8,
+        "c2_car_kl": -0.5,
+        "c2_car_atk": 0,
+        "c2_car_dec": 2000,
+        "c2_car_sus": 0,
+        "c2_car_rel": 1000,
+        "c2_car_kr": 0.3,
+        "c2_ma_wave": "noise",
+        "c2_ma_atk": 0,
+        "c2_ma_dec": 40,
+        "c2_ma_sus": 0,
+        "c2_ma_rel": 30,
+        "in_c2_pm": 1.0,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "24",
+        "flt_cut": 1500,
+        "flt_res": 0.094,
+        "flt_key": 0,
+        "flt_env": 4,
+        "flt_atk": 0,
+        "flt_dec": 80,
+        "flt_sus": 0,
+        "flt_rel": 40,
+        "mx_gain": 0.7,
+    },
+)

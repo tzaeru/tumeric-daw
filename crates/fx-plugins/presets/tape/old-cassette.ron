@@ -1,0 +1,13 @@
+// A lightly worn cassette: a little wow and flutter, some saturation and a soft top at 6.5 kHz;
+// the output trimmed so it stays as loud as the dry part. No hiss, so exports end cleanly.
+(
+    format: 1,
+    name: "Old Cassette",
+    params: {
+        "wow": 0.25,
+        "flutter": 0.25,
+        "sat": 0.35,
+        "tone": 6500,
+        "out": -1.5,
+    },
+)

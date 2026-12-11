@@ -1,0 +1,43 @@
+[package]
+name = "als-import"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Imports Ableton Live sets (.als) into Music Maker songs, with an import report"
+
+[dependencies]
+song.workspace = true
+flate2.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ron.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+fx-plugins = { path = "../fx-plugins", optional = true }
+sampler = { path = "../sampler", optional = true }
+bit-sfx = { workspace = true, optional = true }
+
+[build-dependencies]
+# The build script encodes the Tumeric FM recipes with the synth's own parameter kinds.
+fm-params.workspace = true
+nih_plug.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+nih_plug.workspace = true
+# The set test reads every imported kit with the Sampler's own kit model.
+sampler-core.workspace = true
+
+[[bin]]
+name = "mm-import"
+path = "src/main.rs"
+
+[features]
+# Check the contract table against the plugin crates themselves (`cargo test --features
+# verify-plugins`): ids, kinds, ranges and skew.
+verify-plugins = ["verify-effects", "verify-bit-sfx", "verify-sampler"]
+verify-effects = ["dep:fx-plugins"]
+verify-bit-sfx = ["dep:bit-sfx"]
+verify-sampler = ["dep:sampler"]

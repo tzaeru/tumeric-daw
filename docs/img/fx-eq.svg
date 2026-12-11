@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="318" viewBox="0 0 720 318" role="img">
+<title>Measured Tumeric EQ responses: the shelves and the bell at plus and minus 12 dB, the bell at four Q values, and the low and high cut at two corners each</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="318" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">low shelf 120 Hz</text>
+<line x1="214" y1="18" x2="232" y2="18" class="line r2"/>
+<text x="238" y="22" class="" text-anchor="start">bell 800 Hz, Q 0.7</text>
+<line x1="386" y1="18" x2="404" y2="18" class="line r3"/>
+<text x="410" y="22" class="" text-anchor="start">high shelf 6 kHz</text>
+<clipPath id="clip0"><rect x="52" y="78" width="204" height="176"/></clipPath>
+<line x1="56" y1="82" x2="56" y2="250" class="grid"/>
+<text x="56" y="265" class="muted small" text-anchor="middle">20</text>
+<line x1="101.7" y1="82" x2="101.7" y2="250" class="grid"/>
+<text x="101.7" y="265" class="muted small" text-anchor="middle">100</text>
+<line x1="167" y1="82" x2="167" y2="250" class="grid"/>
+<text x="167" y="265" class="muted small" text-anchor="middle">1k</text>
+<line x1="232.3" y1="82" x2="232.3" y2="250" class="grid"/>
+<text x="232.3" y="265" class="muted small" text-anchor="middle">10k</text>
+<line x1="56" y1="94" x2="252" y2="94" class="grid"/>
+<text x="50" y="98" class="muted small" text-anchor="end">+12</text>
+<line x1="56" y1="130" x2="252" y2="130" class="grid"/>
+<text x="50" y="134" class="muted small" text-anchor="end">+6</text>
+<line x1="56" y1="166" x2="252" y2="166" class="grid"/>
+<text x="50" y="170" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="202" x2="252" y2="202" class="grid"/>
+<text x="50" y="206" class="muted small" text-anchor="end">−6</text>
+<line x1="56" y1="238" x2="252" y2="238" class="grid"/>
+<text x="50" y="242" class="muted small" text-anchor="end">−12</text>
+<text x="154" y="282" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="56" y="74" class="muted small" text-anchor="start">gain (dB)</text>
+<text x="252" y="74" class="title" text-anchor="end">Bands at ±12 dB</text>
+<polyline points="56,94.1 64.5,94.2 71.1,94.6 75.7,95.2 79,95.8 82,96.8 85.7,98.5 88.6,100.4 90.3,101.9 91.9,103.6 93.9,105.9 97.1,110.5 98.7,113.2 103.6,122.9 111.8,140.7 115,146.8 118.3,152.1 121.6,156.3 124.8,159.4 128.1,161.6 131.4,163.1 134.7,164.2 139.6,165.1 144.5,165.5 152.3,165.8 171.1,166 252,166" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="56,237.9 64.5,237.8 71.1,237.4 75.7,236.8 79,236.2 82,235.2 85.7,233.5 88.6,231.6 90.3,230.1 91.9,228.4 93.9,226.1 97.1,221.5 98.7,218.8 103.6,209.1 111.8,191.3 115,185.2 118.3,179.9 121.6,175.7 124.8,172.6 128.1,170.4 131.4,168.9 134.7,167.8 139.6,166.9 144.5,166.5 152.3,166.2 171.1,166 252,166" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="56,165.9 71.1,165.6 82,165.2 90.3,164.6 98.7,163.6 105.1,162.2 108.4,161.3 111.8,160.1 116.7,157.9 121.6,154.9 126.5,150.9 129.7,147.7 133,143.9 134.7,141.7 137.9,136.8 141.2,131.2 144.5,124.6 147.8,117.4 153.9,103 156,98.7 157.6,96.1 158.8,94.8 159.6,94.3 160.9,94 162.1,94.5 162.9,95.2 164.2,96.8 165.8,99.6 167.8,103.9 173.6,117.5 176.8,124.8 180.1,131.2 183.4,136.9 186.7,141.8 190.4,146.6 193.7,150.1 197,153 201.9,156.5 206.8,159.2 211.7,161.2 218.3,163 224.8,164.2 233,165.1 241.2,165.7 252,166" class="line r2" clip-path="url(#clip0)"/>
+<polyline points="56,166.1 71.1,166.4 82,166.8 90.3,167.4 98.7,168.4 105.1,169.8 108.4,170.7 111.8,171.9 116.7,174.1 121.6,177.1 126.5,181.1 129.7,184.3 133,188.1 134.7,190.3 137.9,195.2 141.2,200.8 144.5,207.4 147.8,214.6 153.9,229 156,233.3 157.6,235.9 158.8,237.2 159.6,237.7 160.9,238 162.1,237.5 162.9,236.8 164.2,235.2 165.8,232.4 167.8,228.1 173.6,214.5 176.8,207.2 180.1,200.8 183.4,195.1 186.7,190.2 190.4,185.4 193.7,181.9 197,179 201.9,175.5 206.8,172.8 211.7,170.8 218.3,169 224.8,167.8 233,166.9 241.2,166.3 252,166" class="line r2" clip-path="url(#clip0)"/>
+<polyline points="56,166 172.4,165.9 180.1,165.6 185.5,165.2 190.4,164.4 193.7,163.4 197,162 198.6,161.1 201.9,158.5 205.1,154.9 208.4,150.1 210.1,147.2 213.3,140.6 221.5,121 224.8,113.6 228.1,107.2 229.7,104.5 231.4,102.2 233,100.3 234.6,98.7 236.3,97.5 237.9,96.5 239.6,95.7 241.2,95.2 244.5,94.5 247.8,94.1 252,94" class="line r3" clip-path="url(#clip0)"/>
+<polyline points="56,166 172.4,166.1 180.1,166.4 185.5,166.8 190.4,167.6 193.7,168.6 197,170 198.6,170.9 201.9,173.5 205.1,177.1 208.4,181.9 210.1,184.8 213.3,191.4 221.5,211 224.8,218.4 228.1,224.8 229.7,227.5 231.4,229.8 233,231.7 234.6,233.3 236.3,234.5 237.9,235.5 239.6,236.3 241.2,236.8 244.5,237.5 247.8,237.9 252,238" class="line r3" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="278" y="78" width="204" height="176"/></clipPath>
+<line x1="282" y1="82" x2="282" y2="250" class="grid"/>
+<text x="282" y="265" class="muted small" text-anchor="middle">20</text>
+<line x1="327.7" y1="82" x2="327.7" y2="250" class="grid"/>
+<text x="327.7" y="265" class="muted small" text-anchor="middle">100</text>
+<line x1="393" y1="82" x2="393" y2="250" class="grid"/>
+<text x="393" y="265" class="muted small" text-anchor="middle">1k</text>
+<line x1="458.3" y1="82" x2="458.3" y2="250" class="grid"/>
+<text x="458.3" y="265" class="muted small" text-anchor="middle">10k</text>
+<line x1="282" y1="94" x2="478" y2="94" class="grid"/>
+<text x="276" y="98" class="muted small" text-anchor="end">+12</text>
+<line x1="282" y1="130" x2="478" y2="130" class="grid"/>
+<text x="276" y="134" class="muted small" text-anchor="end">+6</text>
+<line x1="282" y1="166" x2="478" y2="166" class="grid"/>
+<text x="276" y="170" class="muted small" text-anchor="end">0</text>
+<line x1="282" y1="202" x2="478" y2="202" class="grid"/>
+<text x="276" y="206" class="muted small" text-anchor="end">−6</text>
+<line x1="282" y1="238" x2="478" y2="238" class="grid"/>
+<text x="276" y="242" class="muted small" text-anchor="end">−12</text>
+<text x="380" y="282" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="478" y="74" class="title" text-anchor="end">Bell +12 dB at 1 kHz: Q</text>
+<polyline points="282,165.6 291.5,165.2 298.7,164.6 305,163.9 311.7,162.7 316.3,161.6 321.3,159.9 326.2,157.8 331.1,155 334.4,152.8 339.4,148.9 342.7,145.9 347.6,140.8 350.8,137.2 355.7,131.1 372.1,109.7 376.6,104.3 379.9,100.9 383.6,97.7 386.9,95.6 388.5,94.9 390.2,94.3 393,94 394.6,94.1 396.3,94.5 397.9,95 400,96.1 403.7,98.7 407.8,102.6 411,106.3 414.8,110.9 429.5,130.7 436.1,139.1 442.6,146.5 445.9,149.7 449.2,152.7 452.4,155.3 455.7,157.6 459,159.5 462.3,161.2 465.6,162.6 470.5,164.2 473.8,165 478,165.7" class="line r0" clip-path="url(#clip1)"/>
+<text x="458.7" y="153.6" class="small" text-anchor="start">0.3</text>
+<polyline points="282,165.9 298.7,165.7 309.7,165.4 319.9,164.9 327.9,164 334.4,162.9 341,161.2 344.3,160 347.6,158.6 352.5,155.8 357.4,152.2 360.7,149.2 363.9,145.6 365.6,143.5 368.9,139 373.3,131.6 376.6,125.2 379.9,118 385.6,104.4 388.1,99.2 389.7,96.4 390.5,95.4 391.8,94.3 393,94 393.8,94.2 394.6,94.6 395.5,95.4 396.7,97.1 397.9,99.2 400,103.6 406.1,118.1 409.4,125.3 412.7,131.7 416.4,138.1 419.7,142.9 423,146.9 426.2,150.4 429.5,153.3 434.4,156.8 439.3,159.5 444.3,161.4 449.2,162.9 455.7,164.2 462.3,165 470.5,165.7 478,165.9" class="line r1" clip-path="url(#clip1)"/>
+<text x="439.1" y="153.8" class="small" text-anchor="start">0.7</text>
+<polyline points="282,166 326.2,165.8 337.8,165.5 347.6,165 354.1,164.3 360.7,163.1 365.6,161.6 368.9,160.2 370.5,159.2 372.1,158.2 374.2,156.4 375.8,154.8 377.4,152.7 379.1,150.1 380.3,147.7 382,143.9 383.2,140.6 385.2,133.2 386.9,125.7 388.5,116.5 391.4,98.7 392.2,95.2 393,94 393.4,94.4 393.8,95.2 394.6,98.6 398.7,123.7 400.4,131.7 401.6,136.7 402.8,140.6 404.9,146.2 406.9,150.2 409.4,153.9 411,155.7 412.7,157.3 414.8,158.9 416.4,159.9 419.7,161.4 424.6,163 431.1,164.3 437.7,165 447.5,165.5 460.6,165.9 478,166" class="line r2" clip-path="url(#clip1)"/>
+<text x="415.7" y="153.3" class="small" text-anchor="start">2</text>
+<polyline points="282,166 341,165.9 363.9,165.5 370.5,165.1 375.4,164.5 379.1,163.6 380.7,162.9 382,162.1 383.6,160.8 384.8,159.3 386.5,156.1 387.3,153.8 388.1,150.6 388.9,146.2 389.7,140.1 390.5,131.3 392.2,103.2 393,94 393.4,97.3 395.5,131.5 396.3,140 397.1,146.2 398.4,152.5 399.6,156.2 401.2,159.3 402,160.4 403.3,161.6 405.3,162.9 408.6,164.1 412.7,164.8 418,165.3 426.2,165.7 436.1,165.9 478,166" class="line r3" clip-path="url(#clip1)"/>
+<text x="403" y="153.2" class="small" text-anchor="start">6</text>
+<clipPath id="clip2"><rect x="504" y="78" width="204" height="176"/></clipPath>
+<line x1="508" y1="82" x2="508" y2="250" class="grid"/>
+<text x="508" y="265" class="muted small" text-anchor="middle">20</text>
+<line x1="553.7" y1="82" x2="553.7" y2="250" class="grid"/>
+<text x="553.7" y="265" class="muted small" text-anchor="middle">100</text>
+<line x1="619" y1="82" x2="619" y2="250" class="grid"/>
+<text x="619" y="265" class="muted small" text-anchor="middle">1k</text>
+<line x1="684.3" y1="82" x2="684.3" y2="250" class="grid"/>
+<text x="684.3" y="265" class="muted small" text-anchor="middle">10k</text>
+<line x1="508" y1="106" x2="704" y2="106" class="grid"/>
+<text x="502" y="110" class="muted small" text-anchor="end">0</text>
+<line x1="508" y1="154" x2="704" y2="154" class="grid"/>
+<text x="502" y="158" class="muted small" text-anchor="end">−12</text>
+<line x1="508" y1="202" x2="704" y2="202" class="grid"/>
+<text x="502" y="206" class="muted small" text-anchor="end">−24</text>
+<line x1="508" y1="250" x2="704" y2="250" class="grid"/>
+<text x="502" y="254" class="muted small" text-anchor="end">−36</text>
+<text x="606" y="282" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="704" y="74" class="title" text-anchor="end">Low and high cut</text>
+<line x1="508" y1="118" x2="704" y2="118" class="ref thin"/>
+<polyline points="508,217.9 531,162.2 537.7,146.8 543.9,133.7 549.1,124.6 552.2,119.9 553.9,117.7 557.1,114.3 558.8,112.8 562.2,110.6 563.8,109.7 567,108.5 571.9,107.3 576.8,106.7 585,106.2 605.1,106 704,106" class="line r0" clip-path="url(#clip2)"/>
+<circle cx="553.7" cy="118" r="3.5" class="r0-fill ring"/>
+<text x="557.7" y="134" class="small" text-anchor="start">100</text>
+<polyline points="508,294.2 553.9,181.9 562.2,162.2 568.7,147.2 575.3,133.5 580.1,124.8 583.4,119.9 585,117.8 588.3,114.3 591.6,111.6 593.2,110.7 596.5,109.1 599.3,108.1 602.6,107.4 609.6,106.5 617.4,106.2 628,106 704,106" class="line r1" clip-path="url(#clip2)"/>
+<circle cx="584.8" cy="118" r="3.5" class="r1-fill ring"/>
+<text x="588.8" y="134" class="small" text-anchor="start">300</text>
+<polyline points="508,106 604.7,106 616.5,106.1 624.7,106.5 632.1,107.3 635.4,108 637.8,108.7 640.8,110 642.4,110.9 645.7,113.3 647.3,114.8 650.6,118.6 652.2,120.8 655.5,126.1 660.4,135.6 665.3,146.7 670.3,159 676.8,176.8 681.7,191.5 686.6,207.8 689.9,219.8 693.2,233.5 696.5,249.6 698.1,259.1 699.8,269.9 701.4,282.7 703,298.4 704,309.7" class="line r2" clip-path="url(#clip2)"/>
+<circle cx="650.2" cy="118" r="3.5" class="r2-fill ring"/>
+<text x="646.2" y="134" class="small" text-anchor="end">3k</text>
+<polyline points="508,106 634.6,106 655.5,106.2 663.7,106.6 668.6,107.2 671.9,107.9 673.5,108.5 676.8,110 678.4,111.2 680.1,112.6 681.7,114.3 683.4,116.5 685,119.2 686.6,122.4 688.3,126.3 689.9,130.8 691.6,136 693.2,142 694.8,148.9 696.5,156.8 698.1,165.8 699.8,176.4 701.4,189 703,204.6 704,215.9" class="line r3" clip-path="url(#clip2)"/>
+<circle cx="684.3" cy="118" r="3.5" class="r3-fill ring"/>
+<text x="680.3" y="134" class="small" text-anchor="end">10k</text>
+</svg>

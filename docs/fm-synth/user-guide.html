@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric FM user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric FM pages">
+    <span class="component">Tumeric FM</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric FM: user guide</h1>
+
+<p class="lede">A two-layer FM synthesizer with a filter per voice: a CLAP instrument with stereo output, 16 voices, and mono and legato modes.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/fm-synth-editor.png"><img src="../img/fm-synth-editor.png" width="1686" height="966" alt="The Tumeric FM editor with the Tine E-Piano preset loaded: the preset bar in the header, two chain rows of Carrier, A and B sections with input boxes and routing curves, the Mixer column on the right, and the Voice, Pitch Envelope, LFO and Filter sections along the bottom."></a>
+  <figcaption>The Tine E-Piano preset: chain 1 is the body, chain 2 the tine (A2 at 14×); B1, B2 and the filter are off and dimmed. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>Six <strong>operators</strong> sit in two rows, or <strong>chains</strong>: Carrier 1, A1 and B1, and Carrier 2, A2 and B2. You hear the <strong>carriers</strong>. The A's and B's are <strong>modulators</strong>: silent themselves, they move other operators' phase, speed, level or shape at audio rate. Both chains play every note, so a patch is one sound or two layered ones, blended by the <a href="#mixer">mixer</a> on the right. The sound runs from the carriers through the <a href="#filter">filter</a> to the mixer. The <a href="#presets">preset bar</a> is in the header; the <a href="#voice-row">voice row</a> along the bottom shapes whole notes (voice mode and glide, pitch envelope, LFO, filter).</p>
+
+<p>Modulation flows <strong>right to left</strong>: B's drive A's, and A's drive carriers. Each carrier and each A has an <a href="#input-boxes"><strong>input box</strong></a> underneath that chooses what drives it, from either chain; by default each takes only its own chain. Curves show every route; the bright ones carry something you hear. <a href="technical.html#signal-flow">How it works</a> draws the routes as a diagram.</p>
+
+<ul>
+  <li><strong>A chain's switch</strong> mutes that chain's carrier, with a short fade. Its A and B keep running if the other chain's boxes take them. Transpose and fine tune move all three operators of the chain, wherever their output goes.</li>
+  <li><strong>A modulator's switch:</strong> an A that is off passes whatever its input box receives straight on, so a B can drive a carrier directly. A B that is off sends nothing.</li>
+  <li>A column dims when it contributes nothing you hear, and knobs that do not apply dim, but everything stays editable.</li>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click to reset, use the wheel to step. Hover for a hint.</li>
+</ul>
+
+<figure class="screenshot bleed">
+  <a href="../img/fm-synth-editor-routed.png"><img src="../img/fm-synth-editor-routed.png" width="1686" height="966" alt="The editor with routes across the chains: curves run from A2 to Carrier 1's input box and from B2 to A1's."></a>
+  <figcaption>Cross routing: Carrier 1 stacks A2 into A1, and A1 takes B2 rather than the switched-off B1. Carrier 2 still takes A2, which still takes B2. Click for full size.</figcaption>
+</figure>
+
+<h2 id="presets">Presets</h2>
+
+<p>The preset bar in the header is <a href="../plugin-ui.html#preset-use">the one every Tumeric plugin but the Sampler has</a>. <strong>◀ ▶</strong> step through the presets, wrapping around; the list shows the factory presets, then yours, and ends with <em>Rescan user folder</em>. <strong>Save</strong> overwrites the loaded user preset (on a factory preset or Init it asks for a name), <strong>Save As</strong> saves under a new name, and <strong>Init</strong> sets every control to its default. The project remembers which preset is loaded.</p>
+
+<p>The nine factory presets are starting points and worked examples of the <a href="#recipes">recipes below</a>, which name them. They are compiled in from <code>crates/fm-params/presets/</code>, and each file begins with a comment on how its sound is built.</p>
+
+<p><strong>User presets</strong> are files in <code>$TUMERIC_FM_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/fm-synth/presets</code>, or else <code>~/.local/share/tumeric-daw/fm-synth/presets</code>, named after the preset (<em>My Lead</em> becomes <code>my-lead.ron</code>; a different preset whose name gives the same file name gets <code>my-lead-2.ron</code>). The folder is read again whenever the editor opens. A preset lists parameters by <a href="#ids">id</a>; those it leaves out take their defaults and unknown ids are ignored. Values are the parameters' plain values, not always what the knob shows: times in milliseconds, percentages as 0–1, the filter's envelope depth in octaves, Key Lvl as −1 to 1, the mixer's levels and master gain as factors (0.5 is −6&nbsp;dB), coarse ratio 0 for 0.5; switches are <code>true</code> or <code>false</code> and choices their ids.</p>
+
+<pre><code class="language-ron">(
+    format: 1,
+    name: "Round Bass",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 60,
+        "pe_amt": 3,
+        "c2_car_crs": 0,
+        "in_c2_src_a2": false,
+    },
+)</code></pre>
+
+<p>Those are lines from Round Bass. <code>cargo run -p fm-synth --example fm_preset_args -- PRESET.ron</code> prints the <code>--set</code> arguments that load a preset file into <a href="../tools.html#mm-render"><code>mm-render note</code></a>.</p>
+
+<h2 id="operator">An operator</h2>
+
+<p>All three operators in a chain are the same. From the top row of a section:</p>
+
+<p><strong>Wave and shape.</strong> Five waves, each with a <em>Shape</em> knob that brightens it gradually: it bends a sine toward a saw, skews a triangle into a ramp, hard-syncs a saw up to 8×, narrows a square into a thin pulse, and slows the noise clock from hiss to a rough, pitched rattle.</p>
+
+<figure>
+  <img src="../img/fm-shapes.svg" width="720" height="458" alt="A grid of waveforms. Rows: sine, triangle, saw, square, noise. Columns: shape 0, a quarter, a half, three quarters and 1. A last column plots brightness against shape for each row: a nearly straight line, rising by 1 to 3.4 octaves, falling by 6 for noise.">
+  <figcaption>One cycle of each wave at five shapes (four cycles for noise), and how far brightness moves across the knob's range, measured at middle C. Each step of the knob changes brightness about equally.</figcaption>
+</figure>
+
+<p><strong>Feedback</strong> makes the operator modulate its own phase. On a sine, around 1 it turns saw-like; past 1.5 it turns noisy.</p>
+
+<p><strong>Pitch.</strong> In <em>Ratio</em> mode the operator follows the keyboard at a multiple of the note: <em>Ratio</em> 0.5 or 1–16, plus <em>Fine</em> 0–1. In <em>Fixed</em> mode it ignores the keyboard, from 0.05&nbsp;Hz to 10&nbsp;kHz, which turns a modulator into an LFO. <em>Detune</em> works in both modes. Everything else that moves a note's pitch moves ratio-mode operators only: pitch bend (±2 semitones), glide, the pitch envelope, LFO vibrato, and the chain's transpose and fine tune.</p>
+
+<p><strong>Envelope.</strong> The drawing shows its shape. Attack is a straight rise; decay and release are curves that reach their target exactly at the time shown, so a release is 30&nbsp;dB down halfway through and silent at the end. Each time runs up to 30&nbsp;s.</p>
+
+<h3 id="key-scaling">Keyboard scaling</h3>
+
+<p>Two knobs change the operator with the key, measured from middle C (C4) and stopping four octaves either side.</p>
+
+<ul>
+  <li><strong>Key Lvl</strong> (end of the top row) tilts the level by up to ±6&nbsp;dB per octave: at −3&nbsp;dB the operator is 3&nbsp;dB quieter an octave above C4 and 3&nbsp;dB louder an octave below.</li>
+  <li><strong>Key Rate</strong> (end of the envelope row) shortens all three envelope times above C4 and lengthens them below: at 100% each octave halves them.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-key-scaling.svg" width="720" height="330" alt="Two plots against the key from C0 to above C8. Key Level: straight lines through 0 dB at C4, reaching plus or minus 12 dB at C0 and C8 for 3 dB, and 24 dB for 6 dB, flat beyond. Key Rate: envelope time on a log scale through ×1 at C4, down to a sixteenth at C8 for 100%, a quarter for 50%, flat beyond.">
+  <figcaption>Measured: a sine carrier's level, and the time a 200&nbsp;ms decay takes to fall 30&nbsp;dB, against C4.</figcaption>
+</figure>
+
+<p>On a modulator, Key Lvl is brightness tracking: the same index sounds harsher up high, where the sidebands climb further, so a negative Key Lvl keeps high notes sweet and lets low ones growl. On a carrier it evens out loudness across the range. Key Rate copies acoustic instruments, whose high notes die sooner: 30–35% on the carriers keeps a long, rich low end from making the top end ring forever.</p>
+
+<h2 id="input-boxes">Input boxes</h2>
+
+<p>An input box decides what drives its operator and how hard.</p>
+
+<p><strong>Sources.</strong> The two buttons connect a source from each chain: <em>B1</em> and <em>B2</em> on an A's box, <em>A1</em> and <em>A2</em> on a carrier's. A source can feed several boxes at once.</p>
+
+<p><strong>Combining two sources.</strong> With both connected, the mode selector picks how they combine:</p>
+
+<ul>
+  <li><strong>Parallel</strong> (<em>A1+A2</em>) adds them. <em>Balance</em> sets their weights: in the centre both play at full strength; toward either end the other source fades out, so each end is one source alone.</li>
+  <li><strong>Series</strong> (<em>A1▶A2</em> or <em>A2▶A1</em>) stacks them: the first source phase-modulates the second, and the result drives the operator. <em>Stack</em> is that inner modulation index. Order matters.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-input-modes.svg" width="720" height="344" alt="Three spectra of Carrier 1 driven by A1 at 1× and A2 at 3×: added, A1 stacked into A2, and A2 stacked into A1. The stacks spread their partials further than the sum, each in a different pattern.">
+  <figcaption>The same two sources added, and stacked either way.</figcaption>
+</figure>
+
+<p><strong>Depths.</strong> How strongly the combined signal acts on this operator, in four ways at once:</p>
+
+<ul>
+  <li><strong>Phase</strong> is classic FM, as on the DX7, and the one to start with. The number is the modulation index: around 1 is mellow, 2–4 bright, above 5 harsh.</li>
+  <li><strong>Freq</strong> is true frequency modulation, scaled to the operator's own pitch so the timbre holds across the keyboard. It is less stable than Phase: an uneven source (noise, a slow LFO, a fast envelope) drags the pitch with it. Tiny amounts from a fixed-rate source give vibrato.</li>
+  <li><strong>Amp</strong> is tremolo at LFO rates and adds a pair of sidebands at audio rates.</li>
+  <li><strong>Shape</strong> moves the operator's shape; on a square, a slow LFO here gives pulse-width modulation.</li>
+</ul>
+
+<p>How hard a source acts is the box's depth × the source's level × its envelope (× velocity, if it is velocity-sensitive). So <strong>a modulator's envelope is the sound's brightness envelope</strong>. That is the core FM habit: shape the carrier's envelope for loudness and the modulator's for timbre.</p>
+
+<h3>Parallel or series?</h3>
+
+<ul>
+  <li><strong>Parallel keeps two layers of timbre apart.</strong> Each source keeps its own ratio, level and envelope, so one box can carry two brightness envelopes: a high-ratio source that dies in a few milliseconds for the attack over a low-ratio one that holds for the body. Two harmonic sources stay harmonic. Automate Balance to morph from one source to the other.</li>
+  <li><strong>Series builds a deeper stack.</strong> The first source turns the second into a complex modulator, so the spectrum gets dense and bright much sooner than in parallel. A1▶A2 into Carrier 1 acts like a three-operator stack; B1▶B2 into A1 makes the chain four deep. Stack sets how rich the modulator is, the box's Phase depth how hard it hits the operator.</li>
+  <li>A stack only changes the signal inside that box: the same source feeds other boxes unchanged.</li>
+  <li>Noise has no phase to stack into: put a noise source first to roughen a tone. As the second source, noise passes through unchanged.</li>
+</ul>
+
+<h2 id="voice-row">Voice, pitch envelope and LFO</h2>
+
+<p>The row along the bottom acts on whole notes. The <a href="#filter">filter</a> at its right end has its own section below.</p>
+
+<figure>
+  <img src="../img/fm-voice-pitch.svg" width="720" height="520" alt="Three plots of measured pitch: a pitch envelope that rises in a straight line to 12 semitones in 40 ms and curves back onto the note by 0.44 s; an LFO that stays flat for 300 ms, then a 6 Hz vibrato widening in a straight line to ±50 cents; and a legato line that slides from A3 up to E4 in 150 ms and back when E4 is released.">
+  <figcaption>Measured pitch of one note: the pitch envelope, the LFO's delay and fade-in, and a legato glide up and back.</figcaption>
+</figure>
+
+<h3 id="voice">Voice mode and glide</h3>
+
+<ul>
+  <li><strong>Poly</strong> plays up to 16 notes at once.</li>
+  <li><strong>Mono</strong> plays one: each new key cuts off the last and restarts the envelopes from where they are, so it does not click. Let go and it returns to the newest key still held.</li>
+  <li><strong>Legato</strong> is Mono, except that a key pressed while another is held only changes the pitch: envelopes, pitch envelope and LFO carry on. A detached note starts over.</li>
+</ul>
+
+<p><strong>Glide</strong> (Mono and Legato only, up to 5&nbsp;s) slides from one note to the next in the set time, however far apart they are. Changing the mode releases every note.</p>
+
+<p>Mono suits basses and leads that should re-articulate every note. Legato lets the playing choose: tied notes sound like one breath or one bow stroke, detached notes attack again. 30–100&nbsp;ms of glide is a slur you barely notice; several hundred milliseconds is the classic synth swoop.</p>
+
+<h3 id="pitch-envelope">Pitch envelope</h3>
+
+<p>A sweep at the start of each note: the pitch rises in a straight line by <em>Amount</em> (±48 semitones) over <em>Attack</em>, then falls back over <em>Decay</em>, fast at first and landing on the note at the set time. <em>Chains</em> picks which chains it moves.</p>
+
+<p>Short and small, it reads as punch rather than pitch: a few semitones over 10–40&nbsp;ms gives basses, toms and plucks a harder front. Bigger and slower, it is an effect: zaps, chirps, and with a negative amount, notes that scoop up into pitch. On one chain only, the other chain holds the pitch steady while the first one sweeps.</p>
+
+<h3 id="lfo">LFO</h3>
+
+<p><em>Wave</em> is sine, triangle, square or S&amp;H (a new random value every cycle). <em>Rate</em> runs from 0.05 to 30&nbsp;Hz; with <em>Sync</em> on, the same slot sets a note length at the host's tempo instead, from 1/1 to 1/32 with dotted and triplet values. Sync sets the speed only: the cycle does not line up with the bar. With <em>Retrig</em> on, each note has its own LFO, starting its cycle when the note starts; off, all notes share one free-running LFO. <em>Delay</em> holds the LFO off after each note starts, then <em>Fade</em> brings it in over a straight ramp.</p>
+
+<p>Three depths act at once, on the chains <em>Chains</em> picks:</p>
+
+<ul>
+  <li><strong>Pitch</strong> is vibrato, up to 1200 cents either way.</li>
+  <li><strong>Amp</strong> is tremolo: the level dips by up to this much at the bottom of the cycle.</li>
+  <li><strong>Index</strong> swings the depths of every input box on those chains: at 50% they move between half and one and a half times their setting. You hear the brightness wobble.</li>
+</ul>
+
+<ul>
+  <li>Delayed vibrato is what singers and string players do: a held note starts plain, then blooms. 10–30 cents at 5–6&nbsp;Hz sounds natural; much more sounds deliberate.</li>
+  <li>Keep Retrig on for leads and plucks, so every note's wobble starts the same way; turn it off for pads and chords, which then move together.</li>
+  <li>Index on a slow triangle animates a pad; synced to 1/8 or 1/16 it is a rhythmic wah; on S&amp;H it gives random brightness steps.</li>
+  <li>Square and S&amp;H jump without smoothing, so with much Amp they click.</li>
+  <li>For anything narrower than whole chains, put a modulator in fixed mode at a few hertz instead: in A1 it moves every carrier whose box takes A1 (Shape for pulse-width modulation, Freq for vibrato on those carriers alone); in B1, every A whose box takes B1, so the timbre moves rather than the pitch. Fixed mode also runs faster than 30&nbsp;Hz.</li>
+</ul>
+
+<h2 id="reasoning">Reasoning about FM sounds</h2>
+
+<p>With sine operators, a modulator at frequency <var>f<sub>m</sub></var> puts partials at <var>f<sub>c</sub></var> ± <var>n</var>·<var>f<sub>m</sub></var> around the carrier <var>f<sub>c</sub></var>. The index sets how far they spread: roughly index + 1 sidebands on each side. Two rules take you most of the way.</p>
+
+<h3>The ratio picks the family</h3>
+
+<figure>
+  <img src="../img/fm-ratios.svg" width="720" height="470" alt="Five spectra, one per carrier-to-modulator ratio at phase index 2. 1:1 has partials at every harmonic; 1:2 only at odd harmonics; 1:3 at every harmonic except multiples of 3; 2:1 around the second harmonic; 1:1.41 at positions between the harmonics.">
+  <figcaption>Measured spectra at phase index 2. Grid lines mark the note's harmonics; partials off the grid sound inharmonic.</figcaption>
+</figure>
+
+<ul>
+  <li>Whole-number ratios give pitched, harmonic tones. 1:1 (carrier : modulator) fills in every harmonic, like a saw. 1:2 leaves only odd harmonics, hollow like a square or a clarinet. 1:3 skips every third harmonic. 2:1 centres the energy around the second harmonic: nasal and reedy.</li>
+  <li>A modulator at 0.5 adds partials below the note: thicker, sub-heavy tones. Halves in general (1.5, 3.5) stay harmonic, but on a fundamental an octave below the note.</li>
+  <li>Other fractional ratios (Fine away from 0 and 0.5, such as 1.41) give inharmonic, metallic spectra: bells, gongs, struck metal.</li>
+  <li>A fixed-frequency modulator keeps its partials at fixed offsets while the note moves, so every note sounds different. Use it for effects and percussion.</li>
+</ul>
+
+<h3>The index over time is the performance</h3>
+
+<ul>
+  <li>A modulator that decays faster than the carrier gives a bright attack that mellows: plucks, mallets, pianos.</li>
+  <li>A modulator whose attack is slower than the carrier's makes the sound open up as it swells, like brass.</li>
+  <li>Velocity on a modulator makes harder playing brighter, which usually reads as louder and more natural than velocity on the carrier alone.</li>
+</ul>
+
+<h3 id="recipes">Where common sounds come from</h3>
+
+<p>The factory preset named in brackets is built this way.</p>
+
+<ul>
+  <li><strong>Bells and chimes</strong> (Glass Bell): an inharmonic ratio, no sustain on either operator, long decays, and a modulator that dies before the carrier, so the clang fades and a purer tone rings on. A long release keeps a lifted key from choking the ring. A second chain at another inharmonic ratio, a few cents sharp, beats slowly against the first.</li>
+  <li><strong>Basses</strong> (Round Bass): 1:1 (or a modulator at 0.5 for weight), a short modulator decay into low sustain, and a moderate index for the pluck. A little modulator feedback adds grit, a few semitones of pitch envelope add punch, Legato with a short glide lets lines slide, and the other chain an octave down as a plain sine adds weight. For small speakers, an EQ lift in the mids keeps the line audible (Soft Bass).</li>
+  <li><strong>Electric pianos</strong> (Tine E-Piano): the body is 1:1 at a low index with a long carrier decay; the tine, on the other chain, is a high modulator ratio (around 14–16) with a very short decay, mixed lower, for a metallic click at the attack. Velocity on both modulators makes hard notes bark; negative Key Lvl on them and some Key Rate on the carriers make high notes darker and shorter.</li>
+  <li><strong>Mallets</strong> (Wooden Marimba): a sine carrier that dies away within a second, a second carrier two octaves up that dies much sooner, and a high, inharmonic modulator that knocks for a few tens of milliseconds.</li>
+  <li><strong>Reeds</strong> (Shawm): a modulator at twice the note at a high index leaves only odd harmonics; an EQ lift around 1.6–1.8&nbsp;kHz makes it nasal, and a small negative pitch envelope scoops each note up into pitch, as a reed does when it speaks.</li>
+  <li><strong>Brass and strings</strong> (Woody Violin): 1:1, with brightness following loudness (modulator attack a little slower than the carrier's), high sustain, and delayed vibrato. Carrier feedback adds a saw-like edge.</li>
+  <li><strong>Metallic percussion</strong> (Metal Tick): a three-operator stack at inharmonic ratios (B1 with feedback into A1 into the carrier) so no partial lines up with the note, every envelope gone within about 0.1&nbsp;s, a short downward pitch blip for the click, and the other chain playing a burst of noise for sizzle.</li>
+  <li><strong>Chiptune</strong> (Chip Pluck): a square or narrowed pulse carrier, a modulator that bites only at the attack, a pitch blip of an octave, gone in under 20&nbsp;ms, and delayed vibrato on held notes.</li>
+  <li><strong>Organs:</strong> turn the modulators off and use the two chains as drawbars, one at the note and one transposed an octave or a twelfth.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-presets.svg" width="720" height="500" alt="Four plots. Tine E-Piano: brightness starts at 5 times the note for a hard note and 1.5 times for a soft one, settling near 1 within 0.2 s. Glass Bell: the level falls slowly, past −60 dB at 5 s. Round Bass: the fundamental slides from A1 to D2. Chip Pluck: steady pitch, then a vibrato from 0.33 s that grows to about ±22 cents.">
+  <figcaption>Four of the recipes in the factory presets, measured. Tine E-Piano: brightness (spectral centroid ÷ note frequency) of A3, hard and soft. Glass Bell: A3 held for 0.5&nbsp;s (line). Round Bass: A2 with D3 tied over it at 0.5&nbsp;s; chain 2 an octave down makes the fundamentals A1 and D2. Chip Pluck: A4 from 30&nbsp;ms, after the blip, which is too brief to track; the vibrato starts at the line.</figcaption>
+</figure>
+
+<h3>B's and two chains</h3>
+
+<ul>
+  <li><strong>A B</strong> makes an A's spectrum complex before it reaches a carrier. A small index in the A's box adds grit and density, a large one turns noisy, and an inharmonic B on a harmonic A–carrier pair adds a metallic edge to an otherwise pitched tone.</li>
+  <li><strong>Two chains:</strong> layer two timbres, split a sound into body and attack, or detune the chains a few cents apart and pan them for width. Or switch chain 2 off and use A2 and B2 as extra modulators for chain 1.</li>
+</ul>
+
+<h2 id="mixer">Mixer</h2>
+
+<p>Each chain has its own level, pan and three-band EQ (a low shelf at 250&nbsp;Hz, a peak you can move from 100&nbsp;Hz to 10&nbsp;kHz, a high shelf at 4&nbsp;kHz, each ±12&nbsp;dB), drawn as a curve under its knobs. Pan keeps the power constant, so a centred chain is 3&nbsp;dB down on each side.</p>
+
+<figure>
+  <img src="../img/fm-eq.svg" width="720" height="300" alt="Two EQ plots from 20 Hz to 20 kHz. Left: low shelf, mid peak and high shelf each at plus and minus 12 dB. Right: the mid band at plus 12 dB centred on 100 Hz, 500 Hz, 2 kHz and 10 kHz.">
+  <figcaption>The EQ's curves, from the coefficients the filters use.</figcaption>
+</figure>
+
+<p>The master gain (up to +6&nbsp;dB) starts at −6&nbsp;dB because voices add up: a 16-note chord or heavy amplitude modulation can still clip.</p>
+
+<h2 id="filter">Filter</h2>
+
+<p>A resonant filter for each note, with its own envelope. It filters both chains' carriers, each separately, so the chains keep their own level and pan. It is off by default; switching it fades over 10&nbsp;ms. Its envelope keeps running while it is off, so switching it on during a held note sounds as if it had been on all along.</p>
+
+<ul>
+  <li><strong>Type:</strong> low-pass (LP), high-pass (HP) or band-pass (BP, at full level at the cutoff). <strong>Slope:</strong> 12 or 24&nbsp;dB per octave. At 24&nbsp;dB a second, unresonant stage follows, which doubles the slope and leaves the peak 3&nbsp;dB lower; at low resonance the curve is then 6&nbsp;dB down at the cutoff instead of 3.</li>
+  <li><strong>Cutoff</strong> is set for middle C (C4) with the envelope at rest. The curve on the right of the section shows that response.</li>
+  <li><strong>Res</strong> raises a peak at the cutoff. 0% is soft (6&nbsp;dB down at the cutoff), about 10% flat, 50% a +10&nbsp;dB peak and 100% +26&nbsp;dB, close to ringing on its own.</li>
+  <li><strong>Key</strong> is key tracking: at 100% the cutoff moves up an octave for every octave above C4 (and down below it), so every note has the same brightness; at 0% it stays put, and high notes sound duller than low ones. It follows glides.</li>
+  <li><strong>Env</strong> is how far the envelope moves the cutoff at its peak, ±8 octaves. Negative values close the filter as the envelope rises.</li>
+  <li><strong>Velocity</strong> scales that depth with velocity: at 100% a note at half velocity moves the cutoff half as far; at 0% velocity is ignored.</li>
+  <li><strong>Attack, Decay, Sustain, Release</strong> shape the envelope like an operator's. It restarts with each note; in Legato, tied notes carry on.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-filter.svg" width="720" height="318" alt="Three plots. Low-pass, high-pass and band-pass curves at 1 kHz with resonance 10%. The low-pass at resonance 0, 25, 50 and 100 percent, from 6 dB down at 1 kHz to a 26 dB peak. Measured brightness of a note over 1.4 s as the envelope sweeps the cutoff: it rises to about 3 kHz at 0.1 s at full velocity and about 650 Hz at half velocity, then falls back within half a second.">
+  <figcaption>Left and middle: the filter's curves at a 1&nbsp;kHz cutoff (12&nbsp;dB/octave). Right: brightness (spectral centroid) of noise through a 24&nbsp;dB low-pass at 250&nbsp;Hz with Env +5 octaves, Attack 100&nbsp;ms, Decay 1&nbsp;s, Sustain 0 and Velocity 100%, measured at velocities 1 and 0.5.</figcaption>
+</figure>
+
+<p>The modulated cutoff stays between 10&nbsp;Hz and 0.45 × the sample rate. Dims show what does nothing: everything while the filter is off, and Velocity and the envelope while Env is 0.</p>
+
+<ul>
+  <li><strong>Subtractive bass:</strong> a saw or square carrier (or a bright FM pair), LP 24&nbsp;dB at 150–400&nbsp;Hz, Res 20–40%, Env +3 to +4 octaves, Decay 150–400&nbsp;ms, Sustain 0, Velocity 50%. Key 50% keeps high notes from going dull.</li>
+  <li><strong>Pluck:</strong> the same with a shorter Decay and the carrier's own decay a little longer than the filter's.</li>
+  <li><strong>Swelling pad:</strong> a slow filter Attack (1–3&nbsp;s) with Env +2 octaves and high Sustain opens the sound as it fades in.</li>
+  <li><strong>Taming FM:</strong> a bright, harsh FM patch through LP 12&nbsp;dB with Key 100% keeps its character but loses the fizz, the same on every note.</li>
+</ul>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li>In Poly, a key that is still sounding restarts its own voice rather than stacking a new one. When all 16 voices are busy, the quietest released note is reused first, then the oldest held one. Reused voices restart without clicks.</li>
+  <li>Notes respond to velocity and pitch bend on every MIDI channel. The sustain pedal (CC 64) holds released notes in every mode. CC 123 releases all notes; CC 120 silences everything at once.</li>
+  <li>Knobs glide over 10&nbsp;ms, except times (envelopes, glide, the LFO's delay and fade), the LFO rate and Key Rate, which apply at once. Switches and choices act at once too; those that change the sound abruptly can click mid-note: a modulator's on/off, the wave, the pitch mode, an input box's sources and mode. A chain's switch and the filter's switch fade.</li>
+  <li>Extreme shapes on high notes are limited to avoid aliasing, so they brighten less there.</li>
+</ul>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs and presets refer to parameters by these ids, so they do not change.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Operator</th><th>Range</th><th>Init</th><th>Id suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Wave</td><td>Sine, Triangle, Saw, Square, Noise</td><td>Sine</td><td><code>wave</code></td></tr>
+    <tr><td>Shape</td><td>0–100%</td><td>0%</td><td><code>shp</code></td></tr>
+    <tr><td>Feedback</td><td>0–2</td><td>0</td><td><code>fb</code></td></tr>
+    <tr><td>Level</td><td>0–100%</td><td>100%</td><td><code>lvl</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>carriers 100%, modulators 0%</td><td><code>vel</code></td></tr>
+    <tr><td>Key Lvl</td><td>±6 dB per octave</td><td>0</td><td><code>kl</code></td></tr>
+    <tr><td>Pitch mode</td><td>Ratio, Fixed</td><td>Ratio</td><td><code>mode</code></td></tr>
+    <tr><td>Ratio, Fine</td><td>0.5, 1–16; plus 0–1</td><td>1, 0</td><td><code>crs</code>, <code>fine</code></td></tr>
+    <tr><td>Fixed</td><td>0.05 Hz – 10 kHz</td><td>carriers 440 Hz, modulators 6 Hz</td><td><code>hz</code></td></tr>
+    <tr><td>Detune</td><td>±50 cents</td><td>0</td><td><code>det</code></td></tr>
+    <tr><td>Attack, Decay, Release</td><td>0–30 s</td><td>5 ms, 250 ms, 250 ms</td><td><code>atk</code>, <code>dec</code>, <code>rel</code></td></tr>
+    <tr><td>Sustain</td><td>0–100%</td><td>100%</td><td><code>sus</code></td></tr>
+    <tr><td>Key Rate</td><td>0–100%</td><td>0%</td><td><code>kr</code></td></tr>
+    <tr><td>Modulator switch</td><td>on, off</td><td>A's on, B's off</td><td><code>on</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Input box</th><th>Range</th><th>Init</th><th>Id suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Sources</td><td>on, off each</td><td>own chain only</td><td><code>src_b1</code>, <code>src_b2</code> or <code>src_a1</code>, <code>src_a2</code></td></tr>
+    <tr><td>Mode</td><td>parallel, 1▶2, 2▶1</td><td>parallel</td><td><code>mode</code></td></tr>
+    <tr><td>Balance</td><td>100:0 – 100:100 – 0:100</td><td>100:100</td><td><code>bal</code></td></tr>
+    <tr><td>Stack</td><td>0–10</td><td>1</td><td><code>stk</code></td></tr>
+    <tr><td>Phase</td><td>0–10</td><td>1</td><td><code>pm</code></td></tr>
+    <tr><td>Freq</td><td>0–4</td><td>0</td><td><code>fm</code></td></tr>
+    <tr><td>Amp, Shape</td><td>0–100%</td><td>0%</td><td><code>am</code>, <code>sm</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Voice row</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Mode</td><td>Poly, Mono, Legato</td><td>Poly</td><td><code>vc_mode</code></td></tr>
+    <tr><td>Glide</td><td>0–5 s</td><td>0</td><td><code>vc_glide</code></td></tr>
+    <tr><td>Pitch envelope Amount</td><td>±48 semitones</td><td>0</td><td><code>pe_amt</code></td></tr>
+    <tr><td>Pitch envelope Attack, Decay</td><td>0–30 s</td><td>0, 200 ms</td><td><code>pe_atk</code>, <code>pe_dec</code></td></tr>
+    <tr><td>LFO Wave</td><td>Sine, Tri, Sqr, S&amp;H</td><td>Sine</td><td><code>lfo_wave</code></td></tr>
+    <tr><td>LFO Rate</td><td>0.05–30 Hz</td><td>5 Hz</td><td><code>lfo_rate</code></td></tr>
+    <tr><td>LFO Sync, Retrig</td><td>on, off</td><td>off, on</td><td><code>lfo_sync</code>, <code>lfo_retrig</code></td></tr>
+    <tr><td>LFO Division</td><td>1/1 – 1/32</td><td>1/4</td><td><code>lfo_div</code></td></tr>
+    <tr><td>LFO Delay, Fade</td><td>0–5 s</td><td>0</td><td><code>lfo_dly</code>, <code>lfo_fade</code></td></tr>
+    <tr><td>LFO Pitch</td><td>0–1200 cents</td><td>0</td><td><code>lfo_pitch</code></td></tr>
+    <tr><td>LFO Amp, Index</td><td>0–100%</td><td>0%</td><td><code>lfo_amp</code>, <code>lfo_idx</code></td></tr>
+    <tr><td>Chains (pitch envelope, LFO)</td><td>1, 2, both</td><td>both</td><td><code>pe_ch</code>, <code>lfo_ch</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Filter</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Switch</td><td>on, off</td><td>off</td><td><code>flt_on</code></td></tr>
+    <tr><td>Type</td><td>LP, HP, BP</td><td>LP</td><td><code>flt_type</code></td></tr>
+    <tr><td>Slope</td><td>12, 24 dB</td><td>12 dB</td><td><code>flt_slope</code></td></tr>
+    <tr><td>Cutoff</td><td>20 Hz – 20 kHz</td><td>2 kHz</td><td><code>flt_cut</code></td></tr>
+    <tr><td>Res</td><td>0–100%</td><td>10%</td><td><code>flt_res</code></td></tr>
+    <tr><td>Key</td><td>0–100%</td><td>0%</td><td><code>flt_key</code></td></tr>
+    <tr><td>Env</td><td>±8 octaves</td><td>0</td><td><code>flt_env</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>0%</td><td><code>flt_vel</code></td></tr>
+    <tr><td>Attack, Decay, Release</td><td>0–30 s</td><td>1 ms, 300 ms, 300 ms</td><td><code>flt_atk</code>, <code>flt_dec</code>, <code>flt_rel</code></td></tr>
+    <tr><td>Sustain</td><td>0–100%</td><td>0%</td><td><code>flt_sus</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td>Chains</td><td><code>c1_</code>, <code>c2_</code> + <code>on</code> (chain 1 on, chain 2 off at init), <code>tr</code> (transpose ±24 semitones), <code>ft</code> (fine tune ±100 cents)</td></tr>
+    <tr><td>Operators</td><td><code>cN_car_</code> (Carrier N), <code>cN_ma_</code> (AN), <code>cN_mb_</code> (BN) + the operator suffixes</td></tr>
+    <tr><td>Input boxes</td><td><code>in_cN_</code> (Carrier N), <code>in_aN_</code> (AN) + the input box suffixes</td></tr>
+    <tr><td>Mixer</td><td><code>mx_cN_</code> + <code>lvl</code> (init 0&nbsp;dB), <code>pan</code> (init centre), <code>lo</code>, <code>mid</code>, <code>hi</code> (±12&nbsp;dB), <code>mhz</code> (100&nbsp;Hz – 10&nbsp;kHz, init 1&nbsp;kHz); master <code>mx_gain</code> (up to +6&nbsp;dB, init −6&nbsp;dB)</td></tr>
+  </tbody>
+</table></div>
+
+<p>For example, <code>c2_mb_atk</code> is B2's attack and <code>in_a1_pm</code> the phase depth into A1. Hosts show names such as <em>Carrier 1 Wave</em>, <em>A1 from B2</em>, <em>A1 Phase Depth</em>, <em>LFO Rate</em> and <em>Filter Cutoff</em>. Choices are stored by id:</p>
+
+<ul>
+  <li>waves <code>sine</code>, <code>tri</code>, <code>saw</code>, <code>square</code>, <code>noise</code>; pitch modes <code>ratio</code>, <code>fixed</code>; box modes <code>par</code>, <code>1to2</code>, <code>2to1</code>;</li>
+  <li>voice modes <code>poly</code>, <code>mono</code>, <code>legato</code>; chains <code>1</code>, <code>2</code>, <code>both</code>; LFO waves <code>sine</code>, <code>tri</code>, <code>square</code>, <code>sh</code>;</li>
+  <li>filter types <code>lp</code>, <code>hp</code>, <code>bp</code>; filter slopes <code>12</code>, <code>24</code>;</li>
+  <li>divisions <code>1</code>, <code>2</code>, <code>4d</code>, <code>4</code>, <code>4t</code>, <code>8d</code>, <code>8</code>, <code>8t</code>, <code>16</code>, <code>16t</code>, <code>32</code> (d dotted, t triplet).</li>
+</ul>
+
+</main>
+</body>
+</html>

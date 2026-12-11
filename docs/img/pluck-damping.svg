@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280" role="img">
+<title>Measured decay time of each partial of A2 for four Damping settings, against the design</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="280" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">Damping 0 %</text>
+<line x1="179" y1="18" x2="197" y2="18" class="line r1"/>
+<text x="203" y="22" class="" text-anchor="start">Damping 40 %</text>
+<line x1="309" y1="18" x2="327" y2="18" class="line r2"/>
+<text x="333" y="22" class="" text-anchor="start">Damping 70 %</text>
+<line x1="439" y1="18" x2="457" y2="18" class="line r3"/>
+<text x="463" y="22" class="" text-anchor="start">Damping 100 %</text>
+<circle cx="585" cy="18" r="4" class="hollow ref"/>
+<text x="600" y="22" class="" text-anchor="start">measured</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="178"/></clipPath>
+<line x1="72.7" y1="58" x2="72.7" y2="228" class="grid"/>
+<text x="72.7" y="243" class="muted small" text-anchor="middle">110</text>
+<line x1="194.5" y1="58" x2="194.5" y2="228" class="grid"/>
+<text x="194.5" y="243" class="muted small" text-anchor="middle">220</text>
+<line x1="316.3" y1="58" x2="316.3" y2="228" class="grid"/>
+<text x="316.3" y="243" class="muted small" text-anchor="middle">440</text>
+<line x1="438" y1="58" x2="438" y2="228" class="grid"/>
+<text x="438" y="243" class="muted small" text-anchor="middle">880</text>
+<line x1="559.8" y1="58" x2="559.8" y2="228" class="grid"/>
+<text x="559.8" y="243" class="muted small" text-anchor="middle">1760</text>
+<line x1="681.5" y1="58" x2="681.5" y2="228" class="grid"/>
+<text x="681.5" y="243" class="muted small" text-anchor="middle">3520</text>
+<line x1="56" y1="228" x2="704" y2="228" class="grid"/>
+<text x="50" y="232" class="muted small" text-anchor="end">0.02</text>
+<line x1="56" y1="176.4" x2="704" y2="176.4" class="grid"/>
+<text x="50" y="180.4" class="muted small" text-anchor="end">0.1</text>
+<line x1="56" y1="124.7" x2="704" y2="124.7" class="grid"/>
+<text x="50" y="128.7" class="muted small" text-anchor="end">0.5</text>
+<line x1="56" y1="102.5" x2="704" y2="102.5" class="grid"/>
+<text x="50" y="106.5" class="muted small" text-anchor="end">1</text>
+<line x1="56" y1="67.2" x2="704" y2="67.2" class="grid"/>
+<text x="50" y="71.2" class="muted small" text-anchor="end">3</text>
+<text x="380" y="260" class="muted small" text-anchor="middle">partial frequency (Hz), A2 with Decay 3 s</text>
+<text x="56" y="50" class="muted small" text-anchor="start">T60 (s)</text>
+<polyline points="72.7,67.2 523.9,67.3 628.8,67.6 702.2,68" class="line r0" clip-path="url(#clip0)"/>
+<circle cx="72.7" cy="67.2" r="3.5" class="hollow r0"/>
+<circle cx="194.5" cy="67.2" r="3.5" class="hollow r0"/>
+<circle cx="316.3" cy="67.2" r="3.5" class="hollow r0"/>
+<circle cx="438" cy="67.3" r="3.5" class="hollow r0"/>
+<circle cx="559.8" cy="67.5" r="3.5" class="hollow r0"/>
+<circle cx="681.5" cy="69.2" r="3.5" class="hollow r0"/>
+<polyline points="72.7,67.2 251.1,67.5 356,68.1 398,68.7 439.9,69.5 471.4,70.5 502.9,71.8 534.4,73.6 555.4,75.2 586.8,78.1 607.8,80.5 628.8,83.3 639.3,84.9 660.3,88.3 681.3,92.3 702.2,96.7" class="line r1" clip-path="url(#clip0)"/>
+<circle cx="72.7" cy="67.2" r="3.5" class="hollow r1"/>
+<circle cx="194.5" cy="67.3" r="3.5" class="hollow r1"/>
+<circle cx="316.3" cy="67.8" r="3.5" class="hollow r1"/>
+<circle cx="438" cy="69.5" r="3.5" class="hollow r1"/>
+<circle cx="559.8" cy="75.5" r="3.5" class="hollow r1"/>
+<circle cx="681.5" cy="92" r="3.5" class="hollow r1"/>
+<polyline points="72.7,67.2 125.2,67.9 177.7,69 219.6,70.5 240.6,71.5 261.6,72.8 293.1,75.2 324.5,78.3 345.5,80.9 356,82.4 377,85.6 387.5,87.4 398,89.3 419,93.4 429.5,95.7 450.4,100.4 481.9,108.4 513.4,117.2 534.4,123.4 555.4,129.9 597.3,143.5 649.8,161.3 702.2,179.7" class="line r2" clip-path="url(#clip0)"/>
+<circle cx="72.7" cy="67.2" r="3.5" class="hollow r2"/>
+<circle cx="194.5" cy="69.5" r="3.5" class="hollow r2"/>
+<circle cx="316.3" cy="77.4" r="3.5" class="hollow r2"/>
+<circle cx="438" cy="96.9" r="3.5" class="hollow r2"/>
+<circle cx="559.8" cy="128" r="3.5" class="hollow r2"/>
+<polyline points="72.7,67.2 93.7,71.6 114.7,76.4 135.7,81.6 156.7,87.2 177.7,93.1 209.1,102.5 230.1,109.1 261.6,119.4 293.1,130 324.5,140.8 366.5,155.6 408.5,170.6 513.4,208.5 702.2,277.3" class="line r3" clip-path="url(#clip0)"/>
+<circle cx="72.7" cy="67.2" r="3.5" class="hollow r3"/>
+<circle cx="194.5" cy="97.1" r="3.5" class="hollow r3"/>
+<circle cx="316.3" cy="133.5" r="3.5" class="hollow r3"/>
+</svg>

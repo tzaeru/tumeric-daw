@@ -1,0 +1,10 @@
+// A brighter, closer voice: everything above about 2 kHz comes up about 4.5 dB, for presence and
+// air on a dull recording. Tuning is off.
+(
+    format: 1,
+    name: "Brighter",
+    params: {
+        "colour": 0.5,
+        "amount": 0,
+    },
+)

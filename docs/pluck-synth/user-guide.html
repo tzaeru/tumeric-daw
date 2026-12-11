@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Pluck user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Pluck pages">
+    <span class="component">Tumeric Pluck</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Pluck: user guide</h1>
+
+<p class="lede">Plucked and struck strings, modelled rather than sampled: a note decays as a string does, brightens when played harder and rings through a resonant body, with open strings ringing along. A CLAP instrument with 16 voices and stereo output.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/pluck-synth-editor.png"><img src="../img/pluck-synth-editor.png" width="1040" height="500" alt="The Tumeric Pluck editor with the Hammered Dulcimer preset loaded: the preset bar, then three rows of sections. Excitation and String with their drawings; Body, Sympathetic strings and Tremolo picking; Release, Pitch and Output."></a>
+  <figcaption>The Hammered Dulcimer preset: hammers on triple courses of slightly stiff steel strings, a bright box, no damper, and open strings tuned in fifths ringing along. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>The top row sets the string going and decides how it rings: the <a href="#excitation">Excitation</a> (a pluck or a hammer) and the <a href="#string">String</a> (how long and how dull it rings, how stiff it is, how many strings play a note). The middle row holds the <a href="#body">Body</a>, which colours the sound, the <a href="#sympathetic">sympathetic strings</a>, which ring along, and <a href="#tremolo">tremolo picking</a>. The bottom row acts on whole notes: what happens when the key goes up (<a href="#release">Release</a>), <a href="#pitch">Pitch</a> and the <a href="#output">Output</a>.</p>
+
+<ul>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click to reset, use the wheel to step. Hover for a hint.</li>
+  <li>Controls that do nothing in the current setting dim, but stay editable: Hardness while striking, Hammer while plucking, Detune and Spread on single strings, the body's kind at Amount 0, the open strings' root and set at Amount 0, tremolo picking while it is off, the damper with Let ring, and the vibrato's rate and delay at depth 0.</li>
+  <li>The drawings follow the knobs. Under Excitation: the levels of the first 24 harmonics a stroke gives A3, 0 to −48&nbsp;dB, so the missing harmonics and the brightness show. Under String: how long each of A3's partials rings, the fundamental at the top, placed where the stiffness puts them (the ticks underneath are the exact harmonics). The Body draws its response; the sympathetic strings name their notes.</li>
+</ul>
+
+<h2 id="instruments">Instruments</h2>
+
+<p>The controls cover a family of plucked and struck string instruments. Gut and nylon lose their highs quickly (more Damping) and are not stiff; steel rings brighter and longer, and is slightly stiff, so its upper partials stretch.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Instrument</th><th>Stroke</th><th>Strings</th><th>Body</th><th>When the key goes up</th></tr></thead>
+  <tbody>
+    <tr><td>Lute</td><td>Fingertip pluck near the bridge</td><td>Gut, double courses a few cents apart, so each note beats gently</td><td>Lute</td><td>Damped</td></tr>
+    <tr><td>Celtic harp</td><td>Soft pluck near the middle: few even harmonics, a round, hollow tone</td><td>Single gut</td><td>Harp</td><td>Let ring; open strings ring along a little</td></tr>
+    <tr><td>Hammered dulcimer</td><td>Light, hard hammers near the bridge</td><td>Steel, slightly stiff, triple courses</td><td>Box</td><td>Let ring; strong open strings shimmer</td></tr>
+    <tr><td>Kantele</td><td>Bright pluck</td><td>Single steel, slightly stiff</td><td>Box</td><td>Let ring; open strings in the music's key are the point</td></tr>
+    <tr><td>Mandolin</td><td>Plectrum, with held notes picked in tremolo</td><td>Steel, double courses</td><td>Lute</td><td>Damped</td></tr>
+    <tr><td>Plucked double bass</td><td>The side of a finger, towards the middle: round and dark</td><td>Single gut, strongly damped</td><td>Bass</td><td>Damped</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="presets">Presets</h2>
+
+<p>The factory presets are starting points for the instruments above; each file in <code>crates/pluck-synth/presets/</code> begins with a comment on how its sound is built. Browse them and your own with the <a href="../plugin-ui.html#preset-use">preset bar</a> in the header.</p>
+
+<p><strong>Init</strong> is one plain nylon-like string, plucked with a medium finger 15&nbsp;% of the way from the bridge, ringing for two seconds and damped on release, with no body, open strings, tremolo or vibrato. <strong>User presets</strong> are files in <code>$TUMERIC_PLUCK_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/pluck-synth/presets</code>, or else <code>~/.local/share/tumeric-daw/pluck-synth/presets</code>, named after the preset. The project remembers which preset is loaded.</p>
+
+<h2 id="excitation">Excitation</h2>
+
+<p><strong>Stroke</strong> picks how the string is set going.</p>
+
+<ul>
+  <li><strong>Pluck</strong>: a finger or a plectrum pulls the string aside and lets go. <strong>Hardness</strong> goes from a soft fingertip (0, round and dark) through a fingernail to a hard plectrum (100&nbsp;%, bright and twangy).</li>
+  <li><strong>Strike</strong>: a hammer hits the string, as on a hammered dulcimer. <strong>Hammer</strong> is how long it stays on the string, 0.1 to 5&nbsp;ms: short is a hard, bright hammer, long a soft, felted mallet. On high notes it is capped at 70&nbsp;% of a period, so the fundamental sounds.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-waveforms.svg" width="720" height="250" alt="The force on the bridge over three periods after a stroke on A2: a rounded pulse for a soft finger, a sharp-edged rectangle for a plectrum, a narrow spike for a 0.5 ms hammer.">
+  <figcaption>What the bridge feels in the first periods after each kind of stroke, at Position 15&nbsp;%: a pluck is a pulse as wide as the plucking point is far from the bridge, softened by the finger; a hammer is a short kick.</figcaption>
+</figure>
+
+<p><strong>Position</strong> is where along the string it is plucked or struck, as a share of its length from the bridge, 2 to 50&nbsp;%. Plucking at 1/n of the string removes the n-th harmonic and its multiples: 20&nbsp;% takes out the 5th, 10th and 15th, and 50&nbsp;% (the middle) all the even ones, for a hollow, round tone. Close to the bridge (5–12&nbsp;%) the tone is thin and bright, towards the middle full and soft. Every position keeps about the same loudness.</p>
+
+<figure>
+  <img src="../img/pluck-position.svg" width="720" height="250" alt="Stem plots of harmonics 1 to 16 of a pluck on A2 at positions 20 % and 33 %: the 5th, 10th and 15th, or every 3rd, are missing, and the measured stems sit on the theory's dashes.">
+  <figcaption>The harmonics of plucks at a fifth and a third of the string, measured, against the plucked string's theory |sin(πnβ)|/n.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/pluck-hardness.svg" width="720" height="270" alt="Harmonic level against harmonic number 1 to 32 of A2 for plucks at hardness 0, 50 and 100 % and for strikes with 3, 1 and 0.2 ms hammers: the softest lose their upper harmonics by 20 to 48 dB, the hardest keep them within 10 dB.">
+  <figcaption>How bright a stroke is, plucked right by the bridge so that no harmonic is missing: harder plucks and shorter hammers reach higher.</figcaption>
+</figure>
+
+<p><strong>Velocity</strong> sets how much a note's velocity matters. At 0 every note plays alike; at 100&nbsp;% a soft note is both quieter (half velocity is 9&nbsp;dB down) and darker, as a gentler pluck or a slower hammer is; the hammer also stays longer on the string.</p>
+
+<h2 id="string">String</h2>
+
+<p><strong>Decay</strong> is how long the fundamental rings before it has fallen by 60&nbsp;dB, 0.1 to 30&nbsp;s, the same on every key. The level falls in a straight line in decibels; at 2&nbsp;s it is 30&nbsp;dB down after a second.</p>
+
+<figure>
+  <img src="../img/pluck-decay.svg" width="720" height="260" alt="A plot of the measured decay time of the fundamental against the key from E1 to E7 for Decay 0.5, 2 and 8 seconds. Every measured point sits on the horizontal line of its setting.">
+  <figcaption>The fundamental's decay time measured on every sixth key: the setting, wherever on the keyboard.</figcaption>
+</figure>
+
+<p><strong>Damping</strong> is how much faster the higher partials die than the fundamental, so that a note starts bright and mellows as it rings. At 0 every partial lasts as long as the fundamental, a glassy, steely sound; around 40&nbsp;% a partial an octave or two up dies a little faster, like nylon or gut; at 100&nbsp;% everything above the first few harmonics is gone almost at once, a thud. The fundamental's decay stays where Decay puts it.</p>
+
+<figure>
+  <img src="../img/pluck-damping.svg" width="720" height="280" alt="Decay time against partial frequency on log scales for A2 with Decay 3 s at Damping 0, 40, 70 and 100 %: flat at 0 and falling ever more steeply with more damping, the measured circles on the lines.">
+  <figcaption>How long each partial of A2 rings, measured (circles) against the design (lines): the decay rate grows with the square of the frequency.</figcaption>
+</figure>
+
+<p><strong>Stiffness</strong> is the string's inharmonicity coefficient, B, from 0 to 0.002. A perfectly flexible string's partials are exact harmonics; a stiff one's are stretched upwards, partial n at n·f·√(1&nbsp;+&nbsp;Bn²)/√(1&nbsp;+&nbsp;B), which gives steel strings, pianos and dulcimers their slightly metallic shimmer. Nylon and gut are near 0, a steel string around 0.0001–0.0005, and 0.002 sounds bell-like. The note's pitch stays put: only the upper partials move.</p>
+
+<figure>
+  <img src="../img/pluck-stiffness.svg" width="720" height="270" alt="Cents above n times the fundamental against partial number 1 to 12 of A3 for B = 0.0001, 0.0005 and 0.0015: the formula's lines rise to 12, 60 and 160 cents at the 12th partial, and the measured circles follow them to the 8th.">
+  <figcaption>How far the partials of A3 are stretched, measured (circles) against the stiff string's formula (lines). Up to the 8th partial they follow it within a few cents; above, the stiffest settings stretch a little less.</figcaption>
+</figure>
+
+<p><strong>Courses</strong> is how many strings play each note: <em>Single</em>, <em>Double</em> (a lute's or mandolin's pairs) or <em>Triple</em> (a dulcimer's). <strong>Detune</strong> sets the cents between neighbouring strings, up to 25: a few cents makes them beat slowly against each other, the chorus of a double course; more sounds out of tune on purpose. <strong>Spread</strong> pans the strings of a course apart, up to hard left and right. More strings are a little louder, as on the real instruments.</p>
+
+<figure>
+  <img src="../img/pluck-courses.svg" width="720" height="250" alt="The level of 440 Hz over 3 seconds for one, two and three strings: one falls in a straight line, two dip deeply every 0.9 seconds or so, three in a more complex pattern.">
+  <figcaption>The fundamental of A4 on one, two and three strings four cents apart: one string decays smoothly, two beat, three beat in a pattern.</figcaption>
+</figure>
+
+<p>Decay and Damping, like the damper's time, reach notes that are already ringing; Stiffness, Courses, Detune, Spread and the Excitation controls take effect from the next note.</p>
+
+<h2 id="body">Body</h2>
+
+<p><strong>Kind</strong> picks the resonating body the strings sit on; <strong>Amount</strong> mixes it against the bare string (0 is the string alone).</p>
+
+<ul>
+  <li><strong>Lute</strong>: a round back and a thin top, with a strong air resonance near 120&nbsp;Hz and close top-plate modes up to 600&nbsp;Hz: warm low mids. Also right for the mandolin.</li>
+  <li><strong>Harp</strong>: an open soundboard, with broad modes spread evenly through the lows and mids.</li>
+  <li><strong>Box</strong>: a small, stiff box like a dulcimer's or a kantele's, its air mode higher (265&nbsp;Hz) and bright modes up to a few kilohertz.</li>
+  <li><strong>Bass</strong>: a double bass, its air mode near 60&nbsp;Hz and its plates' modes up to a few hundred hertz, which carries low notes.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-body.svg" width="720" height="270" alt="Gain against frequency from 40 Hz to 8 kHz for the four bodies, each between about −4 and +7 dB: the Bass peaks lowest (58 to 168 Hz), the Lute from 118 Hz, the Harp broadly from 96 Hz to 1.8 kHz and the Box highest (265 Hz to 3.6 kHz).">
+  <figcaption>The four bodies at Amount 100&nbsp;%. A plucked note through any of them is as loud as without within a few decibels; the loudest notes are those on a body mode.</figcaption>
+</figure>
+
+<h2 id="sympathetic">Sympathetic strings</h2>
+
+<p>Open strings that are never played, as on a sitar, a hardanger fiddle or an undamped harp: the played strings shake the bridge, and the open strings that share their pitches ring along and keep ringing after the note is gone.</p>
+
+<ul>
+  <li><strong>Amount</strong> sets how loud they ring; 0 switches them off, and then they cost nothing. Every open string resonates to the same level whatever its pitch: at 100&nbsp;% a long held note whose harmonics all land on open strings comes out at most about 3&nbsp;dB louder.</li>
+  <li><strong>Root</strong> is the lowest open string, from C3 to B3. Set it to the music's key.</li>
+  <li><strong>Set</strong> is how the others are tuned upwards from it, over two octaves or a little more: <em>Fifths</em> (roots and fifths, six strings), <em>Major</em> and <em>Minor</em> (the triad's notes, eight strings each) or <em>Pentatonic</em> (the major pentatonic scale, eleven strings). The line under the menus names the notes.</li>
+</ul>
+
+<p>A note whose harmonics land on open strings sets them going; an unrelated note barely touches them. Each open string rings for about five seconds, losing its highs. They sit well under the notes while they play and are heard as the notes die away.</p>
+
+<figure>
+  <img src="../img/pluck-sympathetic.svg" width="720" height="270" alt="The spectrum of what rings on after a damped G2, from 80 Hz to 1.4 kHz: nothing with Amount 0; with Amount 100 % sharp peaks at G3, D4 and G4 around −58 dBFS and smaller ones above, none at G2 itself.">
+  <figcaption>G2 held for half a second and damped: its 2nd, 3rd and 4th harmonics are the open strings G3, D4 and G4 (tuned in fifths from G), which ring on after the note itself has gone.</figcaption>
+</figure>
+
+<h2 id="tremolo">Tremolo picking</h2>
+
+<p>For the mandolin's and the bouzouki's trembling sustain: while a key is held its strings are plucked again and again. Switch it on with the switch by the title.</p>
+
+<ul>
+  <li><strong>Rate</strong> is strokes per second, 2 to 30. With <strong>Sync</strong> on it becomes <strong>Stroke</strong>, the time between strokes at the host tempo: 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T or 1/64. A sixteenth at 120&nbsp;BPM is 8 strokes a second, a thirty-second 16.</li>
+  <li>Strokes alternate down and up; an up-stroke is a little darker and softer, as with a real plectrum. The plectrum also stops some of the ringing as it catches the string (about 3&nbsp;dB), so the level stays steady rather than piling up; only when strokes come faster than a long low string's period allows is there no room for it.</li>
+  <li><strong>Humanize</strong> lets every stroke come a little late (up to 12&nbsp;% of the time between strokes, at most 20&nbsp;ms) and a little louder or softer (up to a quarter either way). At 0 the strokes are machine-even.</li>
+</ul>
+
+<p>The first stroke is the note itself; the strokes follow the tempo's speed but start with each note, not on the song's beat grid. A short note is a single pluck.</p>
+
+<figure>
+  <img src="../img/pluck-tremolo.svg" width="720" height="280" alt="One second of a held E4: eight even strokes synced to 1/16 at 120 BPM with Humanize 0, and sixteen slightly uneven ones at 1/32 with Humanize 100 %.">
+  <figcaption>A held note picked in sixteenths, evenly, and in thirty-seconds, humanized.</figcaption>
+</figure>
+
+<h2 id="release">Release</h2>
+
+<p>When the key goes up, a damper mutes the string, as a finger or a felt does. <strong>Damper</strong> is how long the fundamental takes to fall by 60&nbsp;dB, 10&nbsp;ms to 3&nbsp;s; the higher partials go faster. A damper slower than the note's Decay leaves the fundamental alone but still dulls the highs a little faster. The pitch does not move as the string is muted.</p>
+
+<p><strong>Let ring</strong> takes the damper away, as on a harp, a kantele or a dulcimer: the note rings out at its own decay whether the key is held or not, and its voice ends once it can no longer be heard. The key going up still stops tremolo picking.</p>
+
+<figure>
+  <img src="../img/pluck-release.svg" width="720" height="260" alt="Peak level against time for A3 with the key going up at 0.5 s: Release 50 ms drops to −90 dB within about 80 ms, Release 300 ms by about 0.85 s, and Let ring carries on at the slope it had.">
+  <figcaption>The damper at two release times, and Let ring, on A3 with Decay 2&nbsp;s.</figcaption>
+</figure>
+
+<h2 id="pitch">Pitch</h2>
+
+<p><strong>Bend</strong> is how far the pitch wheel bends either way, 0 to 12 semitones; the strings stay in tune as they bend. <strong>Vibrato</strong> is a gentle sine wobble of up to ±50 cents (0 is off) at <strong>Rate</strong>, 1 to 10&nbsp;Hz. It starts <strong>Delay</strong> after the note and fades in over 0.4&nbsp;s, so held notes bloom into it while short ones stay straight. 10–20 cents at 5&nbsp;Hz after 300&nbsp;ms is plenty.</p>
+
+<h2 id="output">Output</h2>
+
+<p><strong>Level</strong> is the output gain, up to +6&nbsp;dB. <strong>Width</strong> scales the stereo image: 0 is mono, 100&nbsp;% as played (the courses' Spread and the open strings, which sit across the field), up to 150&nbsp;% wider.</p>
+
+<p>A single note at Init peaks around −12&nbsp;dBFS at full velocity, but strings struck on the same sample add up at the attack: a triad can be 9&nbsp;dB above one note. A safety stage at the very end keeps such peaks from clipping: it does nothing below −6&nbsp;dBFS and bends smoothly above it towards a ceiling of −0.3&nbsp;dBFS. It is a guard, not a sound: set the Level so that loud chords stay under −6&nbsp;dBFS, and lower it for let-ring instruments played fast, whose ringing piles up.</p>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li>A velocity of zero releases the key, like MIDI.</li>
+  <li>Playing a key that is still ringing strikes the same strings again, on top of what rings, as on the real instrument. Repeated notes never take extra voices.</li>
+  <li>When all 16 voices are busy, the quietest fades out in 4&nbsp;ms and the new note takes it over. A voice already waiting for a new note is passed over, so every note of a chord played into a full synth sounds.</li>
+  <li>The sustain pedal (CC 64) holds released notes undamped until it lifts. Pitch bend moves every note. CC 123 lifts the pedal and releases all notes; CC 120 silences everything at once. A note choked by the host (CLAP's note choke) fades out in 4&nbsp;ms, Let ring or not.</li>
+  <li>Level, Width and the Body and Sympathetic amounts glide when moved; everything else applies at once, or from the next note (<a href="#string">String</a>).</li>
+  <li>There is no latency: notes start on the sample the host sends them.</li>
+</ul>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs refer to parameters by these ids, so they do not change. Choices are stored by the ids in brackets.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Excitation and string</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Stroke</td><td>Pluck (<code>pluck</code>), Strike (<code>strike</code>)</td><td>Pluck</td><td><code>exc_mode</code></td></tr>
+    <tr><td>Hardness</td><td>0–100%</td><td>50%</td><td><code>exc_hard</code></td></tr>
+    <tr><td>Position</td><td>2–50% of the string from the bridge</td><td>15%</td><td><code>exc_pos</code></td></tr>
+    <tr><td>Hammer (strike width)</td><td>0.1–5 ms</td><td>1 ms</td><td><code>exc_width</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>70%</td><td><code>exc_vel</code></td></tr>
+    <tr><td>Decay</td><td>100 ms–30 s</td><td>2 s</td><td><code>str_decay</code></td></tr>
+    <tr><td>Damping</td><td>0–100%</td><td>40%</td><td><code>str_damp</code></td></tr>
+    <tr><td>Stiffness</td><td>B 0–0.002</td><td>0</td><td><code>str_stiff</code></td></tr>
+    <tr><td>Courses</td><td>1 Single, 2 Double, 3 Triple</td><td>Single</td><td><code>str_courses</code></td></tr>
+    <tr><td>Detune</td><td>0–25 cents</td><td>0</td><td><code>str_detune</code></td></tr>
+    <tr><td>Spread</td><td>0–100%</td><td>0%</td><td><code>str_spread</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Release, tremolo, body, open strings</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Let ring</td><td>on, off</td><td>off</td><td><code>rel_ring</code></td></tr>
+    <tr><td>Damper (release time)</td><td>10 ms–3 s</td><td>150 ms</td><td><code>rel_time</code></td></tr>
+    <tr><td>Tremolo picking</td><td>on, off</td><td>off</td><td><code>trm_on</code></td></tr>
+    <tr><td>Rate</td><td>2–30 strokes a second</td><td>12</td><td><code>trm_rate</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>trm_sync</code></td></tr>
+    <tr><td>Stroke</td><td>1/8 (<code>8</code>), 1/8T (<code>8t</code>), 1/16 (<code>16</code>), 1/16T (<code>16t</code>), 1/32 (<code>32</code>), 1/32T (<code>32t</code>), 1/64 (<code>64</code>)</td><td>1/32</td><td><code>trm_div</code></td></tr>
+    <tr><td>Humanize</td><td>0–100%</td><td>30%</td><td><code>trm_human</code></td></tr>
+    <tr><td>Body kind</td><td>Lute (<code>lute</code>), Harp (<code>harp</code>), Box (<code>box</code>), Bass (<code>bass</code>)</td><td>Lute</td><td><code>body_type</code></td></tr>
+    <tr><td>Body amount</td><td>0–100%</td><td>0%</td><td><code>body_amt</code></td></tr>
+    <tr><td>Sympathetic amount</td><td>0–100%</td><td>0%</td><td><code>sym_amt</code></td></tr>
+    <tr><td>Root</td><td>C (<code>c</code>), C♯ (<code>cs</code>), D (<code>d</code>), E♭ (<code>eb</code>), E (<code>e</code>), F (<code>f</code>), F♯ (<code>fs</code>), G (<code>g</code>), A♭ (<code>ab</code>), A (<code>a</code>), B♭ (<code>bb</code>), B (<code>b</code>)</td><td>G</td><td><code>sym_root</code></td></tr>
+    <tr><td>Set</td><td>Fifths (<code>fifths</code>), Major (<code>major</code>), Minor (<code>minor</code>), Pentatonic (<code>penta</code>)</td><td>Fifths</td><td><code>sym_set</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Pitch and output</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Bend</td><td>0–12 semitones</td><td>2</td><td><code>pit_bend</code></td></tr>
+    <tr><td>Vibrato</td><td>0–50 cents</td><td>0</td><td><code>vib_depth</code></td></tr>
+    <tr><td>Vibrato rate</td><td>1–10 Hz</td><td>5 Hz</td><td><code>vib_rate</code></td></tr>
+    <tr><td>Vibrato delay</td><td>0–2 s</td><td>300 ms</td><td><code>vib_delay</code></td></tr>
+    <tr><td>Level</td><td>−inf to +6 dB</td><td>0 dB</td><td><code>out_level</code></td></tr>
+    <tr><td>Width</td><td>0–150%</td><td>100%</td><td><code>out_width</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>Hosts show names such as <em>Strike Width</em>, <em>Release</em>, <em>Tremolo Division</em> and <em>Sympathetic Root</em>, grouped as Excitation, String, Release, Tremolo, Body, Sympathetic, Pitch, Vibrato and Output. The CLAP id is <code>tumeric-quest.pluck</code>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Effects code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Effects pages">
+    <span class="component">Tumeric Effects</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Effects: code architecture</h1>
+
+<p class="lede">Where the code lives and how to add an effect. The algorithms are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/fx-core</code></td><td>All DSP: one module per effect and the shared building blocks. Plain Rust with no dependencies; tested offline with <code>crates/analysis</code>. The synths reuse its blocks: FM, Hybrid, Sub, LA, Chip, Pluck and Vox take the SVF, one-pole, smoother, rng, drive curve, EQ or pan law from here. <code>examples/voice.rs</code> (<code>just voice</code>) plays a WAV file through the Voice without a host.</td></tr>
+    <tr><td><code>crates/fx-plugins</code></td><td>One CLAP bundle, <em>Tumeric Effects</em>, one plugin per effect: a generic nih-plug wrapper and editor in <code>framework/</code>, one small module per effect that declares its parameters, layout and presets, and the factory presets in <code>presets/</code>. No DSP.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Widgets, theme, the preset system and the editor window (<code>editor::create</code>) shared with the other plugins (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen</code></td><td>Regenerates the charts and every editor screenshot in these docs from the real code (<code>src/effects.rs</code>; the Voice's in <code>src/voice_effect.rs</code>).</td></tr>
+  </tbody>
+</table></div>
+
+<p>The parameter ids, ranges, defaults and enum ids are a contract with saved songs and with the Ableton importer, which writes plugin states directly. Every effect's table is in <code>ableton-import.md</code> (and the <a href="user-guide.html">user guide</a>), and the <a href="#tests">tests</a> pin each one.</p>
+
+<h2 id="fx-core">fx-core</h2>
+
+<h3>The effect interface</h3>
+
+<p>Every effect implements <code>effect::StereoEffect</code>:</p>
+
+<pre><code>pub trait StereoEffect: Sized + Send + 'static {
+    type Settings: Default;                        // plain values in contract units
+    fn new(sample_rate: f32) -> Self;              // allocates
+    fn set_sample_rate(&amp;mut self, sample_rate: f32) { *self = Self::new(sample_rate) }
+    fn reset(&amp;mut self);                           // silence; the next set() jumps
+    fn set(&amp;mut self, settings: &amp;Self::Settings);  // targets; the effect glides to them
+    fn process(&amp;mut self, left: &amp;mut [f32], right: &amp;mut [f32], transport: &amp;Transport);
+    fn process_keyed(&amp;mut self, left: &amp;mut [f32], right: &amp;mut [f32],  // with a sidechain key;
+                     key_left: &amp;[f32], key_right: &amp;[f32],          // the default ignores it
+                     transport: &amp;Transport) { self.process(left, right, transport) }
+    fn tail_samples(&amp;self) -> u32 { 0 }            // how long it rings after the input stops
+    fn latency_samples(&amp;self) -> u32 { 0 }         // how late the whole output is (Pitch, Drive, Tape, Voice)
+}
+
+pub struct Transport { pub bpm: f32, pub beats: Option&lt;f64&gt; } // beats: song position, while playing
+// transport.advanced(frames, sample_rate): the same transport later in a block processed in parts</code></pre>
+
+<p>An effect that reacts to a key overrides <code>process_keyed</code> and reads the key through <code>effect::key_sample</code>, which gives silence for broken samples and past the end of a short or empty key. <code>process</code> must behave as <code>process_keyed</code> with a silent key; the Ducker and the Compressor implement both through one private method, and the Voice's <code>process</code> calls <code>process_keyed</code> with empty keys.</p>
+
+<p>Each effect module follows the same pattern:</p>
+
+<ul>
+  <li>a <code>FooSettings</code> struct whose <code>Default</code> is the contract's defaults, and ranges as <code>RangeInclusive</code> constants;</li>
+  <li>a <code>Foo</code> holding a <code>Smoother</code> per continuous control, a <code>primed</code> flag (the first <code>set</code> after <code>new</code> or <code>reset</code> snaps instead of gliding), and per-channel state in fixed arrays or in delay lines allocated by <code>new</code>;</li>
+  <li><code>new</code> builds everything for its sample rate, so a new rate is simply a new effect;</li>
+  <li><code>set</code> clamps every value with <code>effect::clamp</code> and only stores targets; <code>process</code> reads every input sample through <code>effect::finite</code> and advances the smoothers once per sample. Effects with many coefficients (EQ, the reverbs' tanks) recompute them on a control tick and ramp in between.</li>
+</ul>
+
+<h3>Modules</h3>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>filter.rs</code></td><td><code>Filter</code>: drive, a <code>MultiFilter</code> per channel, the LFO, and the <code>Outgoing</code> response a type or slope change fades out</td></tr>
+    <tr><td><code>delay.rs</code></td><td><code>Delay</code>, reading each echo through a <code>FadingTap</code> with a <code>RandomWalk</code> wobble; <code>LOWCUT_HZ</code> and <code>HIGHCUT_HZ</code>, the cuts' ranges</td></tr>
+    <tr><td><code>reverb.rs</code></td><td><code>Reverb</code>: controls, the control tick, the input chain with the crossfading predelay taps, width and mix</td></tr>
+    <tr><td><code>reverb/network.rs</code></td><td>The 8-line feedback delay network: lengths and gains (each a <code>Ramp</code> between ticks), damping, Hadamard mixing, output taps, line wobble</td></tr>
+    <tr><td><code>reverb/diffuser.rs</code></td><td>The four input allpasses per channel</td></tr>
+    <tr><td><code>vintage_reverb.rs</code></td><td><code>VintageReverb</code>: controls, the DC blocker, the crossfading predelay, the two voices and the switch between them (<code>Voices</code>: the input hand-over, the ring-out, the slide limit), tone, width and mix</td></tr>
+    <tr><td><code>vintage_reverb/voice.rs</code></td><td><code>Voice</code>: a tank with its own anti-alias filter, clock, internal rate (and the rate it started at) and reconstruction filters; <code>CONVERSION_RATIO</code></td></tr>
+    <tr><td><code>vintage_reverb/clock.rs</code></td><td><code>Clock</code>: the phase accumulator that ticks the tank, its ratio held to 1, interpolating linearly both ways</td></tr>
+    <tr><td><code>vintage_reverb/tank.rs</code></td><td><code>Tank</code>: Room, Hall and Plate (<code>CombNetwork</code>) and Tap Delay (<code>TapLoop</code>, read through <code>FadingTap</code>s), tuned per mode, time and rate</td></tr>
+    <tr><td><code>vintage_reverb/modes.rs</code></td><td><code>VintageMode</code> and the modes' shapes: lengths, filter corners, output taps and levels</td></tr>
+    <tr><td><code>vintage_reverb/word.rs</code></td><td><code>Word</code>: truncation toward zero to the bits, with saturation; <code>TANK_GAIN</code>, the staging against programme level</td></tr>
+    <tr><td><code>ambience.rs</code></td><td><code>Ambience</code>: controls, the control tick, the input band and diffusers, the bloom lines and taps, the two tanks and the switch between them (<code>Tanks</code>), width and mix</td></tr>
+    <tr><td><code>ambience/network.rs</code></td><td>The 16-line feedback delay network: lengths, the warmth shelf per loop, 16×16 Hadamard mixing, output taps</td></tr>
+    <tr><td><code>ambience/bloom.rs</code></td><td>The bloom taps: which line each feeds, their positions in the window, signs and gains</td></tr>
+    <tr><td><code>chorus.rs</code></td><td><code>Chorus</code>: one delay line per channel, up to <code>MAX_VOICES</code> taps, each at n<sup>−3/4</sup>, swept by an <code>Lfo</code> at an <code>LfoRate</code></td></tr>
+    <tr><td><code>tremolo.rs</code></td><td><code>Tremolo</code>: an <code>Lfo</code> for its phase, the shaped <code>wave</code>, <code>squareness</code> (the square's edge limit for a rate), <code>pan_gains</code> (the constant-power law), and the crossfade between the tremolo and pan gains; <code>TremoloMode</code>, <code>MIN_EDGE_MS</code></td></tr>
+    <tr><td><code>tape.rs</code></td><td><code>Tape</code>: the <code>Saturator</code> per channel (the shared <code>Oversampler</code> and the Drive's <code>Shaper</code>, padded to a whole 4 samples) and its make-up, the tape lines read at the wow and flutter <code>Drift</code>s, hiss and its gate, the roll-off (a <code>Cut</code>) and head bump, the dry lines; <code>latency</code>, and <code>WOW_CENTS</code>, <code>FLUTTER_CENTS</code> and <code>HISS_DB</code>, the pitch deviation of wow and flutter and the level of hiss at 100%</td></tr>
+    <tr><td><code>drive.rs</code></td><td><code>Drive</code>: per-channel chain at 4×, tilt, DC blocker, output gain on the driven signal, mix, the <code>Pad</code> to a whole 4 samples of latency; the crossfade between curves</td></tr>
+    <tr><td><code>drive/curve.rs</code></td><td><code>Curve</code>, its shape and antiderivative; <code>Shaper</code>, the anti-aliased waveshaper (public: Tape, Hybrid and Sub use it)</td></tr>
+    <tr><td><code>drive/oversampling.rs</code></td><td>HIIR half-band design and <code>Oversampler</code>, which the Drive and the Tape run at 4×: both 2× stages up, a closure once per sample at the higher rate, both down again (the up- and downsamplers inside are private); <code>Pad</code>, the fractional delay that rounds their delay up to <code>DELAY</code>, 4 whole samples</td></tr>
+    <tr><td><code>compressor.rs</code></td><td><code>Compressor</code>, the public <code>GainComputer</code> (the static curve, for drawing), attack and release coefficients, detection from the input or, with <code>sidechain</code>, from the key; <code>gain_reduction_db()</code> for a meter</td></tr>
+    <tr><td><code>ducker.rs</code></td><td><code>Ducker</code>: the key filter (a 24&nbsp;dB <code>MultiFilter</code> per channel and a <code>Cut</code> for its Off end), the <code>Detector</code> (the key's peak over four 5&nbsp;ms slices and the one filling), the trigger with <code>HYSTERESIS_DB</code> and the hold, the dip follower in f64, Depth with its silent top (<code>depth_is_silent</code>), Listen; <code>take_meter()</code> for the live view</td></tr>
+    <tr><td><code>eq.rs</code></td><td><code>Eq</code>: five RBJ biquads with coefficient ramps</td></tr>
+    <tr><td><code>utility.rs</code></td><td><code>Utility</code> and <code>balance_gains</code>, the track pan law</td></tr>
+    <tr><td><code>pitch.rs</code></td><td><code>Pitch</code>: the delay time, the shift and its ratio, the anti-alias filter, feedback, the dry signal <code>LATENCY</code> samples late, and mix</td></tr>
+    <tr><td><code>pitch/grains.rs</code></td><td><code>Grains</code>: grain scheduling, the matched-start search (coarse then fine, a fixed cost at any rate), spray and the crossfade normalisation; <code>GrainSettings</code> and its <code>reach</code>, for sizing the line and the tail</td></tr>
+    <tr><td><code>voice.rs</code></td><td><code>Voice</code>: the two input lines, the reading loop (<code>heard</code>: the tracker's reading to the shifter, the pitch and the notes to the tuner, the shift and formant ratios in force), the dry signal at the latency, mix, and <code>meter()</code>; the ranges, <code>TuneTo</code> and <code>VoiceMeter</code></td></tr>
+    <tr><td><code>voice/tracker.rs</code></td><td><code>Tracker</code>: band-limiting and thinning, the cumulative mean normalised difference, the first dip and its parabola, voicing and the leap check; <code>Reading</code>, <code>LOWEST_HZ</code> and <code>HIGHEST_HZ</code></td></tr>
+    <tr><td><code>voice/shifter.rs</code></td><td><code>Shifter</code>: marks on the pulses (<code>pulse_offset</code>), grains laid at the pitch ratio and read at the formant ratio, the alignment that keeps an unchanged voice exact; <code>Shift</code>, its limits, <code>latency</code>, <code>tail</code> and <code>memory</code></td></tr>
+    <tr><td><code>voice/guide.rs</code></td><td><code>Guide</code>: the resonators per semitone, a note's strength from its harmonic series, the strongest notes up to the limit; <code>Notes</code> (a set of pitch classes with <code>nearest</code>), <code>key_hz</code> and <code>hz_key</code></td></tr>
+    <tr><td><code>voice/tuner.rs</code></td><td><code>Tuner</code> and <code>Tuning</code>: the note aimed for, where the voice sits, the soft reach, and the glides of Smooth, Attack and Release</td></tr>
+    <tr><td><code>voice/tone.rs</code></td><td><code>Character</code> (what Gender, Body, Colour, Formant and Breath ask for) and <code>Tone</code>: the two shelves and the breath</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Shared building blocks</h3>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>effect.rs</code></td><td><code>StereoEffect</code>, <code>Transport</code> (and <code>advanced</code>), <code>finite</code> (every effect's input), <code>key_sample</code> (a sidechain's), <code>clamp</code> (every effect's settings) and <code>flush_denormal</code></td></tr>
+    <tr><td><code>smoothing.rs</code></td><td><code>Smoother</code>: a linear glide to each target, 20&nbsp;ms by default (<code>with_time</code> for others); <code>set(target, snap)</code>, <code>next()</code>, <code>is_moving()</code>. <code>time_constant</code>: a one-pole coefficient that covers 63% in a time (the Compressor's and the Ducker's attack and release). <code>Engagement</code>: an on/off switch that fades between 0 and 1 over a set time (the cuts, Pitch's anti-alias filter, Tremolo's mode)</td></tr>
+    <tr><td><code>cut.rs</code></td><td><code>lowcut_is_off</code> and <code>highcut_is_off</code>: whether a cut is at the Off end of its range (with a 2.5% margin), also for the plugins' "Off" display; <code>Cut</code>, a cut filter's share of the output, fading over 10&nbsp;ms at the Off end, for the Delay, the EQ and Tape's Tone</td></tr>
+    <tr><td><code>svf.rs</code></td><td><code>Svf</code>, the raw trapezoidal state-variable filter with low, band and high outputs, and <code>SvfCoefficients</code> (<code>butterworth</code> for a flat corner); <code>MultiFilter</code> and <code>MultiCoefficients</code> for low-pass, high-pass, band-pass and notch at 12 or 24&nbsp;dB, with <code>response_db</code> for drawing; <code>CoefficientCache</code>, a <code>MultiCoefficients</code> recomputed only when a setting changes (Hybrid's and Sub's filters); <code>resonance_to_q</code></td></tr>
+    <tr><td><code>one_pole.rs</code></td><td><code>OnePole</code>: a 6&nbsp;dB/octave topology-preserving filter with <code>lowpass</code> and <code>highpass</code> from one state</td></tr>
+    <tr><td><code>allpass.rs</code></td><td><code>Allpass</code>: a Schroeder allpass on a delay line, for the reverbs' diffusers; <code>process_with</code> applies a word to what it stores and puts out, for the vintage tank</td></tr>
+    <tr><td><code>fading_tap.rs</code></td><td><code>FadingTap</code>: a read position on a delay line that crossfades to a new delay instead of sliding there, optionally sliding moves under a threshold; <code>read</code>, <code>read_offset</code> (the Delay's wobble) and <code>read_whole</code> (the bloom taps). The Delay's echoes, the reverbs' predelays and taps and the Tap Delay loop read through one</td></tr>
+    <tr><td><code>ramp.rs</code></td><td><code>Ramp</code>: a value moving in a straight line to each target over a fixed number of steps, for controls recomputed on a tick</td></tr>
+    <tr><td><code>random_walk.rs</code></td><td><code>RandomWalk</code>: a slow, smooth random wander from a seed, its hold times and smoothing set per use: the Delay's wobble, Ambience's drift, Tape's wow and flutter</td></tr>
+    <tr><td><code>hadamard.rs</code></td><td><code>hadamard</code>, the fast Hadamard transform for any power-of-two size (the 8- and 16-line tanks), and <code>sign</code>, one entry of the matrix</td></tr>
+    <tr><td><code>ring_out.rs</code></td><td><code>RingOut</code>: the quarter-sine fade of a replaced tank over a third of its decay, at most 2&nbsp;s, which a waiting switch can hurry; <code>equal_power</code>, the shares of an input hand-over</td></tr>
+    <tr><td><code>delay_line.rs</code></td><td><code>DelayLine</code>: a power-of-two ring buffer; <code>push</code> one sample, <code>read</code> any fractional delay with 4-point Hermite interpolation (at least <code>MIN_DELAY</code>, 2 samples), <code>at</code> a whole-sample delay; <code>clear</code> zeroes only what was pushed since the last clear</td></tr>
+    <tr><td><code>lfo.rs</code></td><td><code>Lfo</code> (cycle count and phase; <code>value(wave, offset)</code> at any phase offset; <code>phase</code> for effects that shape their own wave; <code>set_position</code> locks to the song), <code>LfoWave</code>, <code>LfoRate</code> (Hz or synced): the Filter, Chorus and Tremolo</td></tr>
+    <tr><td><code>tempo.rs</code></td><td><code>NoteDivision</code> with the contract ids and lengths in beats (new values go at the end of <code>ALL</code>, which the plugins' <code>Division</code> follows by index); beat, second and sample conversions; <code>sanitize_bpm</code> (20–999); <code>delay_samples</code>, up to <code>MAX_DELAY_SECONDS</code> (8), for the Delay and Pitch; <code>synced_predelay_ms</code>, up to <code>MAX_SYNCED_PREDELAY_MS</code> (1&nbsp;s), for the reverbs</td></tr>
+    <tr><td><code>gain.rs</code></td><td><code>db_to_gain</code>, <code>gain_to_db</code>, <code>dry_wet</code> and the <code>MIX</code> range, <code>repeats_to_fade</code> (feedback passes to fall 60&nbsp;dB, for tails), <code>loop_gain</code> (a loop's gain to fall 60&nbsp;dB in a decay time)</td></tr>
+    <tr><td><code>rng.rs</code></td><td><code>Rng</code> (xorshift32: the random walks, hiss, the pitch's spray) and <code>hash_bipolar</code>, a random value per index for sample-and-hold and the bloom taps</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="real-time">Real time</h3>
+
+<ul>
+  <li><code>new</code> and <code>set_sample_rate</code> allocate and may do costly set-up, such as the Drive's half-band designs. <code>set</code>, <code>process</code> and <code>reset</code> never allocate, lock or panic.</li>
+  <li>Delay lines are sized for the longest setting at construction: 8&nbsp;s plus wobble for the Delay, 8&nbsp;s plus the farthest grain reach for Pitch, a 1&nbsp;s synced predelay for the reverbs, two voices with every mode's lines at up to 40&nbsp;kHz for Vintage Reverb (Tap Delay's loop up to 2.4&nbsp;s), two tanks at the largest size plus drift and 3&nbsp;s of bloom line for Ambience. Pitch's match buffers are allocated with its grains, so the search allocates nothing.</li>
+  <li>Hosts reset plugins on the audio thread (nih-plug calls <code>reset</code> from CLAP <code>start_processing</code>), where zeroing whole lines, megabytes for each Delay and Pitch, would overrun the audio deadline. So <code>DelayLine::clear</code> zeroes only the samples pushed since the line was made or cleared, and the wrapper resets the DSP in <code>initialize</code>, on the main thread, so the audio-thread reset that follows finds it silent and costs nothing.</li>
+</ul>
+
+<h2 id="fx-plugins">fx-plugins</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 258" role="img" aria-label="An effect module implements Effect. EffectPlugin of E, in framework/mod.rs, is the CLAP plugin the host sees: it turns the parameters into settings with E::settings and drives the fx-core effect, E::Dsp, with set and process, reporting its tail and latency back to the host. Its editor is the generic one in framework/editor.rs, which draws the preset bar from E::PRESETS and the sections from E::layout.">
+  <defs>
+    <marker id="fp-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="fp-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="300" y="8" width="180" height="40" rx="6" class="box"/>
+  <text x="390" y="33" text-anchor="middle">CLAP host</text>
+  <line x1="390" y1="48" x2="390" y2="91" class="key" marker-start="url(#fp-key)" marker-end="url(#fp-key)"/>
+  <text x="400" y="74" class="sub">params, audio, sidechain, transport</text>
+
+  <rect x="8" y="92" width="180" height="56" rx="6" class="box"/>
+  <text x="98" y="114" text-anchor="middle">impl Effect</text>
+  <text x="98" y="132" text-anchor="middle" class="sub">one module per effect</text>
+
+  <rect x="300" y="92" width="180" height="56" rx="6" class="box"/>
+  <text x="390" y="114" text-anchor="middle">EffectPlugin&lt;E&gt;</text>
+  <text x="390" y="132" text-anchor="middle" class="sub">framework/mod.rs</text>
+
+  <rect x="592" y="92" width="180" height="56" rx="6" class="box"/>
+  <text x="682" y="114" text-anchor="middle">E::Dsp</text>
+  <text x="682" y="132" text-anchor="middle" class="sub">an fx-core StereoEffect</text>
+
+  <line x1="188" y1="120" x2="299" y2="120" class="wire" marker-end="url(#fp-arrow)"/>
+  <text x="244" y="112" text-anchor="middle" class="sub">settings()</text>
+  <line x1="480" y1="110" x2="591" y2="110" class="key" marker-end="url(#fp-key)"/>
+  <text x="536" y="102" text-anchor="middle" class="key-text">set, process</text>
+  <line x1="591" y1="132" x2="481" y2="132" class="wire" marker-end="url(#fp-arrow)"/>
+  <text x="536" y="148" text-anchor="middle" class="sub">tail, latency</text>
+
+  <rect x="300" y="194" width="180" height="56" rx="6" class="box"/>
+  <text x="390" y="216" text-anchor="middle">Generic editor</text>
+  <text x="390" y="234" text-anchor="middle" class="sub">framework/editor.rs</text>
+  <line x1="390" y1="148" x2="390" y2="193" class="wire" marker-end="url(#fp-arrow)"/>
+  <text x="400" y="176" class="sub">editor()</text>
+  <path d="M98,148 V222 H299" class="wire" marker-end="url(#fp-arrow)"/>
+  <text x="196" y="214" text-anchor="middle" class="sub">layout(), PRESETS</text>
+</svg>
+<figcaption>How an effect becomes a plugin. The module only describes itself; the framework does the rest.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td>The modules and the export list: one line per plugin in <code>export_plugins!</code>, which wraps <code>nih_export_clap!</code></td></tr>
+    <tr><td><code>framework/mod.rs</code></td><td>The <code>Effect</code> trait (with the optional <code>SIDECHAIN</code>, <code>LIVE_VIEW</code>, <code>probe</code> and <code>draw_live</code>) and <code>EffectPlugin&lt;E&gt;</code>, the nih-plug <code>Plugin</code> and <code>ClapPlugin</code> for any effect: its port layouts, the sidechain's channels, the live-view readings; re-exports plugin-ui's <code>Library</code>, <code>PresetParams</code> and <code>PresetState</code></td></tr>
+    <tr><td><code>framework/live.rs</code></td><td>Live views: <code>History</code>, the last <code>POINTS</code> (512) readings of two values, each packed in one <code>AtomicU64</code>, written by the audio thread and read by the editor without locks; <code>Clock</code>, which says when the next reading is due, every <code>PERIOD_MS</code> (5&nbsp;ms)</td></tr>
+    <tr><td><code>framework/params.rs</code></td><td>Parameter builders in contract units, the shared enums (<code>Division</code>, <code>Grid</code>, <code>PredelayDivision</code> and <code>Wave</code>), <code>lfo_rate</code>, which turns a sync switch, a division and a rate into an <code>LfoRate</code>, and <code>leaning</code>, a knob between two words</td></tr>
+    <tr><td><code>framework/editor.rs</code></td><td>The generic editor: <code>Section</code>, <code>knob</code>, <code>selector</code>, <code>toggle</code>, <code>either</code>, <code>either_if</code>, <code>dimmed_if</code>, <code>create</code>, <code>draw</code> and <code>draw_with</code></td></tr>
+    <tr><td><code>framework/testing.rs</code></td><td>The plugin <a href="#tests">tests</a>: every effect's contract table (<code>assert_contract</code>), editor (<code>check_editor</code>), factory presets (<code>check_presets</code>) and enum ids</td></tr>
+    <tr><td><code>presets/&lt;effect&gt;/*.ron</code></td><td>The factory presets, compiled in by the effect's <code>PRESETS</code></td></tr>
+    <tr><td><code>ambience.rs</code> … <code>voice.rs</code></td><td>One module per effect: its params struct, any enums of its own (such as Vintage Reverb's <code>Mode</code> and <code>EchoDivision</code>, the Chorus's <code>SweepDivision</code>, the Tremolo's <code>Mode</code>, the Voice's <code>TuneTarget</code>), and its <code>Effect</code> impl; the Ducker and the Voice also draw their live views</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Declaring an effect</h3>
+
+<pre><code>pub type DrivePlugin = EffectPlugin&lt;DriveEffect&gt;;
+pub struct DriveEffect;
+
+#[derive(Params)]
+pub struct DriveParams {
+    #[nested] pub preset: PresetState,         // the loaded preset, saved with the state
+    #[id = "curve"] pub curve: EnumParam&lt;DriveCurve&gt;,
+    #[id = "drive"] pub drive: FloatParam,
+    // ...
+}
+
+impl PresetParams for DriveParams {
+    fn preset_state(&amp;self) -> &amp;PresetState { &amp;self.preset }
+}
+
+impl Effect for DriveEffect {
+    const NAME: &amp;'static str = "Tumeric Drive";
+    const CLAP_ID: &amp;'static str = "tumeric-quest.fx.drive";
+    const DESCRIPTION: &amp;'static str = "Saturation and distortion: soft, hard, tube, fold, rectify";
+    const FEATURES: &amp;'static [ClapFeature] =
+        &amp;[ClapFeature::AudioEffect, ClapFeature::Distortion, ClapFeature::Stereo];
+    const EDITOR_SIZE: (u32, u32) = (409, 236);
+    const PRESETS: Library = Library {         // user folder fx-drive
+        plugin: "fx-drive",
+        env_var: Some("TUMERIC_FX_DRIVE_PRESETS"),
+        factory: &amp;[include_str!("../presets/drive/warm-tube.ron"), /* ... */],
+    };
+    type Params = DriveParams;                 // Default builds the contract's defaults
+    type Dsp = fx_core::drive::Drive;
+
+    fn settings(p: &amp;DriveParams) -> DriveSettings { /* plain values, unsmoothed */ }
+    fn layout(p: &amp;DriveParams) -> Vec&lt;Section&lt;'_&gt;&gt; { /* sections, left to right */ }
+}</code></pre>
+
+<h3>The wrapper</h3>
+
+<p><code>EffectPlugin&lt;E&gt;</code> is stereo in and out with sample-accurate automation. nih-plug splits each buffer at parameter changes, so <code>process</code> calls <code>dsp.set(E::settings(&amp;params))</code> once and then <code>dsp.process_keyed</code> on the whole call (in parts for a <a href="#live-views">live view</a>). The parameters have no nih-plug smoothers: the DSP glides itself, which keeps the plugin and offline tests of <code>fx-core</code> identical. The host transport becomes a <code>Transport</code>: tempo (120 if the host sends none), and the position in beats only while the host plays. A non-zero <code>tail_samples</code> is returned as <code>ProcessStatus::Tail</code>. <code>initialize</code>, which nih-plug calls on the main thread (CLAP <code>activate</code>, and again after a state load while active), rebuilds the DSP when the sample rate changes, resets it otherwise, and reports its <code>latency_samples</code> to the host.</p>
+
+<p>With <code>E::SIDECHAIN</code> the plugin also has a stereo input port named "Sidechain" (nih-plug's <code>aux_input_ports</code>), the first input port after the main one, which Music Maker fills with the chosen track. nih-plug slices it at the same split points as the main buffer. A channel the host left out (nih-plug zeroes it but may leave it the wrong length) counts as missing, a lone channel feeds both sides, and a missing key is an empty slice, which the DSP reads as silence.</p>
+
+<h3 id="live-views">Live views</h3>
+
+<p>An effect can draw what it is doing as it happens, as the Ducker draws its key level and its dips. It sets <code>LIVE_VIEW</code> and implements two functions:</p>
+
+<ul>
+  <li><code>probe(dsp) -&gt; [f32; 2]</code> reads two values from the DSP on the audio thread, every <code>live::PERIOD_MS</code>; whatever the DSP gathers in between (the Ducker's loudest level and deepest dip, from <code>take_meter</code>) starts over. The wrapper processes each block in parts that end where a reading is due (<code>live::Clock</code>), with the transport moved on for each part (<code>Transport::advanced</code>), so readings land every 5&nbsp;ms whatever the host's block size, and pushes them into the plugin's <code>live::History</code>. Splitting a block must not change the output: the Ducker works sample by sample, so any split gives the same output bit for bit. An effect that does work once a block has to keep that true before it gets a live view.</li>
+  <li><code>draw_live(ui, params, history)</code> draws under the sections, as wide as their row, from <code>history.points()</code>, oldest first. The editor holds the same <code>Arc&lt;History&gt;</code> and asks egui to repaint every frame while it is open.</li>
+</ul>
+
+<p>A <code>History</code> has one writer, so pushing never allocates, locks or waits; a reader copies the last 512 readings, and one pushed meanwhile may stand in for the oldest, which a display does not mind.</p>
+
+<p>The Voice needs more than two numbers per reading: the voice's pitch, the tuner's shift and the notes it steers toward. Its <code>Reading</code> packs them into the two floats: the first is the pitch (NaN while there is none); the second carries the shift in thousandths of a semitone and the twelve note bits as its bit pattern, with one bit set that keeps it a normal, finite float, so nothing on the way can change it. <code>Reading::unpacked</code> takes them apart in the editor.</p>
+
+<h3>Parameter builders</h3>
+
+<p><code>params.rs</code> makes each kind of parameter the same way everywhere, with display text that round-trips through a host:</p>
+
+<ul>
+  <li><code>mix</code>, <code>percentage</code>, <code>percentage_between</code>: fractions shown as percentages;</li>
+  <li><code>frequency</code>: Hz on a logarithmic knob, "440 Hz" or "2.5 kHz";</li>
+  <li><code>skewed</code>: the times and rates the contract calls "log", on the same knob; <code>centred</code>: times on a knob with a chosen value at its middle, for ranges from zero (Pitch Time, the Predelays) or with a middle of their own (Delay Time, Chorus Delay); <code>linear</code> and <code>decibels</code> on linear knobs;</li>
+  <li><code>grid</code> and <code>steps</code>: a synced delay's step note value (<code>Grid</code>) and its whole number of steps, sharing a <code>GridCell</code> so the steps read "3/16", "2/16T", "3/32" or "5/64" as the grid is set; typed text with any of those suffixes, or none, parses back;</li>
+  <li><code>lowcut</code>, <code>highcut</code>: a corner frequency that reads "Off" at the end of its range, where the DSP bypasses it (both use <code>fx_core::cut</code>); a corner just short of Off reads with as many decimals as keep its text from parsing as off (the Ducker's Key Filter: 975.5&nbsp;Hz, not "976 Hz");</li>
+  <li><code>leaning</code>: −1 to 1 between two opposites, in words: "Dark 40%", "0%", "Bright 70%" (the Voice's Gender, Body and Colour); a typed signed number parses too;</li>
+  <li><code>signed</code>: a whole number with its sign, "+12 ct"; <code>semitones</code>: the same with a step size of 1, "+7 st", so knob, wheel and automation move in whole semitones while a stored state keeps its fractions;</li>
+  <li><code>Division</code> and <code>Wave</code>: the contract's division and LFO wave ids, mapped onto <code>fx_core::tempo::NoteDivision</code> and <code>fx_core::lfo::LfoWave</code> by index (a test checks the ids agree). Hosts automate enums by index, so <code>Division</code> only grows at its end. <code>Grid</code> and <code>PredelayDivision</code> are shorter lists in order, with the same ids.</li>
+</ul>
+
+<p>nih-plug's skewed range maps a value to <code>((value − min) / (max − min))^factor</code>. The "logarithmic" knobs pick the factor that puts the range's geometric mean at the knob's middle, <code>ln 0.5 / ln((√(min·max) − min) / (max − min))</code>: 632&nbsp;Hz on 20&nbsp;Hz – 20&nbsp;kHz. It is a power curve, not a true logarithm: the bottom quarter of the knob spans less than a log scale would (20–39&nbsp;Hz rather than 20–112&nbsp;Hz) and the top quarter more. States store plain values, so the knob curves can change without touching saved songs. Effects add their own touches on top, such as the compressor's ratio reading "∞:1" at the top.</p>
+
+<h3>The generic editor</h3>
+
+<p><code>layout</code> returns a row of <code>Section</code>s, rebuilt every frame. In each section, selectors and toggles go on a top line and knobs on a row below; when any section has a top line, every section reserves its height, so all knob rows line up.</p>
+
+<pre><code>vec![
+    Section::new("LFO", [
+        selector(&amp;p.lfo_wave, "Wave", ""),
+        toggle(&amp;p.lfo_sync, "Sync", "Follow the host tempo"),
+        knob(&amp;p.lfo_amount, "Amount", "Cutoff swing in octaves, up and down"),
+        either(&amp;p.lfo_sync, knob(&amp;p.lfo_division, "Rate", ""), knob(&amp;p.lfo_rate, "Rate", "")),
+    ]),
+    Section::new("Output", [knob(&amp;p.mix, "Mix", "Dry/wet")]),
+]</code></pre>
+
+<ul>
+  <li><code>either</code> shows one of two controls in one slot depending on a switch, such as a synced or free rate; both stay bound to it. <code>either_if</code> does the same on any condition, such as Vintage Reverb's Echoes knob, which replaces Time only when its Sync is on in Tap Delay.</li>
+  <li><code>dimmed_if</code> fades a control that does nothing in the current setting; it stays editable. The Delay's and Pitch's <em>Steps of</em> while Sync is off, the Tremolo's Stereo in Auto-pan and Vintage Reverb's echo Sync outside Tap Delay use it.</li>
+  <li>The window is the plugin's name, plugin-ui's <code>PresetBar</code> on a line of its own under it, the section row and, for an effect with one, the <a href="#live-views">live view</a> under it, at <code>EDITOR_SIZE</code>. The bar's preset list is 140 points wide rather than the synths' 170, so it fits the smallest editors.</li>
+  <li><code>create</code> opens the window through plugin-ui's <code>editor::create</code>, with a bar reading the effect's user folder, rescanned whenever the editor opens; <code>draw</code> draws one with the factory presets only, touching no files, with a live view from a given <code>History</code>, and returns a <code>Drawn</code>: the area used and every parameter bound to a control, for the tests and for <code>docs-gen</code>.</li>
+</ul>
+
+<p>The loaded preset's name and file are <code>PresetState</code>'s two persisted fields, <code>preset-name</code> and <code>preset-file</code>. It adds no parameters, so hosts' automation and the importer never see it, and a state without the fields loads with the bar showing Init. The editor size lives in the plugin, not in the state.</p>
+
+<h2 id="adding">Adding an effect</h2>
+
+<p>Say a "Phaser":</p>
+
+<ol>
+  <li><strong>Contract.</strong> Pick the CLAP id <code>tumeric-quest.fx.phaser</code> and short, permanent param ids, ranges, defaults and units, and add its table to <code>ableton-import.md</code>: under <em>Tumeric Effects</em> if the importer will write it, else under <em>Effects the importer does not write</em>. Only for an effect the importer writes, also add its CLAP id and kinds to <code>crates/als-import/src/contract.rs</code> and a <code>check</code> line to <code>crates/als-import/tests/contract_effects.rs</code>.</li>
+  <li><strong>DSP.</strong> Add <code>fx-core/src/phaser.rs</code> with <code>PhaserSettings</code> (defaults from the contract) and <code>Phaser: StereoEffect</code>, built from the shared blocks: <code>Smoother</code>s for the controls, an <code>Lfo</code>, <code>dry_wet</code> for the mix. Read settings through <code>effect::clamp</code> and input through <code>effect::finite</code>. Allocate only in <code>new</code>. Return a <code>tail_samples</code> if it can ring.</li>
+  <li><strong>Tests.</strong> Add it to the lists in <code>fx-core/tests/effects/every_effect.rs</code>: <code>each_effect!</code>, the hostile settings, the Mix 0 list if it has a mix, and the tail list if it reports a tail. A test of its own, as the Delay has in <code>echoes.rs</code>, asserts on measured output with the helpers in <code>tests/effects/signals.rs</code>.</li>
+  <li><strong>Plugin.</strong> Add <code>fx-plugins/src/phaser.rs</code>: the params struct with the contract ids, built with the <code>params.rs</code> builders, and the nested <code>PresetState</code>; <code>impl PresetParams</code> and <code>impl Effect for PhaserEffect</code>, whose <code>PRESETS</code> name the user folder <code>fx-phaser</code>, the variable <code>TUMERIC_FX_PHASER_PRESETS</code> and the factory presets in <code>presets/phaser/</code>; <code>pub type PhaserPlugin = EffectPlugin&lt;PhaserEffect&gt;</code>. Then <code>pub mod phaser;</code> and one line in <code>export_plugins!</code> in <code>lib.rs</code>.</li>
+  <li><strong>Plugin tests.</strong> In <code>framework/testing.rs</code>, write the contract table into <code>every_effect_matches_the_contract</code> (ids, kinds, ranges, defaults and enum ids, independently of the struct), and add a <code>check_editor</code> line to <code>every_editor_shows_every_param</code> and a <code>check_presets</code> line with the preset count to <code>every_effect_has_its_factory_presets</code> (two for most effects, each changing something from Init). Widen or narrow <code>EDITOR_SIZE</code> until the editor test passes; <code>FX_SNAPSHOTS=dir cargo test -p fx-plugins</code> writes each editor as a PPM to look at.</li>
+  <li><strong>Optional: sidechain and live view.</strong> For an effect that reacts to another track, set <code>SIDECHAIN</code> and override <code>process_keyed</code> in the DSP. For a live view, set <code>LIVE_VIEW</code>, give the DSP a way to report what it did since the last reading, and implement <code>probe</code> and <code>draw_live</code>. Add the DSP to <code>each_keyed_effect!</code> in <code>every_effect.rs</code>, and for the screenshot use <code>screenshot_keyed</code> in <code>docs-gen</code>, which fills the view by running the DSP on a key.</li>
+  <li><strong>Docs.</strong> Add it to the three pages here, and a <code>screenshot::&lt;PhaserEffect&gt;</code> line (and a chart, if one explains better than prose) to <code>crates/docs-gen/src/effects.rs</code>; run <code>cargo run -p docs-gen -- effects</code>.</li>
+</ol>
+
+<p class="note">Songs, presets and the importer store settings by parameter id. Never rename or remove an id or an enum variant's <code>#[id]</code>; display names can change freely.</p>
+
+<h2 id="tests">Tests</h2>
+
+<ul>
+  <li><code>fx-core/tests/effects/</code> is one test binary, so it links once: <code>main.rs</code> names its modules. They assert on rendered signals; <a href="technical.html#tests">How it works</a> lists what they pin.</li>
+  <li><code>signals.rs</code> holds the shared helpers: running an effect in host-sized blocks, with a key or without, impulses and bursts, a window's level, onsets and the last audible sample.</li>
+  <li><code>every_effect.rs</code> runs what every effect owes its host over the list in <code>each_effect!</code>: broken input leaving no trace, Mix 0 being the input at the reported latency, cheap and complete resets, hostile settings and transports (blocks of 1 to 16384 samples) giving finite output within a deadline, and every effect with a tail reporting one that covers what it plays. The effects in <code>each_keyed_effect!</code> (the Ducker, listening or not, the Compressor on its sidechain, and the Voice) are checked the same way with a key playing.</li>
+  <li><code>echoes.rs</code> holds the one test of a single effect: the Delay's echoes arriving at their time in ms or after their steps at the tempo, and ping-pong alternating the sides.</li>
+  <li><code>fx-plugins</code> (<code>framework/testing.rs</code>) checks every effect's parameters against its contract table, written out independently of the params structs; every editor against its window (it fits without gaps, every parameter has exactly one control, every value's text round-trips at 33, 100 and 20&nbsp;001 points); every effect's factory presets and how many it has; and that every enum param stands for the core value with its id, with the division ids older states and automation lanes hold keeping their meaning and their index.</li>
+</ul>
+
+<p>Run them with <code>cargo test -p fx-core -p fx-plugins</code>. After changing parameters also run <code>cargo test -p als-import --features verify-plugins</code>, which checks <code>crates/als-import/src/contract.rs</code> against the plugins for the effects the importer writes.</p>
+
+</main>
+</body>
+</html>

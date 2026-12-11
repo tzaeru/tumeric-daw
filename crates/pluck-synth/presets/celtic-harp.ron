@@ -1,0 +1,23 @@
+// A Celtic harp: single gut strings plucked with the fingertip near their middle, which takes
+// out the even harmonics for the harp's round, hollow tone. The open soundboard, no damping:
+// every note rings out on its own, and the strings that are not played ring along a little.
+(
+    format: 1,
+    name: "Celtic Harp",
+    params: {
+        "exc_mode": "pluck",
+        "exc_hard": 0.3,
+        "exc_pos": 0.42,
+        "exc_vel": 0.6,
+        "str_decay": 6000,
+        "str_damp": 0.45,
+        "str_courses": 1,
+        "rel_ring": true,
+        "body_type": "harp",
+        "body_amt": 0.6,
+        "sym_amt": 0.3,
+        "sym_root": "c",
+        "sym_set": "major",
+        "out_level": 0.63,
+    },
+)

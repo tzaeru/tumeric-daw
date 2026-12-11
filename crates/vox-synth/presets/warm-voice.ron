@@ -1,0 +1,19 @@
+// A soft, warm feminine voice: lax folds and a little air, a fuller mouth than her pitch
+// suggests, unhurried, with a gentle smile.
+(
+    format: 1,
+    name: "Warm Voice",
+    params: {
+        "ch_gender": 0.75,
+        "ch_depth": 0.15,
+        "ch_age": 0.0,
+        "ch_mood": "happy",
+        "ch_amount": 0.3,
+        "src_tension": 0.4,
+        "src_breath": 0.22,
+        "src_rough": 0.05,
+        "sp_speed": 0.92,
+        "sp_expr": 1.1,
+        "sp_clarity": 0.7,
+    },
+)

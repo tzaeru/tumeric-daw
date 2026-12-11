@@ -1,0 +1,16 @@
+[package]
+name = "fm-params"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tumeric FM's parameters, their mapping to fm-core's Patch, and presets. A plain library (no CLAP entry point), so tools can use it without linking the plugin."
+
+[dependencies]
+fm-core.workspace = true
+nih_plug.workspace = true
+plugin-ui.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+song.workspace = true

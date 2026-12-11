@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="236" viewBox="0 0 720 236" role="img">
+<title>Parallel balance: both sources at full weight in the centre, one fading out toward either end</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="236" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">first source (B1 or A1)</text>
+<line x1="263" y1="18" x2="281" y2="18" class="line input"/>
+<text x="287" y="22" class="" text-anchor="start">second source (B2 or A2)</text>
+<clipPath id="clip0"><rect x="68" y="58" width="608" height="128"/></clipPath>
+<line x1="72" y1="62" x2="72" y2="182" class="grid"/>
+<text x="72" y="197" class="muted small" text-anchor="middle">−1 · 100:0</text>
+<line x1="222" y1="62" x2="222" y2="182" class="grid"/>
+<text x="222" y="197" class="muted small" text-anchor="middle">−0.5 · 100:50</text>
+<line x1="372" y1="62" x2="372" y2="182" class="grid"/>
+<text x="372" y="197" class="muted small" text-anchor="middle">0 · 100:100</text>
+<line x1="522" y1="62" x2="522" y2="182" class="grid"/>
+<text x="522" y="197" class="muted small" text-anchor="middle">0.5 · 50:100</text>
+<line x1="672" y1="62" x2="672" y2="182" class="grid"/>
+<text x="672" y="197" class="muted small" text-anchor="middle">1 · 0:100</text>
+<line x1="72" y1="182" x2="672" y2="182" class="grid"/>
+<text x="66" y="186" class="muted small" text-anchor="end">0</text>
+<line x1="72" y1="127.5" x2="672" y2="127.5" class="grid"/>
+<text x="66" y="131.5" class="muted small" text-anchor="end">0.5</text>
+<line x1="72" y1="72.9" x2="672" y2="72.9" class="grid"/>
+<text x="66" y="76.9" class="muted small" text-anchor="end">1</text>
+<text x="372" y="214" class="muted small" text-anchor="middle">balance · weights as the knob shows them, in percent</text>
+<text x="72" y="54" class="muted small" text-anchor="start">weight</text>
+<polyline points="72,182 372,72.9 672,72.9" class="line input" clip-path="url(#clip0)"/>
+<polyline points="72,72.9 372,72.9 672,182" class="line output" clip-path="url(#clip0)"/>
+</svg>

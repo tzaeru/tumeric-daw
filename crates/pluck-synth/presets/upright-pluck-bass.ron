@@ -1,0 +1,21 @@
+// A soft plucked double bass for the woodland scenes: the side of the finger on a single gut
+// string, plucked towards the middle, so it is round and dark. The low air mode of the bass
+// body carries it, and lifting the finger mutes it.
+(
+    format: 1,
+    name: "Upright Pluck Bass",
+    params: {
+        "exc_mode": "pluck",
+        "exc_hard": 0.15,
+        "exc_pos": 0.28,
+        "exc_vel": 0.5,
+        "str_decay": 2000,
+        "str_damp": 0.7,
+        "str_courses": 1,
+        "rel_ring": false,
+        "rel_time": 120,
+        "body_type": "bass",
+        "body_amt": 0.8,
+        "out_level": 1.0,
+    },
+)

@@ -1,0 +1,12 @@
+// A part drifting slowly from side to side, once a bar in time with the song: auto-pan at 60%
+// depth, keeping the power steady. For harp arpeggios, music boxes and pads.
+(
+    format: 1,
+    name: "Slow Drift",
+    params: {
+        "mode": "pan",
+        "sync": true,
+        "div": "1",
+        "depth": 0.6,
+    },
+)

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Ableton import works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Ableton import pages">
+    <span class="component">Ableton import</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How the Ableton import works</h1>
+
+<p class="lede">The rules the importer (<code>crates/als-import</code>) follows, from reading the set to writing plugin states. The <a href="user-guide.html">user guide</a> covers using it, <a href="architecture.html">Code architecture</a> where each rule lives.</p>
+
+<h2 id="reading">Reading the set</h2>
+
+<ul>
+  <li>A <code>.als</code> file is gzipped XML (plain XML is read too). Live 11 and 12 sets differ only in names the reader hides (<code>MasterTrack</code> or <code>MainTrack</code>, note attributes Live 12 leaves out at their defaults).</li>
+  <li>Times are in beats (quarter notes), as Live stores them, and become ticks at 96 per beat, rounded to the nearest tick.</li>
+  <li><strong>Devices</strong> keep every parameter by its path inside the device (<code>Filter_Frequency</code>, <code>Bands.3/ParameterA/Gain</code>), with its automation target id. Racks keep their chains, each with its volume, pan, on switch, chain-selector zone, sends and output routing; drum rack chains also their pad.</li>
+  <li><strong>Rack macros.</strong> A parameter that a macro drives stores a stale value: Live recomputes it from the macro when the set loads. The reader does the same, following macros of macros: the macro's position (0–127) across the mapped range, geometrically for frequencies and times, along the fader's travel for volumes, in dB for compressor thresholds, and against the thresholds for on/off switches.</li>
+  <li><strong>Automated parameters</strong> start at their envelope's first value, not at the knob's stored position, which is only where the knob was last left. The value before a set's first automation point sits at a sentinel time two years before the song; it is read as the song's start.</li>
+  <li><strong>Plug-ins</strong> keep their descriptor and their own saved state (hex text in the set). The importer decodes Poise's pads and layers, Helm's patch (JSON), Dexed's voice and filter (JUCE's XML) and Blue Cat's parameters.</li>
+</ul>
+
+<h2 id="tracks">Tracks and mixer</h2>
+
+<ul>
+  <li>MIDI and audio tracks with clips or devices become tracks, in Live's order. A track with devices but no arrangement clips stays, with a <em>Check</em> note. Group tracks, return tracks and empty tracks are not imported; a return track some track sends to gets a note listing the senders.</li>
+  <li>Names drop Live's generated prefix (<code>3-</code>, <code>A-</code>) unless two tracks would then share a name.</li>
+  <li><strong>Volume</strong> (dB) = the fader (its automation's starting value, else the knob) + the main track's volume + the gain of the rack chains the sound passes through + the output levels of devices whose counterpart has no output knob (an Auto Filter's output, a compressor's negative makeup, the louder or quieter wet signal of Live's reverb), each weighted by its effect's wet share. The report shows the parts. Clamped to −144…+24&nbsp;dB.</li>
+  <li><strong>Pan</strong> the same way from its knob or automation; <strong>mute</strong> when the track activator is off. Volume, pan and activator automation that changes over time is not imported (the report says which start value was used).</li>
+</ul>
+
+<h2 id="tempo">Tempo, metre and loop</h2>
+
+<ul>
+  <li>The tempo automation becomes the song's starting tempo and tempo changes. Two events on one beat are a step. A ramp between two tempos becomes a step every beat, at the ramp's tempo halfway through that beat.</li>
+  <li>The time signature's numerator becomes the beats per bar; another denominator than 4 gets a note.</li>
+  <li>Live's transport loop becomes the loop region, also when it is switched off in the set (the report says so).</li>
+  <li>The song ends at the last clip's end, the loop's end or the last automation point, whichever is latest.</li>
+</ul>
+
+<h2 id="clips">MIDI clips and patterns</h2>
+
+<p>Each arrangement clip is first expanded to the notes Live plays, in beats from the clip's start (<code>MidiClip::played_notes</code>):</p>
+
+<ul>
+  <li>with its loop on, playback starts at the loop start plus <em>start offset</em>, wraps at the loop end and stops at the clip's end; every pass plays the notes inside the loop brace, each cut at the loop's end and the clip's end;</li>
+  <li>with its loop off, the notes from the start marker until the clip's end;</li>
+  <li>deactivated notes are left out; notes with a play chance below 100% always play (counted in the report); velocities keep their fractions.</li>
+</ul>
+
+<p>Then a pattern per clip:</p>
+
+<ul>
+  <li>A looping clip that starts at its loop start and plays its loop a whole number of times becomes one pass as a pattern, placed with that many <strong>repeats</strong>. Any other clip gets a pattern of exactly what it plays.</li>
+  <li>Patterns are shared by content: two clips that play the same notes for the same length use one pattern, wherever they are.</li>
+  <li>Clips of one pattern that follow each other with no gap join into one clip with repeats (up to 10&nbsp;000).</li>
+  <li>A pattern takes its first clip's name, unless that is only the track's name (Live's default); others are lettered <em>A</em>, <em>B</em>, <em>C</em>&hellip; and a name already taken gets a number.</li>
+  <li>Notes last at least one tick and are cut at the pattern's end. Deactivated clips, Session View clips and alternate takes on take lanes are not imported, and are counted in the report.</li>
+</ul>
+
+<h2 id="audio-clips">Audio clips</h2>
+
+<p>An audio track gets a Tumeric Sampler labelled <em>Audio clips</em>, and every arrangement clip one note as long as the clip on the key of its zone. Clips that play the same file from the same point with the same loop, tempo, transposition and gain share a zone; zones are given keys from middle C (key 60) upwards, in the order their clips first appear, and past key 127 (more than 68 zones) the rest share the top key (noted).</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Zone setting</th><th>From the clip</th></tr></thead>
+  <tbody>
+    <tr><td>Mode, release, velocity</td><td>Gate, 10&nbsp;ms, 0% (full level whatever the note's velocity)</td></tr>
+    <tr><td>Tune, gain</td><td>The clip's transposition (coarse and fine) and its gain</td></tr>
+    <tr><td>Start</td><td>The second in the file that plays at the clip's first beat, through the warp markers</td></tr>
+    <tr><td>Sample BPM</td><td>The tempo of the warp segment at that beat: <code>beats / seconds · 60</code> between its two markers</td></tr>
+    <tr><td>Loop</td><td>When the clip's loop is on and the clip plays past the loop's end: its loop, converted to seconds through the warp markers</td></tr>
+    <tr><td>Name</td><td><em>file (start)</em> or <em>file @ 10.3 s</em></td></tr>
+  </tbody>
+</table></div>
+
+<p>An unwarped clip plays at the file's own speed from its start marker, with no sample BPM. A clip warped at several tempos follows the first (noted), and a loop running past the file's end is noted. An instrument on an audio track is left out.</p>
+
+<h2 id="instruments">Instruments</h2>
+
+<h3 id="flattening">Racks</h3>
+
+<p>Live's racks nest; songs have one instrument and a serial effect chain per track. So the track's devices are <strong>flattened</strong> (<code>map/flatten.rs</code>):</p>
+
+<ul>
+  <li>A chain's level is its chain-selector zone (with the crossfades at its edges) times its volume, zero if the chain is off.</li>
+  <li>An <strong>instrument rack</strong> with one chain that plays is walked into: its level joins the track volume and its instrument becomes the track's. With several chains playing at once (layers), one Tumeric FM recipe stands in for the whole rack, found by the rack's names; effects inside the layers are left out.</li>
+  <li>An <strong>audio effect rack</strong> is usually one chain of effects beside an empty, dry one. The effects become part of the track's chain with their mix scaled to the wet chain's share of the two levels; the total level joins the track volume. Further parallel chains are left out.</li>
+  <li>Devices that are off (also by a macro) are left out, unless their on switch is automated. MIDI effects and a second instrument are left out.</li>
+</ul>
+
+<h3 id="drum-racks">Drum racks</h3>
+
+<ul>
+  <li>Each pad's key is <code>128 − ReceivingNote</code>. Its Simplers or Samplers, also inside a rack on the pad (with that rack's layer levels), become zones on that one key with the pad's choke group, the pad chain's volume and pan added to the device's, and a tune that makes up for the note the pad sends to its instrument.</li>
+  <li>Pads that are off are skipped; effects on a pad are left out; a pad's sends to the rack's return chains are left out. When every pad's output goes into one return chain of the rack, that chain's effects become the first effects of the track.</li>
+  <li>The rack's and track's names decide its <strong>character</strong> for stand-ins: names saying acoustic, general purpose, studio, jazz, brushes, vintage, session or orchestral make an acoustic kit.</li>
+</ul>
+
+<h3 id="simpler">Simpler, Sampler and Poise</h3>
+
+<p>A Simpler or Sampler on a track becomes a kit with a zone per sample part, keeping its key range, root key and velocity range:</p>
+
+<ul>
+  <li><strong>Tune</strong> = the device's transpose and fine tune plus the part's detune. <strong>Gain</strong> = the device's volume plus the part's; <strong>pan</strong> likewise; the device's velocity-to-volume amount becomes the zone's velocity amount.</li>
+  <li><strong>Classic</strong> mode becomes a gate zone with Simpler's attack, decay, sustain and release. <strong>One-shot</strong> mode becomes a one-shot zone (a gate zone when Simpler's one-shot is set to follow the note) with its fade-in as attack and its fade-out as release. <strong>Slicing</strong> mode plays as a one-shot (noted).</li>
+  <li><strong>Start and end</strong> come from the sample's start and end frames and Simpler's sample start and length modulators; an end at the file's end stays <em>file end</em>. Simpler's loop (its loop length counted back from the end) or a Sampler part's sustain loop becomes the zone's loop.</li>
+  <li>Reverse playback and Simpler's filter (when on and below 15&nbsp;kHz) are left out and noted.</li>
+  <li>A stand-in drops the original's start, end and loop, and is raised by 3&nbsp;dB, 9&nbsp;dB for kicks.</li>
+</ul>
+
+<p><strong>Poise</strong> pads become zones over the pad's key range and root, one per layer, with the pad's and layer's pitch, volume and balance, the pad's velocity-to-level amount and choke group, one-shot or gate from the pad, and the layer's amplitude envelope when it is on. A layer's start offset, and a layer setting whose meaning is unknown (<code>SampleOffset</code>), are left out and noted.</p>
+
+<h3 id="recipes">Synths and recipes</h3>
+
+<p>Every other instrument, Live's synths (Operator, Analog, Wavetable, Drift, Collision, Tension, Electric, Meld, Impulse&hellip;) and plug-in synths alike, becomes Tumeric FM with a <strong>recipe</strong> (<code>recipes/*.ron</code>, Tumeric FM's preset format). The recipe is found by name, most specific first: the names of the racks around the device, the device's own name, its preset, Helm's patch name, Dexed's voice name (with <em>Filtered</em> first when Dexed's filter is closed), the plug-in's preset and name, the track's name and the device type. Names are compared as slugs (<code>CM Hard (Style)</code> is <code>cm-hard-style</code>) against each recipe's file name and preset name. Without a match the <code>fallback</code> recipe, <em>Plain FM</em>, plays and the report lists the slugs it tried.</p>
+
+<p>The build script encodes each recipe into a Tumeric FM state with the synth's own parameter kinds (<code>build.rs</code>), and reports values the synth cannot take. Each state names its sound in Tumeric FM's preset bar as <em>&lt;recipe&gt; (imported)</em> (the persisted field <code>preset-name</code>); with <code>--fm-presets</code> the recipe is also written as a user preset file <code>&lt;recipe file&gt;-imported.ron</code> and the state points at it (<code>preset-file</code>). A file of that name with other settings is kept, and noted.</p>
+
+<p>A Simpler or Sampler becomes a Sampler kit; only when its sample is not on this machine and a recipe is named after it does the recipe play instead.</p>
+
+<p>Helm's distortion, when on, becomes a Drive after the synth: soft clip, hard clip or fold, its drive and mix, and Helm's master volume as the Drive's output level.</p>
+
+<h3 id="dexed">Dexed</h3>
+
+<p>When <code>Dexed.clap</code> is in a standard CLAP folder, a Dexed device becomes a slot for Dexed's own CLAP plugin (<code>com.digital-suburban.dexed</code>, with the bundle's path as a hint), and its state is the one the set saved, so cartridge, voice edits, filter and engine settings all carry over. The set stores the VST3's state: JUCE's XML blob (<code>VC2!</code>, length, XML) followed by the VST3 wrapper's own private data, which the CLAP wrapper does not expect, so the importer keeps the XML blob and drops the rest. If the state is not readable, or Dexed is not installed, or with <code>--recipes-only</code>, a recipe plays instead and the report says why.</p>
+
+<h2 id="samples">Samples</h2>
+
+<p>A sample reference holds the path on the machine that saved the set (often Windows), a path relative to the set or project, its kind (the set's folder, a Live pack, Live's own library) and its pack. The finder (<code>samples.rs</code>) tries, in order: the relative path (not for library sounds); the absolute path; the file name, ignoring case, in an index of every audio file under the <code>--samples</code> folders, the set's folder and its parent (built once per import, at most 300&nbsp;000 entries a walk, hidden folders skipped); then a stand-in.</p>
+
+<h3>Choosing a stand-in</h3>
+
+<ol>
+  <li>The missing sound's <strong>kind</strong> (kick, snare, clap, closed or open hi-hat, tom, ride, crash, bell, tambourine, shaker, rim, wood, percussion, FX hit, swell, boom, bass, synth) comes from the nearest folder in its library path that names one; the file name decides inside generic folders (<em>FX</em>, <em>Synth</em>) and tells open from closed hi-hats.</li>
+  <li>Candidates are the stand-in library's files of that kind (the kind is the first word of their names), any sound in the <code>--samples</code> folders whose path names that kind, and with <code>--factory-packs</code> the packs' one-shots. A kind with none falls back once or twice: ride to crash, shaker to tambourine to bell, percussion to wood, boom to kick, swell to crash.</li>
+  <li>Each candidate scores three points per word it shares with the missing sound's name (the last word counts double; a word of four letters or more matches one that begins with it, and a few synonyms help, such as <em>spacey</em> for <em>long</em>), plus two for an acoustic sound in an acoustic kit, minus three for the wrong character, minus one per descriptive word the missing sound did not ask for.</li>
+  <li>Among the best scores (and those one point below) the first not yet standing in for another sound wins, the order rotated by a hash of the name so equal sounds spread over the library. The same missing sound always gets the same stand-in.</li>
+  <li>Files the Sampler cannot decode are skipped: Live's packs store most sounds as AIFF-C in Ableton's own encoding. The report says how many were skipped when samples stayed missing.</li>
+</ol>
+
+<h3>Copies and paths</h3>
+
+<p>Each file found, or standing in, is copied once into <code>&lt;out&gt;/samples/</code> under its own name; a different file of the same name gets <em>name (2)</em>, an identical one is reused. The kit stores the copy's path relative to the song's folder (<code>samples/kick.wav</code>), where Music Maker and <code>mm-render</code> resolve it (<a href="../host-engine/song-format.html#slot">song format</a>). A missing sample's zone points at <code>samples/&lt;its file name&gt;</code>, where a later copy of the original is found.</p>
+
+<h2 id="effects">Effects</h2>
+
+<p>Each audio effect becomes one or more Tumeric Effects or Bit SFX slots, labelled after the device, with plain values in the units of the plugin contract (<code>ableton-import.md</code>); values outside a parameter's range are clamped. Output levels our effect cannot apply go into the track volume.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Live device</th><th>Becomes</th><th>How, and what is left out</th></tr></thead>
+  <tbody>
+    <tr><td>Auto Filter (Live 12)</td><td>Filter</td><td>Type and slope; cutoff, resonance (Live's 0–1 law and Tumeric Filter's are the same: no peak at 0, about Q&nbsp;24 at 1), drive (0–1 to 0–24&nbsp;dB), LFO amount (×4 octaves), wave (saws as triangle, random as S&amp;H), stereo phase or spin, rate synced when its cycle is a note division, else free at the starting tempo. Morph, DJ, comb, resampling and notch+LP become the nearest type. Envelope follower left out.</td></tr>
+    <tr><td>Auto Filter, vowel</td><td>EQ ×3</td><td>The formants of an open &ldquo;a&rdquo; (800, 1150 and 2800&nbsp;Hz, moved by the vowel pitch) as three bells, Q&nbsp;1&nbsp;+&nbsp;2&nbsp;×&nbsp;resonance, over the dry share; LFO left out</td></tr>
+    <tr><td>Auto Filter (legacy)</td><td>Filter</td><td>Cutoff from its MIDI-pitch scale, resonance ÷ 1.25, LFO amount in octaves</td></tr>
+    <tr><td>Reverb</td><td>Reverb</td><td>Decay, size (from room size), predelay, damping (high shelf or input band), low cut (input band), width. Live's tail is quieter than ours at short decays and louder at long ones, so the mix and an output gain are set to match its level. Freeze left out.</td></tr>
+    <tr><td>Hybrid Reverb</td><td>Reverb</td><td>Its algorithmic half; the convolution half is left out, or approximated when it is the only one</td></tr>
+    <tr><td>Delay, Echo</td><td>Delay</td><td>Synced times in sixteenths when whole, else both sides in ms at the starting tempo; link, ping-pong, feedback, filters as low and high cut, modulation as wobble. Freeze, and Echo's reverb, noise, gate and ducking, left out.</td></tr>
+    <tr><td>Grain Delay</td><td>Pitch, or Delay</td><td>With a pitch within two octaves, Tumeric Pitch: grain length from its frequency, spray, feedback, delay; else a delay. Random pitch left out.</td></tr>
+    <tr><td>Shifter</td><td>Pitch</td><td>Pitch mode: coarse, fine, window as grain. Its delay and pitch modulation left out; frequency shift and ring modulation have no counterpart.</td></tr>
+    <tr><td>Chorus, Chorus-Ensemble</td><td>Chorus</td><td>Chorus with 2 voices, ensemble with 3, vibrato with 1; rate, depth, delay, feedback (inverted feedback as negative), width</td></tr>
+    <tr><td>Saturator, Pedal, Overdrive, Amp, Dynamic Tube, Drum Buss</td><td>Drive</td><td>The nearest curve (soft, hard, tube, fold), drive in dB, tone from the device's EQ or treble and bass, output (Live's amps and pedals roughly keep the level they are given and ours does not, so their output loses up to 6&nbsp;dB). Saturator's waveshaper as tube; Drum Buss's boom, transient shaping and compressor left out.</td></tr>
+    <tr><td>Compressor, Glue Compressor, Limiter</td><td>Compressor</td><td>Threshold, ratio, attack, release, knee, makeup, mix. Glue's stepped values from its tables (auto release as 400&nbsp;ms); the limiter as ratio 20 with a 0.1&nbsp;ms attack, its gain moving the threshold and made up afterwards. Expander mode and automatic makeup left out.</td></tr>
+    <tr><td>Redux</td><td>Bit SFX</td><td>Rate (on below 40&nbsp;kHz) and bits (on below 16); jitter and filters left out</td></tr>
+    <tr><td>EQ Eight, Channel EQ</td><td>EQ</td><td>Cuts, the first low and high shelves, the strongest bell (a notch as a −24&nbsp;dB bell), output; further bands left out</td></tr>
+    <tr><td>Utility</td><td>Utility</td><td>Gain (estimated when a macro drives it), balance, width (mono as 0), mute as −60&nbsp;dB; phase inversion left out</td></tr>
+    <tr><td>Blue Cat's Gain, Chorus, Free Amp</td><td>Utility; Chorus or Pitch; Drive + EQ</td><td>From their saved parameters. A chorus preset named like &ldquo;Harmonizer - Fourth&rdquo; becomes a pitch shift by that interval; Free Amp becomes a high-gain drive and an EQ.</td></tr>
+    <tr><td>Gate, Erosion, Vocoder, Phaser, Auto Pan, Frequency Shifter, Corpus, Resonators, Max for Live devices, other plug-ins</td><td>left out</td><td>No counterpart (Auto Pan: not mapped onto Tumeric Tremolo)</td></tr>
+  </tbody>
+</table></div>
+
+<p>An effect inside a rack chain that runs beside a dry chain is weakened to the chain's share: its mix scales, and for the EQ and Utility, which have no mix, their gains move towards neutral. An effect whose mix ends up at 0%, with no automation to bring it in, is left out.</p>
+
+<h2 id="automation">Automation</h2>
+
+<ul>
+  <li>Each mapping <strong>binds</strong> the Live parameters it reads to ours where both can move: dry/wet everywhere, the filters' cutoff, resonance and LFO amount, feedback, reverb decay, Utility's gain and pan, an amp's volume when fully wet. A binding says how a Live value becomes our plain value (scaled, from a MIDI pitch to Hz, from gain to dB, a dry/wet with the reverb's wet level folded in).</li>
+  <li>An envelope of a bound parameter becomes an automation lane. Live ramps float values and holds switches and choices, as the lanes' linear and step segments do. Two events on one beat are a jump; since a lane's curve shapes the segment after a point, a jump becomes the old value one tick early and the new value on the beat.</li>
+  <li>Values are written as the CLAP values hosts see: 0–1 along the knob's curve for continuous parameters (nih-plug's skew), steps from 0 for stepped ones. <code>contract.rs</code> knows each parameter's range and curve; the importer's tests check them against the plugins themselves.</li>
+  <li>Automation of a device's on switch becomes automation of its counterpart's mix: the mix while on, 0 while off.</li>
+  <li>Lanes that never change are dropped. The others go into one <em>Automation</em> pattern from the song's start to its end, placed once (<a href="user-guide.html#continuing">why</a>). Automation of parameters that were not imported, and of the mixer, is listed in the report when it changes.</li>
+</ul>
+
+<h2 id="states">Plugin states</h2>
+
+<p>The song stores each plugin's CLAP state; for the Tumeric plugins the importer writes them directly. nih-plug's state is the JSON's length in bytes (u64, little-endian) followed by the JSON:</p>
+
+<pre><code>{"version": "0.1.0",
+ "params": {"cutoff": {"f32": 1000.0}, "steps_l": {"i32": 3}, "sync": {"bool": true}, "type": {"string": "lp"}},
+ "fields": {"kit": "&lt;the Sampler's kit as a JSON string&gt;"}}</code></pre>
+
+<p>Float, int and bool parameters are tagged with their kind and hold plain values; choices hold their variant's id; parameters left out keep their defaults; persisted fields are JSON text (the Sampler's <code>kit</code>, Tumeric FM's <code>preset-name</code> and <code>preset-file</code>). <code>ableton-import.md</code> lists every id, range and default, and the kit's fields (also in the <a href="../sampler/user-guide.html#kit-json">Sampler user guide</a>). The song file wraps the bytes in base64 with their length and CRC-32 (<a href="../host-engine/song-format.html#slot">song format</a>).</p>
+
+<h2 id="report">The report</h2>
+
+<p><code>&lt;set&gt;.import.md</code> is Markdown: a summary (source, Live version, song file, tempo and changes, time signature, loop region, track counts, the note about key names), <em>Worth a look</em> for song-wide notes, then per track what it became (instrument, effect chain with each slot's device, mixer with the parts of its volume, automation lanes, clips and patterns) followed by <em>Check</em>, <em>Approximated</em> and <em>Left out</em>; then the tracks not imported, the substituted samples as a table and the missing samples. Music Maker draws it in its report window (<a href="../player/user-guide.html#import-report">user guide</a>).</p>
+
+</main>
+</body>
+</html>

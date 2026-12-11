@@ -1,0 +1,23 @@
+// The fallback for synths with no recipe of their own: a plain, soft FM tone that suits most
+// parts as a placeholder until a better sound is picked.
+// Chain 1 alone: a sine carrier with A1 at 1:1, a gentle index that fades to a low remainder,
+// so notes start a little bright and settle into a near-sine. Velocity sets the level and
+// some of the brightness.
+(
+    format: 1,
+    name: "Plain FM",
+    params: {
+        "c1_car_vel": 0.7,
+        "c1_car_atk": 5,
+        "c1_car_dec": 1200,
+        "c1_car_sus": 0.6,
+        "c1_car_rel": 400,
+        "c1_ma_vel": 0.5,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 600,
+        "c1_ma_sus": 0.2,
+        "c1_ma_rel": 400,
+        "in_c1_pm": 0.8,
+        "mx_gain": 0.35,
+    },
+)

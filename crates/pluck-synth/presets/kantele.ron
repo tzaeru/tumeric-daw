@@ -1,0 +1,24 @@
+// The kantele, the Finnish zither: single steel strings plucked brightly with the fingertip,
+// slightly stiff, over a small bright box. Nothing is damped, and the strings not played ring
+// along in a major chord: that shimmer is the point.
+(
+    format: 1,
+    name: "Kantele",
+    params: {
+        "exc_mode": "pluck",
+        "exc_hard": 0.85,
+        "exc_pos": 0.18,
+        "exc_vel": 0.6,
+        "str_decay": 4500,
+        "str_damp": 0.25,
+        "str_stiff": 0.00015,
+        "str_courses": 1,
+        "rel_ring": true,
+        "body_type": "box",
+        "body_amt": 0.6,
+        "sym_amt": 0.85,
+        "sym_root": "d",
+        "sym_set": "major",
+        "out_level": 0.5,
+    },
+)

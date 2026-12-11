@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" viewBox="0 0 720 260" role="img">
+<title>The arpeggio measured cycle by cycle: a major chord from C4 at 50 Hz and four held keys at 25 Hz</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="260" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">major chord from C4, 50 Hz</text>
+<line x1="284" y1="18" x2="302" y2="18" class="line r0"/>
+<text x="308" y="22" class="" text-anchor="start">held C4 E4 G4 C5, 25 Hz</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="158"/></clipPath>
+<line x1="56" y1="58" x2="56" y2="208" class="grid"/>
+<text x="56" y="223" class="muted small" text-anchor="middle">0.00</text>
+<line x1="185.6" y1="58" x2="185.6" y2="208" class="grid"/>
+<text x="185.6" y="223" class="muted small" text-anchor="middle">0.04</text>
+<line x1="315.2" y1="58" x2="315.2" y2="208" class="grid"/>
+<text x="315.2" y="223" class="muted small" text-anchor="middle">0.08</text>
+<line x1="444.8" y1="58" x2="444.8" y2="208" class="grid"/>
+<text x="444.8" y="223" class="muted small" text-anchor="middle">0.12</text>
+<line x1="574.4" y1="58" x2="574.4" y2="208" class="grid"/>
+<text x="574.4" y="223" class="muted small" text-anchor="middle">0.16</text>
+<line x1="704" y1="58" x2="704" y2="208" class="grid"/>
+<text x="704" y="223" class="muted small" text-anchor="middle">0.20</text>
+<line x1="56" y1="193" x2="704" y2="193" class="grid"/>
+<text x="50" y="197" class="muted small" text-anchor="end">C4</text>
+<line x1="56" y1="153" x2="704" y2="153" class="grid"/>
+<text x="50" y="157" class="muted small" text-anchor="end">E4</text>
+<line x1="56" y1="123" x2="704" y2="123" class="grid"/>
+<text x="50" y="127" class="muted small" text-anchor="end">G4</text>
+<line x1="56" y1="73" x2="704" y2="73" class="grid"/>
+<text x="50" y="77" class="muted small" text-anchor="end">C5</text>
+<text x="380" y="240" class="muted small" text-anchor="middle">seconds into the note</text>
+<text x="56" y="50" class="muted small" text-anchor="start">key</text>
+<polyline points="79.2,193 104,193 116.3,192.5 127.4,153 176.6,153 186.1,141.1 194.8,123 244.4,123 253.8,166.7 265.3,193 302.5,193 314.4,180.3 325.1,153 374.2,153 383.5,130.9 391.9,123 441.5,123 451.7,188.1 463.9,193 501,193 512.6,166.8 522.8,153 562.1,153 571.9,150.4 580.8,123 630.4,123 639.2,143.2 650.1,193 687.2,193 699.6,192.3" class="line output" clip-path="url(#clip0)"/>
+<polyline points="79.2,193 178.3,193 189.6,162.6 199.8,153 307.9,153 317.2,135.9 325.8,123 441.5,123 448.8,77.7 455.1,73 572.8,73 582,191.9 594.4,193 693.4,193" class="line r0" clip-path="url(#clip0)"/>
+</svg>

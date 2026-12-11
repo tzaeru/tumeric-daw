@@ -1,0 +1,35 @@
+// Pitched toms to go with the kick, snare and hi-hat: play the low, mid and high tom on any
+// keys, about F2 to F3. Drum mode starts each hit an octave above its key and drops onto it in
+// 60 ms, in PAL-frame steps, after a frame of noise for the stick. Two triangles at the key, a
+// few cents apart, and one an octave up make a round, ringing body that is about 25 dB down
+// after 200 ms and gone by 400.
+(
+    format: 1,
+    name: "Toms",
+    params: {
+        "o1_wave": "tri",
+        "o1_atk": 0,
+        "o1_dec": 8,
+        "o1_sus": 0,
+        "o1_rel": 8,
+        "o2_on": true,
+        "o2_wave": "tri",
+        "o2_crs": 12,
+        "o2_lvl": 0.6,
+        "o2_atk": 0,
+        "o2_dec": 6,
+        "o2_sus": 0,
+        "o2_rel": 6,
+        "o3_on": true,
+        "o3_wave": "tri",
+        "o3_fine": 6,
+        "o3_atk": 0,
+        "o3_dec": 8,
+        "o3_sus": 0,
+        "o3_rel": 8,
+        "drm_on": true,
+        "drm_drop": 12,
+        "drm_time": 60,
+        "drm_noise": 1,
+    },
+)

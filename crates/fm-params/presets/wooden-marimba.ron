@@ -1,0 +1,40 @@
+// A soft wooden marimba for playful bits: a struck bar rather than a bell. Carrier 1 is the
+// bar's fundamental, a sine that dies away over about a second. Carrier 2 plays the marimba's
+// second mode two octaves up (4x the note), quieter and gone within a third of a second, so
+// notes start woody and settle into a round tone. A1 at 9.2x strikes Carrier 1 for only 40 ms:
+// the mallet's knock, with partials around the 8th and 10th harmonics. Velocity mostly sets
+// the brightness (Carrier 2 and A1 follow it fully, Carrier 1 by half); high notes are a
+// little darker and die faster (Key Lvl and Key Rate).
+(
+    format: 1,
+    name: "Wooden Marimba",
+    params: {
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 1,
+        "c1_car_dec": 1300,
+        "c1_car_sus": 0,
+        "c1_car_rel": 400,
+        "c1_car_kr": 0.4,
+        "c1_ma_crs": 9,
+        "c1_ma_fine": 0.2,
+        "c1_ma_vel": 1,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 40,
+        "c1_ma_sus": 0,
+        "c1_ma_rel": 40,
+        "c1_ma_kl": -0.3,
+        "in_c1_pm": 1.3,
+        "c2_on": true,
+        "c2_car_crs": 4,
+        "c2_car_lvl": 0.35,
+        "c2_car_vel": 1,
+        "c2_car_atk": 1,
+        "c2_car_dec": 350,
+        "c2_car_sus": 0,
+        "c2_car_rel": 150,
+        "c2_car_kr": 0.4,
+        "c2_car_kl": -0.3,
+        "in_c2_pm": 0,
+        "mx_gain": 0.32,
+    },
+)

@@ -1,0 +1,20 @@
+[package]
+name = "sampler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tumeric Sampler: nih-plug CLAP wrapper and editor around sampler-core"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+sampler-core.workspace = true
+nih_plug.workspace = true
+nih_plug_egui.workspace = true
+plugin-ui.workspace = true
+song.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

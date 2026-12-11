@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Effects work · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Effects pages">
+    <span class="component">Tumeric Effects</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Effects work</h1>
+
+<p class="lede">All DSP lives in <code>crates/fx-core</code>, one module per effect on top of shared blocks; <code>crates/fx-plugins</code> only maps parameters and draws the editors. This page gives the algorithms and the reasons behind them; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="common">Common ground</h2>
+
+<ul>
+  <li><strong>Settings in plain units.</strong> Each effect takes a settings struct in the units of the plugin contract (<code>ableton-import.md</code>): Hz, ms, dB, 0–1. The plugin passes the current values once per process call; nih-plug splits the buffer at every automation point, so they are constant within a call.</li>
+  <li><strong>The effect glides itself.</strong> Every continuous control goes through a <code>Smoother</code>, a linear glide to each new target, 20&nbsp;ms unless the <a href="#smoothing">table below</a> says otherwise. Frequencies, Q and decay times glide in octaves (log<sub>2</sub>), so a sweep moves evenly in pitch. The first settings after creation or <code>reset</code> jump.</li>
+  <li><strong>Mix</strong> is a linear crossfade, <code>dry + (wet − dry) · mix</code>. Only <a href="#pitch">Pitch</a> (2 samples), <a href="#drive">Drive</a> (4 samples), <a href="#tape">Tape</a> (about 7&nbsp;ms) and <a href="#voice">Voice</a> (20&nbsp;ms) report latency (<code>latency_samples</code>); their dry signal is as late, and the others mix the undelayed input. Music Maker's engine <a href="../host-engine/architecture.html#latency">makes up for reported latency</a>.</li>
+  <li><strong>Sidechain.</strong> An effect can listen to a key, another track's sound: <code>process_keyed</code> gets the key's two channels with the main ones, and its default ignores them and calls <code>process</code>. The Ducker, the Compressor and the Voice override it; their plugins have a second stereo input port, <em>Sidechain</em>. Key samples pass <code>effect::finite</code> too, and a missing or short key is silence, which leaves the sound alone.</li>
+  <li><strong>Tails.</strong> <code>tail_samples</code>, how long an effect can keep sounding after its input stops, is returned to the host as <code>ProcessStatus::Tail</code>; the engine's offline render waits for it.</li>
+  <li><strong>Robustness.</strong> Settings pass <code>effect::clamp</code> (held to the contract range, NaN to the range's start) and input samples <code>effect::finite</code> (NaN or infinity to 0) before they reach any state, so one broken sample cannot poison a filter or a delay line for good. The reverbs, Drive, Tape, EQ and Pitch flush decaying states to zero, so tails never turn denormal. Processing never allocates, locks or panics.</li>
+</ul>
+
+<h2 id="sync">Tempo sync</h2>
+
+<p>Musical times and rates can follow the host's tempo, which the plugin passes to <code>process</code> in a <code>Transport</code>, with the song position in beats while the host plays. Note values are <code>tempo::NoteDivision</code>, each with a contract id and a length in quarter notes: 8, 4 and 2 bars, 1/1, 1/2, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T and 1/64. Synced values are worked out at the start of each block from that block's tempo, so tempo changes are followed; a change of value is smoothed the effect's usual way.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Effect</th><th>Synced value</th><th>In the DSP</th></tr></thead>
+  <tbody>
+    <tr><td>Filter LFO, Chorus sweep, Tremolo rate</td><td>one cycle per division (the Chorus from 8 bars to 1/16; above 10&nbsp;Hz it runs free at 10&nbsp;Hz)</td><td><code>LfoRate::Synced</code>: <code>bpm / 60 / beats</code> cycles a second; while the host plays, each block also sets the LFO's position to <code>song beats / beats</code>, so the cycle stays locked to the bar through seeks, loops and tempo changes</td></tr>
+    <tr><td>Delay and Pitch times</td><td>1–32 steps of 1/16, 1/16T, 1/32 or 1/64</td><td><code>tempo::delay_samples(steps, step, …)</code>, held to 8&nbsp;s</td></tr>
+    <tr><td>Reverb, Vintage Reverb and Ambience Predelay</td><td>none, 1/64 – 1/8 with triplets</td><td><code>predelay_beats</code>; <code>tempo::synced_predelay_ms</code>, held to 1&nbsp;s, for which the predelay lines are sized</td></tr>
+    <tr><td>Vintage Reverb Tap Delay</td><td>echo spacing, 1/32 – 1/4, with its own Sync</td><td><code>tap_beats</code>: the loop is two echoes long and the time follows from it (<a href="#vintage-reverb">below</a>)</td></tr>
+  </tbody>
+</table></div>
+
+<p>Hosts automate an enum parameter by its index and states store it by its id, so the plugins' enums only grow at the end: the division list's 1/32T and 1/64 follow 1/32. Shorter lists (the Chorus's sweeps, the step grid, the predelay and echo divisions) are enums of their own, in order. Every Sync switch is off by default, except the Delay's.</p>
+
+<h2 id="filter">Filter</h2>
+
+<h3>State-variable filter</h3>
+
+<p>The core is a topology-preserving (trapezoidal) state-variable filter after Simper and Zavalishin (<code>svf.rs</code>), stable and click-free while its cutoff moves every sample, as the LFO needs. With <code>g = tan(π · fc / fs)</code> (<code>fc</code> clamped to 5&nbsp;Hz – 0.48&nbsp;<code>fs</code>) and damping <code>k = 1/Q</code>:</p>
+
+<pre><code>a1 = 1 / (1 + g · (g + k)),  a2 = g · a1,  a3 = g · a2
+v3 = x − ic2
+v1 = a1 · ic1 + a2 · v3              band
+v2 = ic2 + a2 · ic1 + a3 · v3        low
+ic1 = 2 · v1 − ic1,  ic2 = 2 · v2 − ic2
+high = x − k · v1 − v2</code></pre>
+
+<p>One step gives all three outputs. <code>MultiFilter</code> picks the response: low-pass is <code>low</code>, high-pass <code>high</code>, band-pass <code>k · band</code> (unity gain at the centre) and notch <code>low + high</code>. Coefficients are a <code>tan</code> and two divisions, cheap enough to recompute every sample; the right channel reuses the left's unless the stereo LFO offset gives it a different cutoff. <code>MultiCoefficients::response_db</code> gives the exact curve for drawing.</p>
+
+<h3>Slopes and resonance</h3>
+
+<p>Resonance 0–1 maps to Q exponentially, from a flat base up to <code>MAX_Q</code> = 24 (a +27.6&nbsp;dB peak at 12&nbsp;dB/octave), so each step of the knob raises the peak by about the same number of decibels:</p>
+
+<pre><code>Q = base · (24 / base)^resonance</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Response</th><th>12 dB/octave: one SVF</th><th>24 dB/octave: two in series</th></tr></thead>
+  <tbody>
+    <tr><td>Low-pass, high-pass</td><td>base Q 0.707: Butterworth, −3&nbsp;dB at the cutoff</td><td>Butterworth 4th order: Q 0.541, then Q 1.307 as the base for the resonance, so the response is as flat without resonance, and the peak up to 5&nbsp;dB lower than at 12&nbsp;dB with it</td></tr>
+    <tr><td>Band-pass, notch</td><td>base Q 0.707</td><td>both stages at the resonant Q: narrower and steeper</td></tr>
+  </tbody>
+</table></div>
+
+<p>The <a href="user-guide.html#filter">user guide</a> shows the measured responses.</p>
+
+<h3>Switching type and slope</h3>
+
+<p>The old response keeps running on a copy of the filter state (<code>Outgoing</code>) and fades out linearly over 15&nbsp;ms while the new one fades in on the live state; both get the same driven input and smoothed cutoff. A change that arrives during a fade waits for it to finish, so fast automation becomes a series of short crossfades. While the slope is 12&nbsp;dB the second stage idles with stale state, so a switch to 24&nbsp;dB clears it first.</p>
+
+<h3>Drive and LFO</h3>
+
+<p>Drive is <code>tanh(gain · x)</code> before the filter, blended in over its first 6&nbsp;dB so 0&nbsp;dB is bit-exact clean. The LFO (<code>lfo.rs</code>) moves the cutoff in octaves:</p>
+
+<pre><code>cutoff_L = 2^(log2(cutoff) + amount · lfo(φ))
+cutoff_R = 2^(log2(cutoff) + amount · lfo(φ + stereo / 360°))</code></pre>
+
+<p>The LFO keeps a cycle count and a phase in f64 and advances <code>rate / fs</code> cycles per sample; synced, it follows the song position (<a href="#sync">above</a>) and runs free at the tempo while the host is stopped. Sample-and-hold takes its value from a hash of the cycle number (<code>rng::hash_bipolar</code>), so it can be read at any phase offset, such as the right channel's, without extra state. The LFO's output is not smoothed: square and S&amp;H step the cutoff.</p>
+
+<h2 id="delay">Delay</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 214" role="img" aria-label="One channel of the delay. The input is summed with the feedback and written into the delay line. A tap reads it at the delay time, crossfading when the time changes and offset by the wobble. The echo passes a low cut and a high cut; the result is the wet signal, which goes to the mix with the dry input and, scaled by feedback, back into the sum. With ping-pong the feedback goes to the other channel's sum instead.">
+  <defs>
+    <marker id="dl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="dl-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="8" y="104">in</text>
+  <line x1="24" y1="100" x2="47" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <circle cx="34" cy="100" r="3" class="key-fill"/>
+  <circle cx="60" cy="100" r="12" class="box"/>
+  <text x="60" y="105" text-anchor="middle">+</text>
+  <line x1="72" y1="100" x2="95" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <rect x="96" y="76" width="112" height="48" rx="6" class="box"/>
+  <text x="152" y="96" text-anchor="middle">Delay line</text>
+  <text x="152" y="114" text-anchor="middle" class="sub">up to 8 s</text>
+  <line x1="208" y1="100" x2="227" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <rect x="228" y="76" width="132" height="48" rx="6" class="box"/>
+  <text x="294" y="96" text-anchor="middle">Tap</text>
+  <text x="294" y="114" text-anchor="middle" class="sub">crossfade · wobble</text>
+  <line x1="360" y1="100" x2="379" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <rect x="380" y="76" width="92" height="48" rx="6" class="box"/>
+  <text x="426" y="96" text-anchor="middle">Low cut</text>
+  <text x="426" y="114" text-anchor="middle" class="sub">SVF high-pass</text>
+  <line x1="472" y1="100" x2="491" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <rect x="492" y="76" width="92" height="48" rx="6" class="box"/>
+  <text x="538" y="96" text-anchor="middle">High cut</text>
+  <text x="538" y="114" text-anchor="middle" class="sub">SVF low-pass</text>
+  <line x1="584" y1="100" x2="655" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <circle cx="612" cy="100" r="3" class="key-fill"/>
+  <text x="620" y="92" class="sub">wet</text>
+  <rect x="656" y="76" width="64" height="48" rx="6" class="box"/>
+  <text x="688" y="105" text-anchor="middle">Mix</text>
+  <line x1="720" y1="100" x2="743" y2="100" class="wire" marker-end="url(#dl-arrow)"/>
+  <text x="748" y="104">out</text>
+
+  <path d="M34,100 V40 H688 V75" class="key" marker-end="url(#dl-key)"/>
+  <text x="360" y="32" text-anchor="middle" class="key-text">dry, undelayed</text>
+
+  <path d="M612,100 V170 H381" class="wire" marker-end="url(#dl-arrow)"/>
+  <rect x="268" y="150" width="112" height="40" rx="6" class="box"/>
+  <text x="324" y="175" text-anchor="middle">× feedback</text>
+  <path d="M268,170 H60 V113" class="wire" marker-end="url(#dl-arrow)"/>
+  <text x="420" y="196" class="sub">ping-pong: into the other channel's sum instead</text>
+</svg>
+<figcaption>One channel of <code>Delay::process</code>. Each channel has its own line, tap, wobble and filters.</figcaption>
+</figure>
+
+<h3>Times and crossfades</h3>
+
+<p>Synced, a channel's time is <code>steps · step · 60 / bpm</code> seconds, <code>step</code> being the grid's length in beats (0.25 for 1/16, 1/6 for 1/16T, 0.125 for 1/32, 0.0625 for 1/64); free, its milliseconds. Either is capped at 8&nbsp;s (<code>tempo::delay_samples</code>, which Pitch shares).</p>
+
+<p>Sliding the read position to a new time would bend the pitch of everything in the line, like tape. Each channel instead reads through a <code>FadingTap</code> (<code>fading_tap.rs</code>, shared with the reverbs): when the target differs from the current time it reads the line at both and fades linearly from the old echo to the new one over 40&nbsp;ms, then adopts the new time. A target that changes during a fade waits for it to finish, so a knob sweep or a tempo change becomes a series of short crossfades that never bend the pitch or click.</p>
+
+<p>The line (<code>delay_line.rs</code>) is a power-of-two ring buffer read with 4-point Hermite interpolation, smooth enough for moving reads. Its shortest delay is 2 samples, since the interpolation needs a newer neighbour.</p>
+
+<h3>Feedback, filters and ping-pong</h3>
+
+<pre><code>echo    = tap.read(line, wobble_offset)
+thin    = echo + (highpass(echo) − echo) · low_on    12 dB/octave SVFs, Q 0.707
+wet     = thin + (lowpass(thin) − thin) · high_on
+normal:   into_L = in_L + fb · wet_L                 into_R = in_R + fb · wet_R
+ping-pong: into_L = (in_L + in_R)/2 + fb · wet_R     into_R = fb · wet_L
+out     = in + (wet − in) · mix</code></pre>
+
+<p>The filters sit on the read side, so the first echo is filtered once, the second twice, and so on. Their cutoffs glide in octaves, with coefficients recomputed only while one moves, the glide's last step included, so they land exactly on the corner set. Feedback is at most 0.99, so the loop always decays.</p>
+
+<p><strong>Off at the ends.</strong> A cut at the outer end of its range is off (<code>cut.rs</code>: the low cut at 20&nbsp;Hz, the high cut at 20&nbsp;kHz, each with a 2.5% margin, so whatever the knob shows as <em>Off</em> is off). <code>low_on</code> and <code>high_on</code> come from <code>cut::Cut</code>, which the EQ and Tape's Tone use too: 0 or 1 when settled, a 10&nbsp;ms linear fade when a cut switches. The filters keep running while off, so a fade starts from a settled state. With both cuts off and whole-sample times, every echo is an exact copy of the input times <code>fb</code><sup>n</sup>.</p>
+
+<h3>Wobble</h3>
+
+<p>Each channel has its own random wanderer (<code>random_walk.rs</code>, which Ambience's drift and Tape's wow and flutter share): a new random level in −1..1 every 150–450&nbsp;ms (the gap is random too), smoothed by two one-pole low-passes at 1.5&nbsp;Hz in series. The result, times <code>wobble · 3&nbsp;ms</code>, offsets the tap's read position, so the echo's pitch drifts slowly and never steps.</p>
+
+<h3>Tail</h3>
+
+<pre><code>repeats = ceil(ln 0.001 / ln |fb|) + 1           passes until an echo is 60 dB down
+tail    = (longest time + 43 ms) · repeats      wobble and crossfade margin</code></pre>
+
+<h2 id="reverb">Reverb</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 214" role="img" aria-label="Reverb signal flow. Per channel the input passes a low cut, a predelay and four allpass diffusers. Both channels' diffused signals enter a shared eight-line feedback delay network. Its left and right outputs are summed with half of the diffused input as the early part, then width and mix with the dry input.">
+  <defs>
+    <marker id="rv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="rv-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="34" y="64" width="370" height="84" rx="10" class="lane"/>
+  <text x="44" y="164" class="sub">per channel</text>
+  <text x="8" y="110">in</text>
+  <line x1="24" y1="106" x2="45" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <circle cx="30" cy="106" r="3" class="key-fill"/>
+  <rect x="46" y="82" width="96" height="48" rx="6" class="box"/>
+  <text x="94" y="102" text-anchor="middle">Low cut</text>
+  <text x="94" y="120" text-anchor="middle" class="sub">SVF high-pass</text>
+  <line x1="142" y1="106" x2="159" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <rect x="160" y="82" width="96" height="48" rx="6" class="box"/>
+  <text x="208" y="102" text-anchor="middle">Predelay</text>
+  <text x="208" y="120" text-anchor="middle" class="sub">0–250 ms</text>
+  <line x1="256" y1="106" x2="273" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <rect x="274" y="82" width="118" height="48" rx="6" class="box"/>
+  <text x="333" y="102" text-anchor="middle">Diffusion</text>
+  <text x="333" y="120" text-anchor="middle" class="sub">4 allpasses</text>
+  <line x1="392" y1="106" x2="439" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <circle cx="414" cy="106" r="3" class="key-fill"/>
+  <rect x="440" y="70" width="140" height="72" rx="6" class="box"/>
+  <text x="510" y="96" text-anchor="middle">Tank</text>
+  <text x="510" y="114" text-anchor="middle" class="sub">8-line FDN, shared</text>
+  <text x="510" y="130" text-anchor="middle" class="sub">by both channels</text>
+  <line x1="580" y1="106" x2="603" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <circle cx="616" cy="106" r="12" class="box"/>
+  <text x="616" y="111" text-anchor="middle">+</text>
+  <path d="M414,106 V182 H616 V119" class="wire" marker-end="url(#rv-arrow)"/>
+  <text x="500" y="198" text-anchor="middle" class="sub">early: diffused input × 0.5</text>
+  <line x1="628" y1="106" x2="651" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <rect x="652" y="82" width="88" height="48" rx="6" class="box"/>
+  <text x="696" y="102" text-anchor="middle">Width, mix</text>
+  <text x="696" y="120" text-anchor="middle" class="sub">mid/side</text>
+  <line x1="740" y1="106" x2="757" y2="106" class="wire" marker-end="url(#rv-arrow)"/>
+  <text x="758" y="110">out</text>
+  <path d="M30,106 V36 H696 V81" class="key" marker-end="url(#rv-key)"/>
+  <text x="360" y="28" text-anchor="middle" class="key-text">dry, undelayed</text>
+</svg>
+<figcaption>Signal flow of <code>Reverb::process</code>. The diffusers of the two channels differ slightly, so the tank receives decorrelated bursts.</figcaption>
+</figure>
+
+<h3>The tank: a feedback delay network</h3>
+
+<p>The tail comes from an 8-line feedback delay network after Jot and Chaigne (1991), in <code>reverb/network.rs</code>. Per sample:</p>
+
+<pre><code>out_i  = line_i.read(length_i)                     i = 0..7
+back_i = damp_i(gain_i · out_i)                    one-pole low-pass at Damping
+back   = H · back                                  8×8 Hadamard, scaled by 1/√8
+line_i.push(back_i + 0.5 · input[i mod 2])         even lines take the left, odd the right
+left   = 0.5 · Σ sL_i · out_i,   right = 0.5 · Σ sR_i · out_i</code></pre>
+
+<ul>
+  <li><strong>Lengths</strong> are 30.1, 33.7, 37.3, 41.9, 46.3, 52.6, 58.1 and 65.3&nbsp;ms, spread over about an octave with no simple ratios between them, times <code>0.3 + 1.4 · size</code>: 9–20&nbsp;ms for the smallest room, 51–111&nbsp;ms for the largest.</li>
+  <li><strong>The Hadamard matrix is orthogonal</strong>: it moves energy between the lines without adding or losing any. It runs as a fast transform (<code>hadamard.rs</code>), 24 additions.</li>
+  <li><strong>Output taps</strong> are two orthogonal sign patterns, <code>sL = (+ + − + − − + −)</code> and <code>sR = (+ − + + − + − −)</code>, so the two channels hear decorrelated mixes of the same tank.</li>
+  <li><strong>Modulation:</strong> each line's length wobbles by ±0.25&nbsp;ms in a sine at its own rate, 0.21 to 0.83&nbsp;Hz, which breaks up the regular echo patterns that make a long, undamped tail ring metallic.</li>
+</ul>
+
+<h3 id="rt60">Decay calibration</h3>
+
+<p>Because the matrix is lossless, the only loss in the loop is each line's gain. A line of <code>L</code> samples gets</p>
+
+<pre><code>gain = 10^(−3 · L / (decay · fs))</code></pre>
+
+<p>a loss of <code>60 · L / (decay · fs)</code>&nbsp;dB per pass, proportional to the line's length. Any path through the network, however it hops between lines, then loses 60&nbsp;dB for every <code>decay</code> seconds of delay it has travelled, so the whole tail falls 60&nbsp;dB in <code>decay</code> seconds whatever the size. The damping filter has unity gain at DC, so low frequencies decay in exactly that time and higher ones sooner. Measured, the decay time is within 10% of the setting from 0.3 to 8&nbsp;s at both ends of Size. The <a href="user-guide.html#reverb">user guide</a> shows the decay curves.</p>
+
+<h3>Diffusion, early sound and width</h3>
+
+<p>Before the tank, each channel passes four Schroeder allpasses (<code>reverb/diffuser.rs</code>) of 4.77, 3.59, 12.73 and 9.31&nbsp;ms (4.49, 3.83, 12.07 and 9.89 on the right) times <code>0.4 + 1.2 · size</code>, with gains 0.75, 0.75, 0.625 and 0.625:</p>
+
+<pre><code>d = line.read(length)
+w = x + g · d;   line.push(w)
+y = d − g · w</code></pre>
+
+<p>An allpass leaves the spectrum flat but smears a click into a dense burst, so the tank starts from noise-like input and builds density fast. The diffused signal is also heard directly at half level, as the early part of the room before the tank's first echoes return. Width works in mid/side: <code>mid = (L + R)/2</code>, <code>side = (L − R)/2 · width</code>.</p>
+
+<h3>Control rate</h3>
+
+<p>Every 32 frames (<code>TICK</code>) the tank recomputes its line lengths, wobble and gains from the smoothed controls and ramps them linearly over the next 32 frames; the diffuser lengths ramp the same way. Size glides over 100&nbsp;ms rather than 20, because it changes every length and so bends the pitch of the tail. The predelay is set at the start of each block and read through a crossfading tap: a new time fades in over 50&nbsp;ms, where sliding would play the line into the tank at the wrong speed, a chirp. The reported tail is <code>predelay + 50&nbsp;ms + 1.5 · decay</code>: about 90&nbsp;dB of decay.</p>
+
+<h2 id="vintage-reverb">Vintage Reverb</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 250" role="img" aria-label="Vintage Reverb signal flow. The left and right inputs are mixed to mono, pass a 20 Hz DC blocker, a predelay and an anti-alias low-pass at the host rate. The tank runs at the internal rate: the input is quantized to the word, passes three allpasses, an entrance delay with a low-pass, then three combs with low-passes in their loops whose lines are tapped for the left and right outputs, every value truncated to the word. Back at the host rate the output passes a reconstruction low-pass and the tone low-pass, then width and mix with the dry input.">
+  <defs>
+    <marker id="vr-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="vr-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="8" y="114">in</text>
+  <line x1="24" y1="110" x2="41" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <circle cx="30" cy="110" r="3" class="key-fill"/>
+  <rect x="42" y="86" width="84" height="48" rx="6" class="box"/>
+  <text x="84" y="106" text-anchor="middle">Mono, DC</text>
+  <text x="84" y="124" text-anchor="middle" class="sub">20 Hz cut</text>
+  <line x1="126" y1="110" x2="137" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="138" y="86" width="84" height="48" rx="6" class="box"/>
+  <text x="180" y="106" text-anchor="middle">Predelay</text>
+  <text x="180" y="124" text-anchor="middle" class="sub">crossfading</text>
+  <line x1="222" y1="110" x2="233" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="234" y="86" width="84" height="48" rx="6" class="box"/>
+  <text x="276" y="106" text-anchor="middle">Anti-alias</text>
+  <text x="276" y="124" text-anchor="middle" class="sub">0.375 · rate</text>
+  <line x1="318" y1="110" x2="337" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="330" y="48" width="248" height="156" rx="10" class="lane"/>
+  <text x="340" y="68" class="key-text">internal rate, on the word</text>
+  <rect x="338" y="86" width="104" height="48" rx="6" class="box"/>
+  <text x="390" y="106" text-anchor="middle">3 allpasses</text>
+  <text x="390" y="124" text-anchor="middle" class="sub">gain 0.5</text>
+  <line x1="442" y1="110" x2="457" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="458" y="86" width="112" height="48" rx="6" class="box"/>
+  <text x="514" y="106" text-anchor="middle">Entrance</text>
+  <text x="514" y="124" text-anchor="middle" class="sub">delay, low-pass</text>
+  <line x1="514" y1="134" x2="514" y2="147" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="384" y="148" width="186" height="48" rx="6" class="box"/>
+  <text x="477" y="168" text-anchor="middle">3 combs → taps L, R</text>
+  <text x="477" y="186" text-anchor="middle" class="sub">low-pass in each loop</text>
+  <path d="M384,172 H360 V224 H596 V110 H609" class="wire" marker-end="url(#vr-arrow)"/>
+  <text x="372" y="242" class="sub">or Tap Delay: one loop, heard half way (left) and at its end (right)</text>
+  <rect x="610" y="86" width="76" height="48" rx="6" class="box"/>
+  <text x="648" y="106" text-anchor="middle">Recon.,</text>
+  <text x="648" y="124" text-anchor="middle">Tone</text>
+  <line x1="686" y1="110" x2="699" y2="110" class="wire" marker-end="url(#vr-arrow)"/>
+  <rect x="700" y="86" width="72" height="48" rx="6" class="box"/>
+  <text x="736" y="106" text-anchor="middle">Width,</text>
+  <text x="736" y="124" text-anchor="middle">mix</text>
+  <path d="M30,110 V30 H736 V85" class="key" marker-end="url(#vr-key)"/>
+  <text x="360" y="22" text-anchor="middle" class="key-text">dry, undelayed</text>
+</svg>
+<figcaption>Signal flow of <code>VintageReverb::process</code>. The tank, its clock and the reconstruction filters form a voice; there are two (<a href="#vintage-switching">below</a>).</figcaption>
+</figure>
+
+<p>The character of late-80s digital reverbs, the MT-32's among them, came from inside the loop: a low clock behind cheap converters, short integer words, few delay lines, little diffusion and no modulation. Vintage Reverb builds those in (<code>vintage_reverb.rs</code> and <code>vintage_reverb/</code>) rather than putting a bit-crusher after a clean reverb, as its spec (<a href="../../specs/reverbs.md"><code>specs/reverbs.md</code></a>) asks.</p>
+
+<h3>The tank</h3>
+
+<p>Room, Hall and Plate follow the layout of the MT-32's reverb as the Munt emulator documents it (<code>vintage_reverb/modes.rs</code>, <code>tank.rs</code>); the lengths are in the same range, not copied. Per internal sample, with every result truncated to the word (<code>q</code>):</p>
+
+<pre><code>x      = q(input)                                   the converter
+x      = allpass(x) three times                     w = q(x + 0.5·d),  y = q(d − 0.5·w)
+e      = q(e + a_e · (entrance.read(E) − e))        entrance delay and its low-pass
+s_i    = q(s_i + a_d · (comb_i.read(C_i) − s_i))    the low-pass in each comb's loop
+comb_i.push(q(e + g_i · s_i))                       i = 0, 1, 2
+left   = q(level · Σ sign · comb.read(tap))         three taps per side, from inside the lines</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Mode</th><th>Allpasses (ms)</th><th>Entrance (ms, low-pass)</th><th>Combs (ms)</th><th>Loop low-pass</th><th>Earliest tap</th></tr></thead>
+  <tbody>
+    <tr><td>Room</td><td>30.7, 22.9, 2.6</td><td>21.4, 5 kHz</td><td>73.1, 88.9, 113.3</td><td>6 kHz</td><td>4.4 ms into a comb: 26 ms</td></tr>
+    <tr><td>Hall</td><td>41.3, 25.1, 5.6</td><td>30.2, 4 kHz</td><td>81.7, 110.9, 141.1</td><td>4.5 kHz</td><td>40.6 ms: 71 ms</td></tr>
+    <tr><td>Plate</td><td>30.2, 20.3, 4.8</td><td>3.7, 12 kHz</td><td>70.5, 88.3, 110.7</td><td>9 kHz</td><td>9.1 ms: 13 ms</td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Decay.</strong> Each comb's gain is <code>g = 10^(−3 · C / (time · 1000))</code> with <code>C</code> in ms, so every comb loses 60&nbsp;dB in Time; the loop low-passes have unity gain at DC, so the lows decay in Time and the highs sooner. Three parallel combs with no diffusion between them leave the slight ring.</li>
+  <li><strong>Lengths</strong> are in milliseconds, read with the delay line's Hermite interpolation, so a mode sounds the same size at any rate. The one-pole low-passes are the era's <code>y += a · (x − y)</code>, <code>a = 1 − e^(−2π f / rate)</code>.</li>
+  <li><strong>Output.</strong> Each side sums three signed taps read from inside the comb lines, so the sides are uncorrelated and the first sound comes early, from a short tap. The level per mode puts the wet signal within 1.3&nbsp;dB of the input between 250&nbsp;Hz and 4&nbsp;kHz.</li>
+  <li><strong>Tap Delay</strong> is one loop with a low-pass (5&nbsp;kHz) and a fixed gain of 0.45 (−6.9&nbsp;dB a pass). As on the MT-32, Time sets the spacing: the loop is <code>time · 6.94 / 60</code> long, so the echoes still fall 60&nbsp;dB in Time; the left hears the loop half way round and the right at its end, so echoes alternate every <code>time / 17.3</code>. A new length crossfades from the old read positions over 40&nbsp;ms instead of sliding them, so a Time change never bends the echoes' pitch; moves under two samples, such as a gliding rate's, slide.</li>
+</ul>
+
+<h3 id="vintage-word">The word</h3>
+
+<p>Every value the tank stores or passes on is truncated toward zero to a grid of <code>2^(1 − bits)</code> (<code>vintage_reverb/word.rs</code>) and held within ±32, as saturating fixed-point arithmetic would. The word is staged against programme level, not full scale: the voice feeds the tank 18&nbsp;dB hotter than its input (<code>TANK_GAIN</code>, 8) and scales its output back down, so a mix at −18&nbsp;dBFS RMS sits at the top of the word.</p>
+
+<pre><code>q(x) = trunc(clamp(x, −32, 32) · 2^(bits−1)) / 2^(bits−1)
+tank input = q(8 · x),   voice output = tank output / 8</code></pre>
+
+<ul>
+  <li><strong>Truncation, not rounding.</strong> A truncated value can only lose magnitude, so a loop with gain below one always dies to exact silence. Rounding to nearest leaves a dead band: any value under <code>0.5 / (1 − g)</code> steps maps to itself, and a long tail would hang there for ever as a faint, grainy hum.</li>
+  <li><strong>The price</strong> is a small extra loss on every pass, about one step, which shortens quiet tails: the quieter the tail, the sooner it ends, so the input level matters. At 16 bits the decay is within 12% of Time; at 12 bits a mix at −18&nbsp;dBFS keeps about 1.4&nbsp;s of a 1.5&nbsp;s Room, and at 8 bits a part at −30&nbsp;dBFS still gets an audible, very grainy tail. The abrupt, grainy end is the period's sound.</li>
+  <li>The grain itself, the difference from a 16-bit tank on a held tone, grows by 6&nbsp;dB per bit removed.</li>
+</ul>
+
+<h3 id="vintage-clock">The clock</h3>
+
+<p>The tank runs at its own rate, at most the host's (<code>vintage_reverb/clock.rs</code>). A phase accumulator advances by <code>rate / host rate</code>, held to at most 1, each host sample; when it wraps, the tank ticks once:</p>
+
+<pre><code>phase += ratio
+if phase ≥ 1:  phase −= 1
+               ago    = phase / ratio                    host samples since the tick
+               sample = x[n] + (x[n−1] − x[n]) · ago      the input at the tick
+               y_old, y_new = y_new, tank(sample)
+out = y_old + (y_new − y_old) · phase                     one internal sample late</code></pre>
+
+<p>So at a 24&nbsp;kHz host the 32&nbsp;kHz default runs at 24&nbsp;kHz: a ratio even a hair above 1 would let the phase creep past one tick per sample and turn the interpolation into an ever-growing extrapolation.</p>
+
+<p>Both conversions are linear interpolation, the era's cheap kind, with a 24&nbsp;dB/octave Butterworth low-pass (two SVF stages) at <code>0.375 · rate</code> on either side: before the tank against aliasing, after it against the images. A little still gets through, the small aliasing the spec asks for: at a 16&nbsp;kHz rate, sines just above the internal Nyquist fold back about 30&nbsp;dB below a passband tone. The input is mono, <code>(L + R) / 2</code>, as the MT-32's reverb input was, behind a 20&nbsp;Hz second-order high-pass: DC would otherwise charge the combs, which pass it up to fifty times louder at long times.</p>
+
+<h3 id="vintage-switching">Two voices</h3>
+
+<p>A voice is a tank with its own anti-alias filter, clock and reconstruction filters (<code>vintage_reverb/voice.rs</code>). A Mode change, or a Rate more than 1/12 octave (a semitone) from the rate the voice started at, starts the other voice afresh on the new mode and rate:</p>
+
+<ul>
+  <li><strong>The input is handed over</strong> from the old voice to the new one over 50&nbsp;ms at equal power (<code>sin</code> and <code>cos</code> of the progress): starting or stopping a tank's input mid-waveform would come round as a click.</li>
+  <li><strong>The old voice rings out</strong> (<code>ring_out.rs</code>) at its own rate with its input cut, its output fading along a quarter sine over a third of Time, at most 2&nbsp;s: flat at first, so the tail falls at its own rate for most of the ring-out and the fade only finishes it off. The new voice starts empty and is not faded in: the old tail plus the new build-up sound like one reverb.</li>
+  <li>A new mode during a ring-out hurries it to an end within 30&nbsp;ms; a rate jump waits for it, so slow Rate automation never cuts a ringing tail short.</li>
+</ul>
+
+<p>Smaller Rate changes glide over 300&nbsp;ms in octaves. Sliding re-reads everything in the lines at the new rate and bends it as much, which is why the limit counts from where the voice started: even a slow ramp bends a ringing tail by at most a semitone. The Predelay crossfades over 50&nbsp;ms as Tumeric Reverb's does, on a host-rate line. A synced Tap Delay turns the echo spacing <code>s</code> into a loop of <code>2s</code> and the loop into a time, the inverse of the knob's mapping, <code>time = loop · 60 / (1000 · 6.94)</code>&nbsp;s, which then glides like a turned knob; the loop's line holds 2.4&nbsp;s, so echoes stop spreading at 1.2&nbsp;s apart. Once the tank is silent, the filters after it are set to exact silence when their output falls below 10<sup>−20</sup>. The reported tail is <code>predelay + 0.1&nbsp;s + 1.5 · time</code>; the word ends it sooner.</p>
+
+<h2 id="ambience">Ambience</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 230" role="img" aria-label="Ambience signal flow. Per channel the input passes a low cut and a high cut, four allpass diffusers and the bloom line. Sixteen taps, spread over the bloom time with rising gains, feed the sixteen lines of a feedback delay network whose lengths drift and whose loops have a warmth shelf. Two tanks crossfade on a size jump. The tank's left and right outputs go to width and mix with the dry input. There is no direct early path.">
+  <defs>
+    <marker id="am-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="am-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="34" y="64" width="372" height="84" rx="10" class="lane"/>
+  <text x="44" y="164" class="sub">per channel</text>
+  <text x="8" y="110">in</text>
+  <line x1="24" y1="106" x2="45" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <circle cx="30" cy="106" r="3" class="key-fill"/>
+  <rect x="46" y="82" width="112" height="48" rx="6" class="box"/>
+  <text x="102" y="102" text-anchor="middle">Low, high cut</text>
+  <text x="102" y="120" text-anchor="middle" class="sub">24 dB/octave</text>
+  <line x1="158" y1="106" x2="173" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <rect x="174" y="82" width="104" height="48" rx="6" class="box"/>
+  <text x="226" y="102" text-anchor="middle">Diffusion</text>
+  <text x="226" y="120" text-anchor="middle" class="sub">4 allpasses</text>
+  <line x1="278" y1="106" x2="293" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <rect x="294" y="82" width="104" height="48" rx="6" class="box"/>
+  <text x="346" y="102" text-anchor="middle">Bloom line</text>
+  <text x="346" y="120" text-anchor="middle" class="sub">predelay + bloom</text>
+  <line x1="398" y1="106" x2="439" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <text x="418" y="98" text-anchor="middle" class="sub">64 taps</text>
+  <rect x="440" y="66" width="170" height="80" rx="6" class="box"/>
+  <text x="525" y="90" text-anchor="middle">Tank</text>
+  <text x="525" y="108" text-anchor="middle" class="sub">16-line FDN, drifting</text>
+  <text x="525" y="124" text-anchor="middle" class="sub">warmth shelf per loop</text>
+  <text x="525" y="140" text-anchor="middle" class="sub">two, for size jumps</text>
+  <line x1="610" y1="106" x2="651" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <rect x="652" y="82" width="88" height="48" rx="6" class="box"/>
+  <text x="696" y="102" text-anchor="middle">Width, mix</text>
+  <text x="696" y="120" text-anchor="middle" class="sub">mid/side</text>
+  <line x1="740" y1="106" x2="757" y2="106" class="wire" marker-end="url(#am-arrow)"/>
+  <text x="758" y="110">out</text>
+  <path d="M30,106 V36 H696 V81" class="key" marker-end="url(#am-key)"/>
+  <text x="360" y="28" text-anchor="middle" class="key-text">dry, undelayed</text>
+  <text x="440" y="190" class="sub">no early path: the wet sound is the tank alone</text>
+</svg>
+<figcaption>Signal flow of <code>Ambience::process</code>, in <code>ambience.rs</code> and <code>ambience/</code>.</figcaption>
+</figure>
+
+<h3>The band</h3>
+
+<p>Each channel's input passes a 24&nbsp;dB/octave Butterworth high-pass at Low Cut and low-pass at High Cut (the Filter's <code>MultiFilter</code>), so the tail is made of the mids: an octave below Low Cut the wet spectrum is about 30&nbsp;dB under the mids, an octave above High Cut about 40&nbsp;dB. The cuts glide over 100&nbsp;ms in octaves, following every sample, since a 24&nbsp;dB/octave corner swept past a note faster swings its phase enough to blip the pitch. Four Schroeder allpasses per channel (4.7–15.3&nbsp;ms, gains 0.7, 0.7, 0.65, 0.6, the channels slightly different) then turn each click into a dense burst. They do not follow Size: sliding a recirculating allpass shifts the pitch of what passes, which would beat against what passed before.</p>
+
+<h3 id="bloom">Bloom</h3>
+
+<p>The diffused input goes into a line per channel (<code>ambience/bloom.rs</code>). 64 taps read it, four per tank line, interleaved so that consecutive taps feed consecutive lines (tap <code>k</code> feeds line <code>k mod 16</code>, from channel <code>line mod 2</code>), at</p>
+
+<pre><code>delay_k = predelay + bloom · u_k          u_k = (k + 0.5 + 0.35 · nudge_k) / 64, nudge in −1..1
+gain_k  = ± √(sin(π u_k) / Σ sin(π u_j))  energies on a half sine, summing to one</code></pre>
+
+<p>so the energy entering the tank rises along a raised cosine over the bloom time, softly at first, fastest half way, and the total is the same at any bloom. With a tap every 31&nbsp;ms even at a 2&nbsp;s bloom, a pluck swells smoothly instead of arriving in separate bursts. The nudges keep the taps out of a regular rhythm and the signs decorrelate them; both come from a fixed hash, so renders repeat exactly. Taps read whole samples, since they stand still between moves, and a new Bloom or Predelay fades each one to its new place over 50&nbsp;ms instead of sliding it, which for a 2&nbsp;s move would play the tap backwards.</p>
+
+<h3>The tank</h3>
+
+<p>A 16-line feedback delay network after Jot and Chaigne, like Tumeric Reverb's but twice as large (<code>ambience/network.rs</code>):</p>
+
+<pre><code>out_i  = line_i.read(L_i + drift_i)
+back_i = h_i · out_i + (g_i − h_i) · lowpass_2kHz(out_i)      the warmth shelf
+back   = H16 · back                                         16×16 Hadamard, scaled by 1/4
+line_i.push(back_i + tap_i)
+left   = 0.5 · Σ H[5][i] · out_i,   right = 0.5 · Σ H[10][i] · out_i</code></pre>
+
+<ul>
+  <li><strong>Lengths</strong>: 31.3 to 97.9&nbsp;ms in sixteen uneven steps, about 1.6 octaves, times <code>0.6 + size</code>: 19–59&nbsp;ms at 0%, 38–117&nbsp;ms at the default 60%, 50–157&nbsp;ms at 100%.</li>
+  <li><strong>The warmth shelf.</strong> <code>g_i = 10^(−3 L_i / (decay · fs))</code> is the loop gain below the shelf and <code>h_i</code> the same for the high decay, <code>decay / (1 + 5 · warmth)</code>, above it; the low-pass is a 12&nbsp;dB/octave SVF at 2&nbsp;kHz. Both gains are set from the line's length, so every path loses the same per second at each end of the shelf and the mids keep one decay time. Since <code>|lowpass| ≤ 1</code>, the shelf never exceeds <code>g_i</code>: the loop is stable at any setting.</li>
+  <li><strong>Decay calibration</strong> is Tumeric Reverb's (<a href="#rt60">above</a>): within 10% from 1 to 20&nbsp;s in the band 250&nbsp;Hz – 1&nbsp;kHz, at both ends of Size.</li>
+  <li><strong>Output taps</strong> are two orthogonal, balanced rows of the Hadamard matrix, so the sides are uncorrelated; in its band the wet level is within 1&nbsp;dB of the input.</li>
+</ul>
+
+<h3 id="drift">Drift</h3>
+
+<p>A static network's late tail is a sum of fixed modes, and the slowest of them ring on as faint metallic tones. Drift moves every line's length by up to <code>drift · 2&nbsp;ms</code> either way, each on its own slow random walk (<code>random_walk.rs</code>, the Delay's wobble with slower settings): a new random level every 0.6–1.8&nbsp;s, smoothed by two one-pole low-passes at 0.35&nbsp;Hz, updated every 32 frames and ramped in between. The walks are seeded per line, so they are decorrelated and renders repeat exactly. It raises an 8&nbsp;s tail's spectral flatness, how noise-like it is, from about −6.5&nbsp;dB without drift to −5&nbsp;dB at 50% and −4&nbsp;dB at 100% (white noise reads −2.4). The price is a slight detune of a held note's reverb: 2–3.5 cents at 50%, 3–4.5 at 100%.</p>
+
+<h3>Size changes and control rate</h3>
+
+<p>Every 32 frames the tank recomputes lengths, drift and gains from the smoothed controls and ramps them over the next 32 frames. Size changes the length of every recirculating line, which replays the whole tail at another speed, so there are two tanks, switched like <a href="#vintage-switching">Vintage Reverb's voices</a>:</p>
+
+<ul>
+  <li>Size glides over 300&nbsp;ms while it stays within 1/12 octave of line length (a semitone, 6%) of where the tank started, so even slow automation bends the tail by at most a semitone.</li>
+  <li>Beyond, the other tank starts empty at the new size and takes the input over 10&nbsp;ms at equal power, while the old one rings out over a third of Decay, at most 2&nbsp;s. A held pad does not dip by more than a few decibels.</li>
+  <li>A further jump waits for the ring-out.</li>
+</ul>
+
+<p>The bloom taps are placed at the start of each block, so a synced predelay follows the block's tempo; the bloom lines hold the longest synced predelay plus the longest bloom. The reported tail is <code>predelay + bloom + 0.2&nbsp;s + 1.5 · decay</code>.</p>
+
+<h3 id="ambience-defaults">The default voicing</h3>
+
+<p>The spec (<a href="../../specs/reverbs.md"><code>specs/reverbs.md</code></a>) asks for long and soft, around 4–5&nbsp;s, mix about 30%, and the defaults are voiced to it: with Decay 4.5&nbsp;s and the warmth the mids decay in about 4&nbsp;s; Bloom 400&nbsp;ms and Predelay 20&nbsp;ms give a swell peaking after about 400&nbsp;ms with the dry attack clear; with the cuts at 180&nbsp;Hz and 4&nbsp;kHz nearly all of the tail's energy a second in lies between 200&nbsp;Hz and 2&nbsp;kHz; Warmth 50% darkens the tail as it fades while its start keeps its presence; Drift 50% stops the ringing for 2–3 cents of detune.</p>
+
+<h2 id="chorus">Chorus</h2>
+
+<p>One delay line per channel, read by up to three voices (<code>chorus.rs</code>). For voice <code>v</code> of channel <code>c</code> (0 left, 1 right) and a sine LFO at phase φ:</p>
+
+<pre><code>offset_v = v / 3 + c · spread / 2                      cycles
+sweep_v  = (1 + sin(2π (φ + offset_v))) / 2           0..1
+delay_v  = base + depth · 5 ms · sweep_v
+average  = Σ g_v · line.read(delay_v),   g_v = 1/n for the n active voices
+line.push(x + feedback · average)
+out      = x + (n^(1/4) · average − x) · mix          each voice at n^(−3/4)</code></pre>
+
+<ul>
+  <li>Voices sit a third of a cycle apart whatever their number, so at any moment their delays differ: that is the ensemble.</li>
+  <li><strong>Voice gain:</strong> bass reaches every voice nearly in phase and adds up in amplitude, so <code>1/n</code> per voice would hold its level; broadband content adds up in power, so <code>1/√n</code> would. Each voice sounds at <code>n^(−3/4)</code>, halfway between in dB: from one voice to three, a 50&nbsp;Hz sine rises about 2&nbsp;dB and white noise falls about 2&nbsp;dB. The per-voice gains glide, so voices fade in and out.</li>
+  <li><strong>Feedback</strong> takes the plain average, which never exceeds the largest copy, so with |feedback| ≤ 0.95 the loop is stable at any setting.</li>
+  <li>The base delay glides over 60&nbsp;ms; a faster glide would audibly bend the pitch.</li>
+  <li>The sweep is the Filter's LFO (<code>lfo.rs</code>): free in Hz, or synced and locked to the song position (<a href="#sync">above</a>).</li>
+  <li>Tail: <code>(base + 5&nbsp;ms) · repeats</code>, with the Delay's repeat count for the feedback.</li>
+</ul>
+
+<h2 id="tremolo">Tremolo</h2>
+
+<p>A gain per channel from one LFO (<code>tremolo.rs</code>). The LFO keeps its phase φ in cycles as the Filter's does, free or synced and locked to the song position; the wave is shaped here and runs a quarter cycle behind the shapes below (<code>ψ = φ − ¼</code>), so each cycle starts with its loud half: synced, the square turns loud on the beat and a sine or triangle rises through its middle there.</p>
+
+<pre><code>tri(ψ)    = 1 − 4 · |ψ − round(ψ)|                          1 at ψ = 0 (φ = ¼), −1 at ψ = ½
+square(ψ) = tanh(g · tri(ψ)) / tanh(g)                       a rounded square
+wave      = cos 2πψ + (tri − cos 2πψ) · 2·shape                   shape ≤ ½
+          = tri + (square − tri) · (2·shape − 1)                  shape > ½
+tremolo   = 1 − depth · (1 − wave) / 2                       right channel at φ + stereo / 360°
+auto-pan  = √2 · (cos θ, sin θ),  θ = (1 − depth · wave) · π/4    left, right</code></pre>
+
+<ul>
+  <li><strong>No clicks.</strong> The square's steepest slope is <code>4 · rate · g / tanh(g)</code> per second, at its middle. A full swing in no less than 4&nbsp;ms (<code>MIN_EDGE_MS</code>) allows <code>2 / 4&nbsp;ms</code>, so <code>g = min(10, 1 / (2 · rate · 4&nbsp;ms))</code>, worked out each block from the actual rate: 10 (edges of about a tenth of a half cycle) up to 12.5&nbsp;Hz, 6.25 at 20&nbsp;Hz. <code>g / tanh(g)</code> is within 0.6% of <code>g</code> from 3 up, which covers every rate to 40&nbsp;Hz; faster synced rates leave only the triangle's own slope.</li>
+  <li><strong>Constant power.</strong> The pan law gives <code>left² + right² = 2</code> at every position and 1 on both sides in the middle, so a mono input keeps its power as it moves and depth 0 is the input untouched. Each gain moves at most <code>√2 · π/4</code> per unit of pan, so panning's edges are bounded by the same 4&nbsp;ms.</li>
+  <li>A change of mode crossfades the two gains over 20&nbsp;ms (<code>smoothing::Engagement</code>). No latency, no tail.</li>
+</ul>
+
+<h2 id="tape">Tape</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 212" role="img" aria-label="One channel of the tape. The input is saturated at four times the sample rate, then written into the tape line, which is read at a delay that wow and flutter move. Gated hiss is added, then the Tone roll-off and the head bump, then the output gain. The mix blends this with the dry input, which is read from its own line at the full latency so the two line up.">
+  <defs>
+    <marker id="tp-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="tp-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="8" y="114">in</text>
+  <line x1="24" y1="110" x2="41" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <circle cx="30" cy="110" r="3" class="key-fill"/>
+  <rect x="42" y="86" width="104" height="48" rx="6" class="box"/>
+  <text x="94" y="106" text-anchor="middle">Saturation</text>
+  <text x="94" y="124" text-anchor="middle" class="sub">tanh at 4×</text>
+  <line x1="146" y1="110" x2="161" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <rect x="162" y="86" width="120" height="48" rx="6" class="box"/>
+  <text x="222" y="106" text-anchor="middle">Tape line</text>
+  <text x="222" y="124" text-anchor="middle" class="sub">wow + flutter</text>
+  <line x1="282" y1="110" x2="305" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <circle cx="318" cy="110" r="12" class="box"/>
+  <text x="318" y="115" text-anchor="middle">+</text>
+  <rect x="262" y="154" width="112" height="44" rx="6" class="box"/>
+  <text x="318" y="172" text-anchor="middle">Hiss</text>
+  <text x="318" y="188" text-anchor="middle" class="sub">gated by input</text>
+  <line x1="318" y1="154" x2="318" y2="123" class="wire" marker-end="url(#tp-arrow)"/>
+  <line x1="330" y1="110" x2="349" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <rect x="350" y="86" width="124" height="48" rx="6" class="box"/>
+  <text x="412" y="106" text-anchor="middle">Tone</text>
+  <text x="412" y="124" text-anchor="middle" class="sub">+ head bump</text>
+  <line x1="474" y1="110" x2="489" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <rect x="490" y="86" width="84" height="48" rx="6" class="box"/>
+  <text x="532" y="106" text-anchor="middle">Output</text>
+  <text x="532" y="124" text-anchor="middle" class="sub">gain</text>
+  <line x1="574" y1="110" x2="603" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <rect x="604" y="86" width="64" height="48" rx="6" class="box"/>
+  <text x="636" y="115" text-anchor="middle">Mix</text>
+  <line x1="668" y1="110" x2="691" y2="110" class="wire" marker-end="url(#tp-arrow)"/>
+  <text x="696" y="114">out</text>
+  <path d="M30,110 V40 H636 V85" class="key" marker-end="url(#tp-key)"/>
+  <text x="333" y="32" text-anchor="middle" class="key-text">dry, from its own line at the full latency</text>
+</svg>
+<figcaption>One channel of <code>Tape::process</code>. Both channels read the tape line at the same moving delay, as from one transport.</figcaption>
+</figure>
+
+<h3>Wow and flutter</h3>
+
+<p>The pitch of what a delay line plays bends with how fast its read delay moves: <code>ratio = 1 − d′(t)</code>. So wow and flutter move the delay, and the pitch follows its slope:</p>
+
+<pre><code>delay = centre + wow · 6.8 ms · drift_w(t) + flutter · 0.36 ms · drift_f(t)</code></pre>
+
+<p>Each drift is a <code>RandomWalk</code> through four one-pole low-passes in all (the walk's two and two more), so the slope, and the pitch, swells and fades smoothly instead of lurching at each new level. Wow holds each level 0.3–1.2&nbsp;s and smooths at 1.5&nbsp;Hz; flutter holds 40–100&nbsp;ms and smooths at 12&nbsp;Hz. The depths are calibrated by measurement, linear in the setting and centred on the true pitch: 12 cents RMS at wow 100% (<code>WOW_CENTS</code>) and 6 at flutter 100% (<code>FLUTTER_CENTS</code>). The depths glide over 500&nbsp;ms, because the delay moves with them and a 20&nbsp;ms glide would bend the pitch by semitones.</p>
+
+<h3>Saturation</h3>
+
+<p>The Drive's soft curve, tanh with first-order antiderivative anti-aliasing, at four times the rate through the Drive's half-band filters (<code>drive/oversampling.rs</code>, <code>drive::Shaper</code>):</p>
+
+<pre><code>drive = 7.5 dB · saturation,  g = 10^(drive / 20),  blend = min(1, saturation / 0.25)
+out   = (clean + (tanh_aa(g · x) / g − clean) · blend) · 10^(blend · makeup(drive) / 20)
+makeup(drive) = 0.900 + 0.186 · drive + 0.0141 · drive²    dB</code></pre>
+
+<p>Dividing by <code>g</code> keeps quiet signals at unity through the curve and pushes loud peaks into it. That alone turns loud material down, so a make-up gain follows: the mean of what the curve takes from a sine at −18&nbsp;dBFS and at 0&nbsp;dBFS, fitted as a quadratic in the drive. Levels from −18 to 0&nbsp;dBFS then land evenly either side of where they were: within ±1.4&nbsp;dB at the default 30%, ±3&nbsp;dB at 100%. The harmonics are odd, as the curve is symmetric, and folded harmonics measure some 140&nbsp;dB down. <code>clean</code> is the oversampled input averaged over one step, which delays it by half a step as the antiderivative does, so the blend never combs.</p>
+
+<h3>Latency and alignment</h3>
+
+<p>The saturation comes out exactly 4 samples late, padded as the <a href="#drive">Drive</a>'s is (<code>oversampling::Pad</code>), so the tape reads whole samples while wow and flutter rest. The latency is</p>
+
+<pre><code>latency = ceil(4 + (6.8 + 0.36) ms · fs + 2)        350 samples, 7.3 ms at 48 kHz</code></pre>
+
+<p>the saturation's delay, room for both drifts at their widest either way, and the line's shortest read. The tape reads at <code>latency − 4</code> plus the drifts, and the dry signal is read from its own line exactly <code>latency</code> samples back, so Mix 0 is the input bit for bit at the reported latency and a clean tape lines up with it.</p>
+
+<h3>Tone and hiss</h3>
+
+<p>Tone is a 12&nbsp;dB/octave SVF low-pass (Q 0.707), off at the top of its range through <code>cut::Cut</code>, as the Delay's cuts. The head bump is an SVF bell, <code>x + (A − 1) · k · band</code>, at 90&nbsp;Hz, Q 1 and +2.5&nbsp;dB, at every Tone. Hiss is white noise from a xorshift generator per channel, scaled to unit RMS, through a one-pole high-pass at 1&nbsp;kHz, at <code>10^(−40/20) · hiss²</code>: −40&nbsp;dB RMS at 100% and −52 at 50% with Tone open, uncorrelated between the channels. It is added after the tape, so the line's fractional reads do not dull it, and before the roll-off, which darkens it. With Hiss at 0 no noise is made. A gate scales the hiss: it rises over 50&nbsp;ms while the input is above −80&nbsp;dBFS, holds for 2&nbsp;s after the input last was, then falls linearly to nothing over 1&nbsp;s; it starts closed, so a tape with nothing on it never hisses, and the reported tail grows by those 3&nbsp;s while Hiss is on. The saturation's curve runs at every setting, so turning Saturation up from 0 starts from a settled state.</p>
+
+<h2 id="drive">Drive</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 170" role="img" aria-label="Drive per channel: two 2× upsamplers take the input to four times the sample rate. There the signal is multiplied by the drive gain, shaped by the curve with antiderivative anti-aliasing, DC-blocked, tilted, mixed with the dry signal delayed half a sample, and scaled by the output gain. Two 2× downsamplers return to the host rate.">
+  <defs>
+    <marker id="dr-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="166" y="40" width="448" height="110" rx="10" class="lane"/>
+  <text x="178" y="60" class="key-text">at 4× the sample rate</text>
+  <text x="8" y="104">in</text>
+  <line x1="24" y1="100" x2="35" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="36" y="80" width="56" height="40" rx="6" class="box"/>
+  <text x="64" y="105" text-anchor="middle">↑2</text>
+  <line x1="92" y1="100" x2="105" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="106" y="80" width="56" height="40" rx="6" class="box"/>
+  <text x="134" y="105" text-anchor="middle">↑2</text>
+  <line x1="162" y1="100" x2="179" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="180" y="76" width="108" height="48" rx="6" class="box"/>
+  <text x="234" y="96" text-anchor="middle">gain · curve</text>
+  <text x="234" y="114" text-anchor="middle" class="sub">antiderivative</text>
+  <line x1="288" y1="100" x2="301" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="302" y="76" width="84" height="48" rx="6" class="box"/>
+  <text x="344" y="96" text-anchor="middle">DC block</text>
+  <text x="344" y="114" text-anchor="middle" class="sub">5 Hz</text>
+  <line x1="386" y1="100" x2="399" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="400" y="76" width="84" height="48" rx="6" class="box"/>
+  <text x="442" y="96" text-anchor="middle">Tilt</text>
+  <text x="442" y="114" text-anchor="middle" class="sub">800 Hz pivot</text>
+  <line x1="484" y1="100" x2="497" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="498" y="76" width="104" height="48" rx="6" class="box"/>
+  <text x="550" y="96" text-anchor="middle">mix, out</text>
+  <text x="550" y="114" text-anchor="middle" class="sub">dry ½ sample late</text>
+  <line x1="602" y1="100" x2="625" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="626" y="80" width="56" height="40" rx="6" class="box"/>
+  <text x="654" y="105" text-anchor="middle">↓2</text>
+  <line x1="682" y1="100" x2="695" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <rect x="696" y="80" width="56" height="40" rx="6" class="box"/>
+  <text x="724" y="105" text-anchor="middle">↓2</text>
+  <line x1="752" y1="100" x2="765" y2="100" class="wire" marker-end="url(#dr-arrow)"/>
+  <text x="64" y="140" text-anchor="middle" class="sub">steep</text>
+  <text x="134" y="140" text-anchor="middle" class="sub">wide</text>
+  <text x="654" y="140" text-anchor="middle" class="sub">wide</text>
+  <text x="724" y="140" text-anchor="middle" class="sub">steep</text>
+</svg>
+<figcaption>One channel of <code>Drive</code>. The dry signal for the mix is taken at the oversampled rate, so it passes the same resampling filters as the wet one.</figcaption>
+</figure>
+
+<h3>Curves and antiderivative anti-aliasing</h3>
+
+<p>A curve puts corners into the waveform, and corners have harmonics far above Nyquist that fold back down as aliasing. Two measures keep that out (<code>drive/curve.rs</code>). First, first-order antiderivative anti-aliasing (Parker, Zavalishin and Le Bivic, DAFx 2016): instead of <code>f(x[n])</code>, output the mean of <code>f</code> over the straight line from the previous input to this one,</p>
+
+<pre><code>y[n] = (F(x[n]) − F(x[n−1])) / (x[n] − x[n−1])      F' = f
+y[n] = f((x[n] + x[n−1]) / 2)                       when |x[n] − x[n−1]| &lt; 10⁻⁷</code></pre>
+
+<p>which smooths the corners. It runs in f64, because <code>F</code> grows like |x| and the difference of two large values loses too much in f32. Each curve has slope 1 at zero and stays within ±1:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Curve</th><th><code>f(x)</code></th><th><code>F(x)</code></th></tr></thead>
+  <tbody>
+    <tr><td>Soft</td><td><code>tanh x</code></td><td><code>ln cosh x</code></td></tr>
+    <tr><td>Hard</td><td><code>clamp(x, −1, 1)</code></td><td><code>x²/2</code> inside, <code>|x| − 1/2</code> outside</td></tr>
+    <tr><td>Tube</td><td><code>tanh x</code> for x ≥ 0, <code>0.5 · tanh(2x)</code> below</td><td><code>ln cosh x</code>, <code>0.25 · ln cosh(2x)</code></td></tr>
+    <tr><td>Fold</td><td><code>sin x</code></td><td><code>1 − cos x</code></td></tr>
+    <tr><td>Rectify</td><td><code>tanh |x|</code></td><td><code>sign(x) · ln cosh x</code></td></tr>
+  </tbody>
+</table></div>
+
+<p><code>ln cosh x</code> is computed as <code>|x| + ln(1 + e^(−2|x|)) − ln 2</code>, which never overflows. Averaging over a step delays the output by half a sample, so the dry signal is averaged the same way, <code>(x[n] + x[n−1]) / 2</code>, and the mix never combs. Averaging also rolls off the top slightly, <code>cos(π f / 4 fs)</code>: −0.12&nbsp;dB at 10&nbsp;kHz.</p>
+
+<h3>Oversampling</h3>
+
+<p>Second, the curve runs at 4× the sample rate (<code>drive/oversampling.rs</code>), in two 2× stages of polyphase IIR half-band filters after Laurent de Soras' HIIR: two parallel chains of first-order allpasses whose outputs interleave (up) or average (down), with coefficients from the elliptic half-band design.</p>
+
+<ul>
+  <li>The outer 1×↔2× stage has 6 coefficients and a transition band of 8/96 of its rate: flat to 20&nbsp;kHz at 48&nbsp;kHz and about 95&nbsp;dB down from 28&nbsp;kHz, the band that would fold back below 20&nbsp;kHz.</li>
+  <li>The inner 2×↔4× stage only has to clear what folds below 28&nbsp;kHz, so 3 coefficients with a wide transition band do.</li>
+  <li>The filters delay the low and mid band by 3.64 samples (3.65 at 1&nbsp;kHz, 4.1 at 8&nbsp;kHz). A Hermite fractional delay at the 4× rate, the last step there (<code>oversampling::Pad</code>), pads that to exactly 4 samples, which Drive reports as its latency; the pad takes 0.02&nbsp;dB at 18&nbsp;kHz. The filters' phase is not linear, but dry and wet both pass them. The coefficients are designed once, when the effect is made; <code>reset</code> copies a silent channel instead of designing them again on the audio thread.</li>
+</ul>
+
+<p>Measured with a 5&nbsp;kHz sine driven by 36&nbsp;dB, the worst alias is below −50&nbsp;dB and at least 30&nbsp;dB under the same curve applied naively (Soft, Hard and Tube; driven that hard, Fold and Rectify make wideband sound that no 4× scheme contains).</p>
+
+<h3>After the curve</h3>
+
+<pre><code>blocked = x − lowpass_5Hz(x)                        DC blocker
+low     = lowpass_800Hz(blocked),  high = blocked − low
+wet     = low · 10^(−6·tone/20) + high · 10^(6·tone/20)
+out     = dry + (wet · 10^(out_db/20) − dry) · mix</code></pre>
+
+<p>The DC blocker removes the offset the asymmetric curves (Tube, Rectify) create. Both filters are the topology-preserving one-pole of <code>one_pole.rs</code>, at the oversampled rate. <code>out_db</code> scales only the driven signal, so <code>mix</code> 0 is the input at its own level.</p>
+
+<p><strong>Curve changes</strong> crossfade like the Filter's type changes: the old curve keeps running on a copy of each channel's shaper state and fades out linearly over 15&nbsp;ms while the new one fades in, so switching at a waveform peak (Soft to Rectify flips its sign there) does not click.</p>
+
+<h2 id="compressor">Compressor</h2>
+
+<p>A feed-forward compressor after Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design" (JAES 2012), with the gain smoothed in decibels (<code>compressor.rs</code>). Per sample:</p>
+
+<pre><code>level  = 20 · log10(max(|L|, |R|))                 peak of the louder channel
+target = G(level) − level                          zero or negative, dB
+α      = attack if target &lt; gain else release      α = exp(−1 / (τ · fs))
+gain   = target + (gain − target) · α
+L, R  *= dry_wet(1, 10^((gain + makeup)/20), mix)</code></pre>
+
+<p>The static curve <code>G</code>, with threshold <code>T</code>, ratio <code>R</code> and knee width <code>W</code>, all in dB:</p>
+
+<pre><code>G(x) = x                                        x − T ≤ −W/2
+       x + (1/R − 1) · (x − T + W/2)² / (2W)     |x − T| &lt; W/2
+       T + (x − T) / R                          x − T ≥ W/2</code></pre>
+
+<p>The quadratic meets both straight lines with matching slope, so the knee has no corner. At the top of the ratio range (20) the slope <code>1/R</code> is set to 0: an infinite ratio, a limiter.</p>
+
+<ul>
+  <li><strong>Peak, not RMS:</strong> the detector reads each sample's peak, so the attack time alone decides how much of a transient gets through. No lookahead, no latency.</li>
+  <li><strong>Time constants:</strong> <code>α</code> makes the gain cover 63% of a step in τ and 99% in about 4.6&nbsp;τ, which is what Attack and Release mean. Smoothing in dB makes the release sound even at any depth.</li>
+  <li><strong>Stereo link:</strong> one gain for both channels from the louder one, so the image holds still.</li>
+  <li><strong>Mix on the gain:</strong> blending the gain rather than two signals is the same as blending dry and compressed audio, since both are the same input; parallel compression cannot comb.</li>
+  <li>A smoothed gain above −10<sup>−6</sup>&nbsp;dB snaps to exactly 0, so signals below the threshold pass bit for bit. Threshold, ratio, knee, makeup and mix glide; attack and release apply at once. <code>gain_reduction_db()</code> and the public <code>GainComputer</code> are there for a meter and for drawing the curve.</li>
+  <li><strong>Sidechain:</strong> with <code>sidechain</code> on, <code>level</code> is the key's peak, <code>max(|kL|, |kR|)</code>, instead of the input's; the gain still applies to the input. Off, the key is ignored. Switching moves the gain at the attack or release time, so it does not click.</li>
+</ul>
+
+<h2 id="ducker">Ducker</h2>
+
+<p>A gate on the gain, opened by the key (<code>ducker.rs</code>). Per sample:</p>
+
+<pre><code>key     = low-pass(kL, kR) at Key Filter             24 dB/oct Butterworth; Off: the key itself
+level   = 20 · log10(max |key| over the last 20–25 ms)   both channels, one level
+ducking = level ≥ T, or level ≥ T − 3 dB while ducking, or within Hold of the last time
+dip     = target + (dip − target) · α                target 1 while ducking, else 0
+          α = exp(−1 / (τ · fs)), τ = Attack toward 1, Release toward 0
+gain    = 10^(−Depth · dip / 20) · (1 − silent · dip)  silent: 1 at the top of Depth
+L, R   *= gain;  then with Listen: L, R → key</code></pre>
+
+<ul>
+  <li><strong>Detector:</strong> the loudest key sample over a sliding window, kept as the peaks of four finished 5&nbsp;ms slices and of the slice being filled, so 20–25&nbsp;ms. That is over half a cycle of 25&nbsp;Hz, so a low kick reads as one steady level through its zero crossings, without ripple, and lets go at most 25&nbsp;ms after the key stops. It costs a compare per sample and five once a slice.</li>
+  <li><strong>Hysteresis:</strong> a dip starts at the threshold and ends 3&nbsp;dB under it, so a key whose peaks wobble around the threshold holds one dip instead of fluttering. <strong>Hold</strong> then counts down before the release; any return above the let-go line restarts it.</li>
+  <li><strong>The dip in dB:</strong> <code>dip</code> runs from 0 to 1 and the gain is <code>−Depth · dip</code> dB, which is the <a href="#compressor">compressor</a>'s smoothing in dB toward 0 or −Depth, with Attack and Release as its time constants. Depth itself glides, so a knob move while dipping does not step. The follower runs in f64: in f32 a slow one stalls short of 1, where its steps round to nothing. It snaps to exactly 0 or 1 within 10<sup>−6</sup>, so with no dip the gain is exactly 1 and the sound passes bit for bit.</li>
+  <li><strong>Silent:</strong> at the top of Depth (48&nbsp;dB, and anything a display rounds to it) the factor <code>1 − dip</code>, faded in over 20&nbsp;ms, takes a full dip to exactly zero.</li>
+  <li><strong>Key filter and Listen:</strong> the key low-pass glides in octaves and fades in or out over 10&nbsp;ms at its Off end (a <code>cut::Cut</code>, as the EQ's cuts). Listen crossfades the output to the filtered key over 10&nbsp;ms.</li>
+  <li>No latency and no tail. <code>take_meter()</code> returns the loudest level and the deepest dip since the last call, which the plugin reads every 5&nbsp;ms for its live view.</li>
+</ul>
+
+<h2 id="eq">EQ</h2>
+
+<p>Five RBJ "Audio EQ Cookbook" biquads in series, in f64, direct form I (<code>eq.rs</code>): high-pass (the low cut), low shelf, peaking bell, high shelf and low-pass (the high cut). With <code>w0 = 2π f / fs</code> (<code>f</code> at most 0.45&nbsp;<code>fs</code>) and <code>A = 10^(dB/40)</code>:</p>
+
+<ul>
+  <li><strong>Cuts:</strong> Butterworth, Q = 1/√2: 3&nbsp;dB down at the corner, 12&nbsp;dB/octave beyond.</li>
+  <li><strong>Shelves:</strong> slope S = 1, the steepest without a bump: half the gain (in dB) at the corner.</li>
+  <li><strong>Bell:</strong> <code>α = sin w0 / (2Q)</code>, exactly the set gain at its centre.</li>
+</ul>
+
+<p><strong>Gliding without zipper noise.</strong> The controls glide with the shared smoothers, frequencies and Q in octaves. While anything moves, every 16 frames (<code>TICK</code>) the five targets are recomputed and each band's five coefficients move linearly to them over the next 16 samples. Interpolating coefficients over such short spans stays stable and sounds smooth.</p>
+
+<p><strong>Off at the ends.</strong> The cuts are off at the ends of their ranges (20&nbsp;Hz and 20&nbsp;kHz) through <code>cut::Cut</code>, as the <a href="#delay">Delay</a>'s are: the biquads keep running, and a 10&nbsp;ms crossfade switches them. With both cuts off and every gain at 0&nbsp;dB the EQ is transparent (within 10<sup>−5</sup>). Output states below 10<sup>−30</sup> are flushed. The <a href="user-guide.html#eq">user guide</a> shows the measured curves.</p>
+
+<h2 id="utility">Utility</h2>
+
+<pre><code>mid  = (L + R) / 2
+side = (L − R) / 2 · width
+L'   = (mid + side) · (1 − max(pan, 0)) · gain
+R'   = (mid − side) · (1 + min(pan, 0)) · gain</code></pre>
+
+<p>The balance law is the engine's track pan (<code>engine/src/track.rs</code>), so an imported pan sounds the same in either place.</p>
+
+<h2 id="pitch">Pitch</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 214" role="img" aria-label="One channel of the pitch shifter. The input is summed with the feedback, low-passed while shifting up so nothing aliases, and written into a delay line. Overlapping grains read the line at the shifted rate, starting at least the delay time back; their windowed sum is the wet signal, which goes to the mix with the dry input, delayed 2 samples to line up with it, and, scaled by feedback, back into the sum.">
+  <defs>
+    <marker id="pt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="pt-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="8" y="104">in</text>
+  <line x1="24" y1="100" x2="47" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <circle cx="34" cy="100" r="3" class="key-fill"/>
+  <circle cx="60" cy="100" r="12" class="box"/>
+  <text x="60" y="105" text-anchor="middle">+</text>
+  <line x1="72" y1="100" x2="95" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <rect x="96" y="76" width="120" height="48" rx="6" class="box"/>
+  <text x="156" y="96" text-anchor="middle">Anti-alias</text>
+  <text x="156" y="114" text-anchor="middle" class="sub">low-pass, up only</text>
+  <line x1="216" y1="100" x2="235" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <rect x="236" y="76" width="112" height="48" rx="6" class="box"/>
+  <text x="292" y="96" text-anchor="middle">Delay line</text>
+  <text x="292" y="114" text-anchor="middle" class="sub">up to 8.8 s</text>
+  <line x1="348" y1="100" x2="367" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <rect x="368" y="76" width="168" height="48" rx="6" class="box"/>
+  <text x="452" y="96" text-anchor="middle">Grains</text>
+  <text x="452" y="114" text-anchor="middle" class="sub">read at the ratio · matched</text>
+  <line x1="536" y1="100" x2="655" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <circle cx="584" cy="100" r="3" class="key-fill"/>
+  <text x="592" y="92" class="sub">wet</text>
+  <rect x="656" y="76" width="64" height="48" rx="6" class="box"/>
+  <text x="688" y="105" text-anchor="middle">Mix</text>
+  <line x1="720" y1="100" x2="743" y2="100" class="wire" marker-end="url(#pt-arrow)"/>
+  <text x="748" y="104">out</text>
+
+  <path d="M34,100 V40 H688 V75" class="key" marker-end="url(#pt-key)"/>
+  <text x="360" y="32" text-anchor="middle" class="key-text">dry, 2 samples late</text>
+
+  <path d="M584,100 V170 H381" class="wire" marker-end="url(#pt-arrow)"/>
+  <rect x="268" y="150" width="112" height="40" rx="6" class="box"/>
+  <text x="324" y="175" text-anchor="middle">× feedback</text>
+  <path d="M268,170 H60 V113" class="wire" marker-end="url(#pt-arrow)"/>
+  <text x="420" y="196" class="sub">both channels' grains share their positions</text>
+</svg>
+<figcaption>One channel of <code>Pitch::process</code>. The delay before the shifter is not a line of its own: it is the shortest delay a grain reads.</figcaption>
+</figure>
+
+<h3>Grains</h3>
+
+<p>A grain is a read position that moves through the line at <code>ratio = 2^(shift / 12)</code> samples per sample, where <code>shift</code> is Semitones plus Fine / 100 (<code>pitch/grains.rs</code>). Counted as a delay behind the write position, it drifts by <code>1 − ratio</code> per sample: shifting up, a grain catches up with the input; shifting down, it falls behind. So a grain lives for one grain length <code>L</code> under a Hann window, and a new one starts every <code>L / 2</code>:</p>
+
+<pre><code>delay  += 1 − ratio                          per grain, per sample
+w       = sin²(π · phase)                     phase 0..1 over L samples
+wet     = Σ w · line.read(delay) / norm       norm: see below
+start  ≥ 2 + time + max(ratio − 1, 0) · L     shifting up, far enough back to end at the delay time</code></pre>
+
+<p>Reads use the line's Hermite interpolation. Both channels share the grains' positions, so the stereo image stays put. From rest the first grain starts alongside a twin already half way through its window, so the output is at full level from the first sample.</p>
+
+<h3>Matched starts</h3>
+
+<p>Two grains reading different places generally disagree in phase, and crossfading them makes a steady tone beat at the grain rate: the warble of a simple granular shifter. Here a new grain searches the 15&nbsp;ms (at most half a grain) past its earliest safe start for the place whose next 10&nbsp;ms best match what the playing grain is about to read, by normalised cross-correlation of the two channels' sum, taking every <code>s</code>-th sample:</p>
+
+<pre><code>score(k) = Σ a_j · b_(sj+k) / √(Σ b_(sj+k)²)    a: the playing grain's next 10 ms; b: the searched stretch
+s        = ceil(fs / 24 kHz)                    2 at 44.1 and 48 kHz, 8 at 192 kHz</code></pre>
+
+<p>The search runs inside a single sample, so its cost must not grow with the sample rate: a coarse pass over <code>k</code> in steps of <code>s</code>, then every <code>k</code> within <code>s</code> of the best, so a perfect match still lands exactly in phase. That is at most about 90,000 multiply-adds per grain start at any rate, in eight f32 lanes so they vectorise. Near the write position, where the next samples do not exist yet, the windows reach back instead. 15&nbsp;ms covers a period down to 67&nbsp;Hz; a 10&nbsp;ms grain searches only 5&nbsp;ms and lines up tones above 200&nbsp;Hz, which is why short grains buzz on low notes.</p>
+
+<h3>Level through the crossfade</h3>
+
+<p>Matched grains add in phase, so dividing by the windows' plain sum keeps a tone's level; material that cannot be matched, such as noise, adds in power and needs the root-sum-square. The output uses both, weighted by how well the newest grain matched the one before (its correlation <code>c</code>, 0..1, measured where it actually starts):</p>
+
+<pre><code>norm = max(c · Σ w + (1 − c) · √(Σ w²), 0.25)</code></pre>
+
+<p>A window next to silence counts as matched, so an onset after silence cannot push the level up. Measured: a 440&nbsp;Hz sine shifted +12, +7, −5 or −12 semitones keeps its level within 0.2&nbsp;dB with everything away from the new pitch at least 40&nbsp;dB down; shifted noise ripples by less than 10% at the grain rate.</p>
+
+<h3>Spray</h3>
+
+<p>Spray moves each grain's start time by up to ±¼ grain, so grains start ¼ to ¾ of a grain apart and at most four overlap, and its start place up to ½ grain further back, in whole samples, after the match. The correlation is measured where the grain lands, so the normalisation still holds the level. The randomness comes from a seeded <code>Rng</code>, so renders repeat exactly.</p>
+
+<h3>Anti-aliasing</h3>
+
+<p>Reading faster than the input raises every frequency by the ratio; whatever would land above Nyquist folds back down as inharmonic noise, and with feedback it would build up. While the shift is upward, the line's input passes the Filter's 24&nbsp;dB/octave Butterworth low-pass (<code>MultiFilter</code>) at <code>0.4 · fs / ratio</code>, 9.6&nbsp;kHz an octave up at 48&nbsp;kHz, so rising repeats fade out at the top instead. It fades in and out over 10&nbsp;ms (<code>Engagement</code>) when the shift crosses zero; at zero or below the line holds the exact input.</p>
+
+<h3>Delay, feedback, lag and tail</h3>
+
+<pre><code>time   = steps · step · 60 / bpm,  or ms               capped at 8 s
+into   = in + fb · wet                                  fb ≤ 0.95
+line.push(antialias(into))
+dry    = in, 2 samples ago
+out    = dry + (wet − dry) · mix</code></pre>
+
+<p>The time is read from the host tempo every block, but only new grains use it: a change takes over in the half-grain crossfade between two grains, so neither a knob turn nor a tempo change clicks or bends the pitch. With feedback each pass through the loop is shifted again, so repeats climb or fall by the interval. The shifter passes about unity gain, never more than the crossfade normalisation allows, so the loop decays at any setting. Values below 10<sup>−20</sup> entering the line are flushed.</p>
+
+<p><strong>Latency.</strong> A grain reads at least 2 samples back, the line's shortest delay (<code>MIN_DELAY</code>). The dry signal is delayed by the same 2 samples and the effect reports them as latency (<code>pitch::LATENCY</code>). So at no shift and no delay the grains read exactly the delayed dry signal and any mix is flat, where an undelayed dry signal would comb-filter at 50% mix. The time counts from there too, so a synced echo lands on the grid once the host makes up the latency. Beyond that, the wet signal trails by the delay time plus <code>|ratio − 1| · L / 2</code> on average (30&nbsp;ms an octave up with 60&nbsp;ms grains, 15&nbsp;ms an octave down), because grains shifting up start that far back and grains shifting down drift that far behind. The tail is one full pass, <code>2 + time + |ratio − 1| · L + 15 ms + spray · L / 2 + L</code> samples, times the Delay's repeat count for the feedback.</p>
+
+<h2 id="voice">Voice</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 250" role="img" aria-label="Tumeric Voice. The input goes into two delay lines. The tracker follows the voice's pitch every 4 ms and tells the shifter its cycle and the tuner its pitch. The guide hears which notes the sidechain plays and tells the tuner. The tuner turns the two into a pitch shift for the shifter. The shifter lays the voice out one grain per cycle at the new pitch and formants; the tone stage adds the shelves and the breath; the mix blends it with the dry input, 20 ms late like the wet sound.">
+  <defs>
+    <marker id="vo-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="vo-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="8" y="64">in</text>
+  <line x1="24" y1="60" x2="59" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <circle cx="34" cy="60" r="3" class="key-fill"/>
+  <rect x="60" y="36" width="130" height="48" rx="6" class="box"/>
+  <text x="125" y="56" text-anchor="middle">Input lines</text>
+  <text x="125" y="74" text-anchor="middle" class="sub">20 ms and 4 cycles</text>
+  <line x1="190" y1="60" x2="259" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <rect x="260" y="36" width="160" height="48" rx="6" class="box"/>
+  <text x="340" y="56" text-anchor="middle">Shifter</text>
+  <text x="340" y="74" text-anchor="middle" class="sub">a grain per cycle</text>
+  <line x1="420" y1="60" x2="469" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <rect x="470" y="36" width="130" height="48" rx="6" class="box"/>
+  <text x="535" y="56" text-anchor="middle">Tone</text>
+  <text x="535" y="74" text-anchor="middle" class="sub">shelves, breath</text>
+  <line x1="600" y1="60" x2="649" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="612" y="52" class="sub">wet</text>
+  <rect x="650" y="36" width="64" height="48" rx="6" class="box"/>
+  <text x="682" y="65" text-anchor="middle">Mix</text>
+  <line x1="714" y1="60" x2="743" y2="60" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="748" y="64">out</text>
+  <path d="M125,36 V18 H682 V35" class="key" marker-end="url(#vo-key)"/>
+  <text x="400" y="12" text-anchor="middle" class="key-text">dry, 20 ms late</text>
+
+  <path d="M34,60 V130 H89" class="wire" marker-end="url(#vo-arrow)"/>
+  <rect x="90" y="110" width="130" height="40" rx="6" class="box"/>
+  <text x="155" y="128" text-anchor="middle">Tracker</text>
+  <text x="155" y="144" text-anchor="middle" class="sub">YIN, every 4 ms</text>
+  <path d="M220,122 H300 V85" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="246" y="116" class="sub">cycle</text>
+  <path d="M220,140 H240 V182 H259" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="196" y="170" class="sub">pitch</text>
+
+  <text x="8" y="216">sidechain</text>
+  <line x1="72" y1="212" x2="89" y2="212" class="wire" marker-end="url(#vo-arrow)"/>
+  <rect x="90" y="192" width="130" height="40" rx="6" class="box"/>
+  <text x="155" y="210" text-anchor="middle">Guide</text>
+  <text x="155" y="226" text-anchor="middle" class="sub">81 resonators</text>
+  <path d="M220,212 H250 V198 H259" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="226" y="230" class="sub">notes</text>
+
+  <rect x="260" y="170" width="160" height="40" rx="6" class="box"/>
+  <text x="340" y="188" text-anchor="middle">Tuner</text>
+  <text x="340" y="204" text-anchor="middle" class="sub">amount, reach, timing</text>
+  <path d="M380,169 V85" class="wire" marker-end="url(#vo-arrow)"/>
+  <text x="388" y="132" class="sub">shift</text>
+</svg>
+<figcaption><code>Voice::process_keyed</code> (<code>voice.rs</code>). Both channels go through the same grains; the tracker hears their mean, the guide the sidechain's.</figcaption>
+</figure>
+
+<p>The tracker, guide, tuner, shifter and tone stage are each a module of <code>voice/</code>. One voice at a time: a choir or a chord has no single pitch and passes with only its formants and tone changed.</p>
+
+<h3 id="voice-tracker">Following the pitch</h3>
+
+<p>The tracker (<code>voice/tracker.rs</code>) follows YIN (de Cheveigné and Kawahara, 2002). The voice, both channels' mean, is band-limited to 50&nbsp;Hz – 2&nbsp;kHz (a one-pole high-pass and a Butterworth low-pass) and thinned to about 24&nbsp;kHz: every second sample at 44.1 and 48&nbsp;kHz. Every 4&nbsp;ms, the last window of <code>W = rate / 75 Hz</code> samples (13&nbsp;ms) is compared with itself one lag earlier, for every lag a voice's cycle can last:</p>
+
+<pre><code>d(τ)   = Σ (x_j − x_(j−τ))²             over the window, τ = 1 … W
+d'(τ)  = d(τ) · τ / Σ_(k ≤ τ) d(k)         the cumulative mean normalised difference
+cycle  = the first τ ≥ rate / 1400 Hz with d' &lt; 0.12, slid down to its dip's bottom;
+         if none, the deepest; then a parabola through the bottom and its neighbours
+voiced = d'(cycle) &lt; 0.2, or &lt; 0.35 once voiced; silent below −60 dB</code></pre>
+
+<ul>
+  <li>Dividing by the running mean keeps short lags from winning by default. Taking the first good dip, not the deepest, keeps two cycles from being read as one.</li>
+  <li><strong>Leaps and octave errors.</strong> A cycle more than 1.3 times longer or shorter than the last is a leap: often a new note, sometimes an octave error. A longer cycle is believed only if the old one no longer fits about as well (within 0.1); a shorter one, which the old always fits, only if the old does not fit clearly better (by 0.05). And a leap must show in two readings in a row; until then the last pitch stands.</li>
+  <li><strong>Range</strong> 75–1400&nbsp;Hz, D2 to F6. The lowest pitch sets the window, and with it the latency; the highest costs nothing. A voice above the highest would be read as two cycles, and Pitch would then add a note an octave down. Measured: within 4 cents from E2 to E6; with 1% cycle-to-cycle jitter, the shifted output is within 2 cents from E2 to C6, on "ah", "ee" and "oo".</li>
+</ul>
+
+<h3 id="voice-shifter">Moving pitch and formants apart</h3>
+
+<p>The shifter (<code>voice/shifter.rs</code>) is pitch-synchronous overlap-add (Moulines and Charpentier, 1990), with the formant shift of Lent (1989). A voiced sound is a row of pulses from the vocal folds, each ringing through the throat and mouth. Laying the pulses closer together or further apart changes the pitch and leaves the ring, the vowel, as it was. Playing each one faster or slower moves the ring's resonances, the formants, and leaves the pitch to the spacing:</p>
+
+<pre><code>marks   one cycle apart on the input, on the glottal pulses
+grain   the input from the mark before to the mark after, under a Hann window
+spacing cycle / pitch ratio                 the output's new period
+rate    formant ratio                       input samples read per output sample
+gain    √(formant / pitch), held to 0.5–1.6   closer or faster grains carry less energy each</code></pre>
+
+<ul>
+  <li><strong>Marks</strong> follow the tracker's cycle and are pulled toward the pulses: the peak of the energy over an eighth of a cycle either side of each sample, searched 0.3 cycles around the mark. A mark further than 5% of a cycle from the pulse moves 20% of the way there, so a steady voice gets steady marks without jitter. A voiced stretch's first mark goes straight onto a pulse.</li>
+  <li><strong>Without a pitch</strong> the marks go on every 3&nbsp;ms and the grains keep their place and length in the output, so only Formant is heard there, and consonants and breaths keep their timing.</li>
+  <li><strong>Unchanged, it is transparent.</strong> A grain's window rises from the mark before and falls to the mark after, so neighbours sum to the input wherever nothing changes. With the pitch unchanged (within a cent) each grain is nudged, by at most 2% of a step, until it sounds exactly the latency after it was cut. Measured: at neutral settings the output differs from the input, delayed by the latency, by −147&nbsp;dB, at every rate from 22.05 to 192&nbsp;kHz.</li>
+  <li><strong>Latency.</strong> Every grain is read as it plays, so the only wait is how far a grain reads ahead of the output: one and a half of the longest cycle, 20&nbsp;ms at any rate. The dry signal is delayed as much. At most 24 grains sound or wait at once (about 14 at the extremes), and at most four start per output frame.</li>
+  <li><strong>The guide has a head start.</strong> The notes are heard on the sidechain as it plays, and steer a voice that comes out 20&nbsp;ms later. That makes up for most of the time it takes to hear a new note. Measured with Attack and Smooth at 0, a steady voice and a guide that changes note: the voice follows 14&nbsp;ms before the change is heard when the guide plays around B5, 16&nbsp;ms after it around B3, and 0.14&nbsp;s after it around B2, where a note takes longest to tell.</li>
+  <li><strong>Limits:</strong> a pitch ratio of 0.4–2.6 and a formant ratio of 0.58–1.73, ±9.5 semitones. Formant +6 with Gender and Body all the way asks for 10.5, which is held there.</li>
+  <li>Measured on a synthetic sung vowel: the pitch exact to 0.02 semitones, the formants within 4%, the level within 1.5&nbsp;dB; a glide over 7 semitones shifted +5, −7 or +12 followed within 5 cents.</li>
+</ul>
+
+<h3 id="voice-guide">Hearing the sidechain's notes</h3>
+
+<p>The guide (<code>voice/guide.rs</code>) listens to the sidechain's mean, held within ±8, low-passed at 4&nbsp;kHz and thinned to about 12&nbsp;kHz. One resonator per semitone from E1 to C8, 81 in all, rings with it: two one-pole complex resonators in a row, each as wide as 4.5% of its frequency, so a note a semitone off is 18&nbsp;dB down. Every 5&nbsp;ms:</p>
+
+<pre><code>level(k)    = the amplitude at key k
+bottom(k)   = level(k) + 0.8 · level(k + 12)          a bass's fundamental may be missing
+series(k)   = Σ weight · level(k + above)              above 0, 12, 19, 24, 28, 31 semitones
+                                                      weight 1, 0.8, 0.6, 0.5, 0.4, 0.3
+strength(c) = the most of √(bottom(k) · series(k)) over the keys k of class c, E1 to C7
+notes       = the strongest classes, up to Notes: a class joins at 50% of the strongest
+              and stays down to 35%; none while every level is under 0.002 (−54 dB),
+              or once the sidechain itself has been that quiet for 60 ms</code></pre>
+
+<ul>
+  <li>A note's harmonics land on other semitones: the octave, the fifth above that, the next octave, the third. Counting a note by its whole series, and only if the series' bottom is there, tells an A from the D whose third harmonic an A is. Measured: single notes and chords are heard as their pitch classes, a lone sine too.</li>
+  <li><strong>Timing.</strong> A resonator's width is a share of its frequency, so the low ones are slow. A new note after silence is heard in 45–65&nbsp;ms, an A1 sine too, because all the resonators start together. A bass moving a semitone without a rest takes 0.36–0.4&nbsp;s, until the old note's resonator has rung down. A stopped note's resonator rings on: 0.11&nbsp;s at A4, 0.22&nbsp;s at A3, 0.43&nbsp;s at A2, 0.6&nbsp;s at E2 and 0.85–0.9&nbsp;s at A1 until it falls under the silence level. So the guide follows the sidechain's own level too, as its peak falling away over 10&nbsp;ms. Once that has stayed under −54&nbsp;dB for 60&nbsp;ms the notes end: about 0.1&nbsp;s after the sidechain stops, at any pitch.</li>
+  <li>The guide runs only while Tune to is Sidechain and Amount is above 0.</li>
+</ul>
+
+<h3 id="voice-tuner">The tuner</h3>
+
+<p>At every reading of the tracker the tuner (<code>voice/tuner.rs</code>) takes the voice's pitch <code>p</code>, as a key number after Pitch and Fine, and the notes to steer toward: the guide's, or every semitone.</p>
+
+<pre><code>near   = the note nearest to p, in any octave
+aim    = the note aimed for last time, while it still plays and is no more than
+         0.6 semitones further than near; else near
+centre = p averaged over 120 ms, restarted on a step of more than a semitone
+hold   = clamp((Reach − |aim − centre|) / (0.25 · Reach), 0, 1)
+toward → Amount · (aim − p)     over Smooth; jumps there while grip is under 2%
+grip   → hold                   over Attack while rising, over Release while falling
+shift  = grip · toward          semitones, added to Pitch and Fine</code></pre>
+
+<ul>
+  <li>"Over T" is a one-pole glide, 63% of the way in T; 0 jumps.</li>
+  <li><strong>Reach</strong> is asked of where the voice sits (<code>centre</code>), not of every wobble, and its edge is soft: full hold up to 75% of Reach, none at Reach, so a note near the edge is pulled part of the way and nothing beyond it is touched.</li>
+  <li><strong>Keeping its note</strong> (<code>aim</code>) stops vibrato half way between two notes from being thrown from one to the other.</li>
+  <li><strong>Smooth</strong> sets what is corrected. A goal that follows every reading cancels the wobble too; one that follows slowly cancels only the average offset, so vibrato stays, centred on the note. Measured: vibrato of ±0.35 semitones at 5.5&nbsp;Hz stays at Smooth 100&nbsp;ms and is flattened under 0.1 semitones at 5&nbsp;ms.</li>
+  <li>Without a pitch (consonants, breath) the shift holds. A gap of more than 120&nbsp;ms starts a new phrase: the grip goes back to 0, so the next note gets the Attack again.</li>
+  <li>Measured: an off-key six-note melody with vibrato against A minor and D major chords lands within 5 cents of the chord's notes at Amount 100%, also with noise hits in the sidechain, and moves about 60% of the way at the default Amount.</li>
+</ul>
+
+<h3 id="voice-character">Character</h3>
+
+<p>The four Character knobs and Formant become one formant shift, two shelves and a breath amount (<code>voice/tone.rs</code>):</p>
+
+<pre><code>formant (st) = Formant + 3 · Gender − 1.5 · Body
+low  (dB)    = −1.5 · Gender + 9 · Body (Body &lt; 0) or 7 · Body     a shelf at 250 Hz
+high (dB)    = −3.5 · Gender − 1 · Body + 9 · Colour                 a shelf at 2 kHz
+breath       = Breath + 0.12 · max(Gender, 0)</code></pre>
+
+<ul>
+  <li><strong>Gender's 3 semitones</strong> are about 19%: a woman's vocal tract is about a sixth shorter than a man's, so her formants sit that much higher. Its shelves match the softer upper harmonics measured on real female speakers, a little less chest and a little more air, and the opposite toward Masc. Gender leaves the pitch, so a melody stays in key. Measured on real speech, Gender ±1 with Pitch ±8 lands the pitch and the first three formants near the other sex's.</li>
+  <li><strong>Shelves:</strong> each is the signal plus a share of its one-pole lows or highs. The split frequency moves by the square root of the gain, away from the boosted side, so a boost and a cut of the same size mirror each other.</li>
+  <li><strong>Breath</strong> multiplies the shifted voice by a sine whose frequency wanders at random around zero: white noise through a 350&nbsp;Hz one-pole sets the frequency, 350&nbsp;Hz either way on average. That smears every harmonic into a band of noise around where it was, so the hiss keeps the voice's own vowels and consonants, as a whisper does; only the part above 800&nbsp;Hz is kept. A sine, not the noise itself, because a sine never exceeds its peak: multiplying by noise would put the whisper's peaks 5–7&nbsp;dB over the voice's. The output is <code>voice · cos(b · π/2) + whisper · sin(b · π/2)</code>. At 100% only the whisper is left: about 5&nbsp;dB quieter than the voice on real speech, its peaks within 1.5&nbsp;dB of the voice's.</li>
+</ul>
+
+<h3 id="voice-cost">Tail, cost and the live view</h3>
+
+<ul>
+  <li><strong>Tail:</strong> the latency plus the last grain's fall, longest with the formants at their lowest, where grains are read slowest.</li>
+  <li><strong>Cost:</strong> 10&nbsp;s at 48&nbsp;kHz in 0.22&nbsp;s at neutral settings and 0.29&nbsp;s with Pitch +12, Formant −6, Breath and tuning on, optimised: under 3% of one core. The tracker's difference function is the most of it.</li>
+  <li><strong>Real time:</strong> everything is sized in <code>new</code>; measured, no allocation in <code>set</code> or <code>process_keyed</code> through every preset at 44.1, 48 and 96&nbsp;kHz. Input and sidechain samples pass <code>effect::finite</code>; a NaN or +46&nbsp;dB burst leaves the output finite and the pitch followed again right after.</li>
+  <li><strong>Meter:</strong> <code>meter()</code> returns a <code>VoiceMeter</code>: the voice's pitch after Pitch and Fine (<code>None</code> without one), the tuner's shift, and the notes steered toward. The plugin reads it every 5&nbsp;ms for its live view.</li>
+</ul>
+
+<h2 id="smoothing">Smoothing</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>What</th><th>How it changes</th></tr></thead>
+  <tbody>
+    <tr><td>Most continuous controls, every Mix</td><td>20&nbsp;ms linear; frequencies, Q and the reverbs' decay times in octaves</td></tr>
+    <tr><td>Reverb Size</td><td>100&nbsp;ms; the tank follows every 32 frames, ramping in between</td></tr>
+    <tr><td>Vintage Reverb Mode, Rate over 1/12 octave from where the voice started</td><td>a fresh voice takes the input over 50&nbsp;ms; the old one rings out over a third of Time, at most 2&nbsp;s; smaller Rate changes glide over 300&nbsp;ms in octaves</td></tr>
+    <tr><td>Vintage Reverb Bits</td><td>at once: a new word changes the signal by less than one step</td></tr>
+    <tr><td>Vintage Reverb Time in Tap Delay</td><td>40&nbsp;ms crossfade to the new loop length</td></tr>
+    <tr><td>Ambience Size</td><td>300&nbsp;ms in octaves of line length within 1/12 octave of where the tank started; beyond, a fresh tank takes the input over 10&nbsp;ms and the old one rings out over a third of Decay, at most 2&nbsp;s</td></tr>
+    <tr><td>Ambience Low Cut and High Cut</td><td>100&nbsp;ms in octaves, the filters following every sample</td></tr>
+    <tr><td>The three reverbs' Predelay, Ambience Bloom</td><td>50&nbsp;ms crossfade to the new delay</td></tr>
+    <tr><td>Chorus Delay</td><td>60&nbsp;ms</td></tr>
+    <tr><td>Chorus Voices</td><td>per-voice gains over 20&nbsp;ms</td></tr>
+    <tr><td>Tremolo Mode</td><td>20&nbsp;ms crossfade between the tremolo and the pan gains</td></tr>
+    <tr><td>Tape Wow and Flutter</td><td>500&nbsp;ms: the tape moves with them</td></tr>
+    <tr><td>Delay times, Delay Sync, tempo</td><td>40&nbsp;ms crossfade to the new echo</td></tr>
+    <tr><td>Synced times and tempo changes</td><td>as the free time would change: Delay and Pitch as their times, the reverbs' Predelay a 50&nbsp;ms crossfade, a synced Tap Delay's time a 20&nbsp;ms glide</td></tr>
+    <tr><td>Filter Type and Slope, Drive Curve</td><td>15&nbsp;ms crossfade between the old and new response or curve</td></tr>
+    <tr><td>EQ, Delay and Tape cuts on and off, Pitch's anti-alias filter</td><td>10&nbsp;ms crossfade</td></tr>
+    <tr><td>Pitch Semitones and Fine</td><td>20&nbsp;ms in semitones; the read rate follows every sample</td></tr>
+    <tr><td>Pitch Time, Sync, tempo, Grain, Spray</td><td>from the next grain: a half-grain crossfade</td></tr>
+    <tr><td>Compressor Attack and Release, Ducker Attack, Hold and Release</td><td>at once (they are the smoothing)</td></tr>
+    <tr><td>Compressor Sidechain</td><td>at once; the gain follows at the attack or release time</td></tr>
+    <tr><td>Ducker Depth, Threshold</td><td>20&nbsp;ms; Silent, at the top of Depth, fades in and out over 20&nbsp;ms</td></tr>
+    <tr><td>Ducker Key Filter, Listen</td><td>the corner 20&nbsp;ms in octaves; on and off at its Off end, and Listen, a 10&nbsp;ms crossfade</td></tr>
+    <tr><td>Voice Gender, Body and Colour (their shelves), Breath, Mix</td><td>20&nbsp;ms</td></tr>
+    <tr><td>Voice Pitch, Fine and Formant, and Gender's and Body's formant shift</td><td>from the next reading (4&nbsp;ms), grain by grain</td></tr>
+    <tr><td>Voice Amount, Reach, Attack, Smooth, Release, Tune to, Notes</td><td>at once; Attack, Smooth and Release are the smoothing</td></tr>
+    <tr><td>Other selectors and switches: wave, sync, steps of, ping-pong</td><td>at once</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="tests">What the tests pin</h2>
+
+<p><code>crates/fx-core/tests/effects/</code> asserts on measured signals: sweeps over every effect for what each owes its host, and the Delay's echo times. Keep these true:</p>
+
+<ul>
+  <li><strong>Every effect</strong> (<code>every_effect.rs</code>, synced and free values included): broken input samples come out exactly as silence would and leave no trace; Mix 0 is the input bit for bit at the reported latency (except Drive, whose dry signal passes the oversampling filters, and EQ, Utility, Tremolo and the Ducker, which have no mix); resets cost nothing until the effect has played and silence everything; extreme settings and transports give finite output in bounded time; the reported tail covers what an effect plays after a tone. Effects that listen to a sidechain do the same with a key playing, broken and huge key samples included, and forget the key on reset.</li>
+  <li><strong>Delay</strong> (<code>echoes.rs</code>): the first echo starts on the exact sample of its time in ms, or of its steps of the grid at the tempo, on each side; ping-pong echoes alternate between left and right.</li>
+</ul>
+
+</main>
+</body>
+</html>

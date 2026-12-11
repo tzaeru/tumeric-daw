@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img">
+<title>The pitch and length of hei in each of the eleven moods, against the neutral voice</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="470" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">the mood, Amount 1</text>
+<line x1="228" y1="18" x2="246" y2="18" class="line input"/>
+<text x="252" y="22" class="" text-anchor="start">Neutral</text>
+<line x1="323" y1="18" x2="341" y2="18" class="line ref"/>
+<text x="347" y="22" class="" text-anchor="start">the speaking pitch, 156 Hz</text>
+<clipPath id="clip0"><rect x="52" y="58" width="154" height="94"/></clipPath>
+<line x1="56" y1="62" x2="56" y2="148" class="grid"/>
+<text x="56" y="163" class="muted small" text-anchor="middle">0</text>
+<line x1="129" y1="62" x2="129" y2="148" class="grid"/>
+<text x="129" y="163" class="muted small" text-anchor="middle">0.5</text>
+<line x1="202" y1="62" x2="202" y2="148" class="grid"/>
+<text x="202" y="163" class="muted small" text-anchor="middle">1 s</text>
+<line x1="56" y1="135.2" x2="202" y2="135.2" class="grid"/>
+<text x="50" y="139.2" class="muted small" text-anchor="end">120</text>
+<line x1="56" y1="99.3" x2="202" y2="99.3" class="grid"/>
+<text x="50" y="103.3" class="muted small" text-anchor="end">200</text>
+<line x1="56" y1="70.8" x2="202" y2="70.8" class="grid"/>
+<text x="50" y="74.8" class="muted small" text-anchor="end">300</text>
+<text x="56" y="54" class="title" text-anchor="start">Neutral</text>
+<line x1="56" y1="116.9" x2="202" y2="116.9" class="ref"/>
+<polyline points="67.6,109.9 70.2,109.5 73.2,109.2 81.5,109 82.8,109.4 84.4,110.1 91.1,114.2 94.8,116.1 98.6,117.6 102.7,118.8 107.8,119.7 113.9,120.4 121.5,120.7 132.1,120.9" class="line output" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="218" y="58" width="154" height="94"/></clipPath>
+<line x1="222" y1="62" x2="222" y2="148" class="grid"/>
+<text x="222" y="163" class="muted small" text-anchor="middle">0</text>
+<line x1="295" y1="62" x2="295" y2="148" class="grid"/>
+<text x="295" y="163" class="muted small" text-anchor="middle">0.5</text>
+<line x1="368" y1="62" x2="368" y2="148" class="grid"/>
+<text x="368" y="163" class="muted small" text-anchor="middle">1 s</text>
+<line x1="222" y1="135.2" x2="368" y2="135.2" class="grid"/>
+<line x1="222" y1="99.3" x2="368" y2="99.3" class="grid"/>
+<line x1="222" y1="70.8" x2="368" y2="70.8" class="grid"/>
+<text x="222" y="54" class="title" text-anchor="start">Happy</text>
+<line x1="222" y1="116.9" x2="368" y2="116.9" class="ref"/>
+<polyline points="233.6,109.9 236.2,109.5 239.2,109.2 247.5,109 248.8,109.4 250.4,110.1 257.1,114.2 260.8,116.1 264.6,117.6 268.7,118.8 273.8,119.7 279.9,120.4 287.5,120.7 298.1,120.9" class="line input thin" clip-path="url(#clip1)"/>
+<polyline points="232.8,91 235.1,90.4 237.9,90.1 245.5,89.8 248.3,90.5 254.6,93.3 258.1,94.6 261.7,95.6 265.5,96.4 270.4,97 276.2,97.4 293.9,97.8" class="line output" clip-path="url(#clip1)"/>
+<clipPath id="clip2"><rect x="384" y="58" width="154" height="94"/></clipPath>
+<line x1="388" y1="62" x2="388" y2="148" class="grid"/>
+<text x="388" y="163" class="muted small" text-anchor="middle">0</text>
+<line x1="461" y1="62" x2="461" y2="148" class="grid"/>
+<text x="461" y="163" class="muted small" text-anchor="middle">0.5</text>
+<line x1="534" y1="62" x2="534" y2="148" class="grid"/>
+<text x="534" y="163" class="muted small" text-anchor="middle">1 s</text>
+<line x1="388" y1="135.2" x2="534" y2="135.2" class="grid"/>
+<line x1="388" y1="99.3" x2="534" y2="99.3" class="grid"/>
+<line x1="388" y1="70.8" x2="534" y2="70.8" class="grid"/>
+<text x="388" y="54" class="title" text-anchor="start">Excited</text>
+<line x1="388" y1="116.9" x2="534" y2="116.9" class="ref"/>
+<polyline points="399.6,109.9 402.2,109.5 405.2,109.2 413.5,109 414.8,109.4 416.4,110.1 423.1,114.2 426.8,116.1 430.6,117.6 434.7,118.8 439.8,119.7 445.9,120.4 453.5,120.7 464.1,120.9" class="line input thin" clip-path="url(#clip2)"/>
+<polyline points="397.4,72.6 406.6,72.6 407.6,72.9 409.4,74.4 414.4,80.4 417.4,83.4 419.1,84.8 420.9,85.9 422.8,86.8 424.8,87.6 428.7,88.6 433.4,89.3 439.4,89.6 448.2,89.8" class="line output" clip-path="url(#clip2)"/>
+<clipPath id="clip3"><rect x="550" y="58" width="154" height="94"/></clipPath>
+<line x1="554" y1="62" x2="554" y2="148" class="grid"/>
+<text x="554" y="163" class="muted small" text-anchor="middle">0</text>
+<line x1="627" y1="62" x2="627" y2="148" class="grid"/>
+<text x="627" y="163" class="muted small" text-anchor="middle">0.5</text>
+<line x1="700" y1="62" x2="700" y2="148" class="grid"/>
+<text x="700" y="163" class="muted small" text-anchor="middle">1 s</text>
+<line x1="554" y1="135.2" x2="700" y2="135.2" class="grid"/>
+<line x1="554" y1="99.3" x2="700" y2="99.3" class="grid"/>
+<line x1="554" y1="70.8" x2="700" y2="70.8" class="grid"/>
+<text x="554" y="54" class="title" text-anchor="start">Curious</text>
+<line x1="554" y1="116.9" x2="700" y2="116.9" class="ref"/>
+<polyline points="565.6,109.9 568.2,109.5 571.2,109.2 579.5,109 580.8,109.4 582.4,110.1 589.2,114.2 592.8,116.1 596.6,117.6 600.7,118.8 605.8,119.7 611.9,120.4 619.5,120.7 630.1,120.9" class="line input thin" clip-path="url(#clip3)"/>
+<polyline points="564.8,102.4 566.8,101.7 569.2,101.2 572.7,100.8 580.1,100.4 591.8,97.9 599.6,96.7 605.1,96.3 611.5,96 631,95.8" class="line output" clip-path="url(#clip3)"/>
+<clipPath id="clip4"><rect x="52" y="194" width="154" height="94"/></clipPath>
+<line x1="56" y1="198" x2="56" y2="284" class="grid"/>
+<text x="56" y="299" class="muted small" text-anchor="middle">0</text>
+<line x1="129" y1="198" x2="129" y2="284" class="grid"/>
+<text x="129" y="299" class="muted small" text-anchor="middle">0.5</text>
+<line x1="202" y1="198" x2="202" y2="284" class="grid"/>
+<text x="202" y="299" class="muted small" text-anchor="middle">1 s</text>
+<line x1="56" y1="271.2" x2="202" y2="271.2" class="grid"/>
+<text x="50" y="275.2" class="muted small" text-anchor="end">120</text>
+<line x1="56" y1="235.3" x2="202" y2="235.3" class="grid"/>
+<text x="50" y="239.3" class="muted small" text-anchor="end">200</text>
+<line x1="56" y1="206.8" x2="202" y2="206.8" class="grid"/>
+<text x="50" y="210.8" class="muted small" text-anchor="end">300</text>
+<text x="56" y="190" class="title" text-anchor="start">Surprised</text>
+<line x1="56" y1="252.9" x2="202" y2="252.9" class="ref"/>
+<polyline points="67.6,245.9 70.2,245.5 73.3,245.2 81.5,245 82.8,245.4 84.4,246.2 91.1,250.2 94.8,252.1 98.6,253.6 102.7,254.8 107.8,255.7 114,256.4 121.7,256.7 132.1,256.9" class="line input thin" clip-path="url(#clip4)"/>
+<polyline points="66.6,205.9 69.1,204.5 72.1,203.7 75.8,203.2 81.1,202.9 84.8,203.2 97,204.7 105.3,205.3 117.5,205.7 137.1,205.8" class="line output" clip-path="url(#clip4)"/>
+<clipPath id="clip5"><rect x="218" y="194" width="154" height="94"/></clipPath>
+<line x1="222" y1="198" x2="222" y2="284" class="grid"/>
+<text x="222" y="299" class="muted small" text-anchor="middle">0</text>
+<line x1="295" y1="198" x2="295" y2="284" class="grid"/>
+<text x="295" y="299" class="muted small" text-anchor="middle">0.5</text>
+<line x1="368" y1="198" x2="368" y2="284" class="grid"/>
+<text x="368" y="299" class="muted small" text-anchor="middle">1 s</text>
+<line x1="222" y1="271.2" x2="368" y2="271.2" class="grid"/>
+<line x1="222" y1="235.3" x2="368" y2="235.3" class="grid"/>
+<line x1="222" y1="206.8" x2="368" y2="206.8" class="grid"/>
+<text x="222" y="190" class="title" text-anchor="start">Bored</text>
+<line x1="222" y1="252.9" x2="368" y2="252.9" class="ref"/>
+<polyline points="233.6,245.9 236.2,245.5 239.3,245.2 247.5,245 248.8,245.4 250.4,246.2 257.1,250.2 260.8,252.1 264.6,253.6 268.7,254.8 273.8,255.7 279.9,256.4 287.5,256.7 298.1,256.9" class="line input thin" clip-path="url(#clip5)"/>
+<polyline points="237.2,261.9 245.3,261.5 263.2,261.5 267.5,262.2 277.7,264.7 283.3,265.9 289.3,266.9 295.7,267.6 303.8,268.1 313.5,268.5 344.9,268.7" class="line output" clip-path="url(#clip5)"/>
+<clipPath id="clip6"><rect x="384" y="194" width="154" height="94"/></clipPath>
+<line x1="388" y1="198" x2="388" y2="284" class="grid"/>
+<text x="388" y="299" class="muted small" text-anchor="middle">0</text>
+<line x1="461" y1="198" x2="461" y2="284" class="grid"/>
+<text x="461" y="299" class="muted small" text-anchor="middle">0.5</text>
+<line x1="534" y1="198" x2="534" y2="284" class="grid"/>
+<text x="534" y="299" class="muted small" text-anchor="middle">1 s</text>
+<line x1="388" y1="271.2" x2="534" y2="271.2" class="grid"/>
+<line x1="388" y1="235.3" x2="534" y2="235.3" class="grid"/>
+<line x1="388" y1="206.8" x2="534" y2="206.8" class="grid"/>
+<text x="388" y="190" class="title" text-anchor="start">Sleepy</text>
+<line x1="388" y1="252.9" x2="534" y2="252.9" class="ref"/>
+<polyline points="399.6,245.9 402.2,245.5 405.3,245.2 413.5,245 414.8,245.4 416.4,246.2 423.1,250.2 426.8,252.1 430.6,253.6 434.7,254.8 439.8,255.7 445.9,256.4 453.5,256.7 464.1,256.9" class="line input thin" clip-path="url(#clip6)"/>
+<polyline points="406.3,262.3 415.8,261.9 440.3,261.9 444.1,262.6 455.2,265.3 462.1,266.7 470.1,267.8 479.3,268.5 498.3,269 534,269.2" class="line output" clip-path="url(#clip6)"/>
+<clipPath id="clip7"><rect x="550" y="194" width="154" height="94"/></clipPath>
+<line x1="554" y1="198" x2="554" y2="284" class="grid"/>
+<text x="554" y="299" class="muted small" text-anchor="middle">0</text>
+<line x1="627" y1="198" x2="627" y2="284" class="grid"/>
+<text x="627" y="299" class="muted small" text-anchor="middle">0.5</text>
+<line x1="700" y1="198" x2="700" y2="284" class="grid"/>
+<text x="700" y="299" class="muted small" text-anchor="middle">1 s</text>
+<line x1="554" y1="271.2" x2="700" y2="271.2" class="grid"/>
+<line x1="554" y1="235.3" x2="700" y2="235.3" class="grid"/>
+<line x1="554" y1="206.8" x2="700" y2="206.8" class="grid"/>
+<text x="554" y="190" class="title" text-anchor="start">Sad</text>
+<line x1="554" y1="252.9" x2="700" y2="252.9" class="ref"/>
+<polyline points="565.6,245.9 568.2,245.5 571.3,245.2 579.5,245 580.8,245.4 582.4,246.1 589.2,250.2 592.8,252.1 596.6,253.6 600.7,254.8 605.8,255.7 612,256.4 619.7,256.7 630.1,256.9" class="line input thin" clip-path="url(#clip7)"/>
+<polyline points="568.3,255.5 575.9,255.1 590.3,255 594.5,255.9 604.3,259 609.4,260.4 614.8,261.5 620.5,262.4 627.7,263.1 636.2,263.6 646.6,263.9 660.8,264" class="line output" clip-path="url(#clip7)"/>
+<clipPath id="clip8"><rect x="52" y="330" width="154" height="94"/></clipPath>
+<line x1="56" y1="334" x2="56" y2="420" class="grid"/>
+<text x="56" y="435" class="muted small" text-anchor="middle">0</text>
+<line x1="129" y1="334" x2="129" y2="420" class="grid"/>
+<text x="129" y="435" class="muted small" text-anchor="middle">0.5</text>
+<line x1="202" y1="334" x2="202" y2="420" class="grid"/>
+<text x="202" y="435" class="muted small" text-anchor="middle">1 s</text>
+<line x1="56" y1="407.2" x2="202" y2="407.2" class="grid"/>
+<text x="50" y="411.2" class="muted small" text-anchor="end">120</text>
+<line x1="56" y1="371.3" x2="202" y2="371.3" class="grid"/>
+<text x="50" y="375.3" class="muted small" text-anchor="end">200</text>
+<line x1="56" y1="342.8" x2="202" y2="342.8" class="grid"/>
+<text x="50" y="346.8" class="muted small" text-anchor="end">300</text>
+<text x="56" y="326" class="title" text-anchor="start">Nervous</text>
+<line x1="56" y1="388.9" x2="202" y2="388.9" class="ref"/>
+<polyline points="67.6,381.9 70.2,381.5 73.3,381.2 81.5,381 82.8,381.4 84.4,382.2 91.1,386.2 94.8,388.1 98.7,389.7 102.7,390.8 107.9,391.8 114,392.4 121.7,392.7 132.1,392.9" class="line input thin" clip-path="url(#clip8)"/>
+<polyline points="65.7,375.2 70.6,374.6 77.2,374.5 79.6,375.1 85.4,377.3 88.6,378.3 92,379.2 95.6,379.8 100.1,380.2 105.6,380.6 122.7,380.8" class="line output" clip-path="url(#clip8)"/>
+<clipPath id="clip9"><rect x="218" y="330" width="154" height="94"/></clipPath>
+<line x1="222" y1="334" x2="222" y2="420" class="grid"/>
+<text x="222" y="435" class="muted small" text-anchor="middle">0</text>
+<line x1="295" y1="334" x2="295" y2="420" class="grid"/>
+<text x="295" y="435" class="muted small" text-anchor="middle">0.5</text>
+<line x1="368" y1="334" x2="368" y2="420" class="grid"/>
+<text x="368" y="435" class="muted small" text-anchor="middle">1 s</text>
+<line x1="222" y1="407.2" x2="368" y2="407.2" class="grid"/>
+<line x1="222" y1="371.3" x2="368" y2="371.3" class="grid"/>
+<line x1="222" y1="342.8" x2="368" y2="342.8" class="grid"/>
+<text x="222" y="326" class="title" text-anchor="start">Angry</text>
+<line x1="222" y1="388.9" x2="368" y2="388.9" class="ref"/>
+<polyline points="233.6,381.9 236.2,381.5 239.3,381.2 247.5,381 248.8,381.4 250.4,382.2 257.1,386.2 260.8,388.1 264.6,389.6 268.7,390.8 273.9,391.8 280,392.4 287.7,392.7 298.1,392.9" class="line input thin" clip-path="url(#clip9)"/>
+<polyline points="232.1,356.5 236.3,357.2 242.3,357.6 242.8,357.8 243.4,358.3 244.2,359.6 245.3,361.7 250.6,374.8 253.8,381.4 255.6,384.3 257.5,386.8 259.4,388.9 261.5,390.6 263.5,391.9 265.6,392.9 267.9,393.8 270.6,394.5 276.8,395.3 285.8,395.7" class="line output" clip-path="url(#clip9)"/>
+<clipPath id="clip10"><rect x="384" y="330" width="154" height="94"/></clipPath>
+<line x1="388" y1="334" x2="388" y2="420" class="grid"/>
+<text x="388" y="435" class="muted small" text-anchor="middle">0</text>
+<line x1="461" y1="334" x2="461" y2="420" class="grid"/>
+<text x="461" y="435" class="muted small" text-anchor="middle">0.5</text>
+<line x1="534" y1="334" x2="534" y2="420" class="grid"/>
+<text x="534" y="435" class="muted small" text-anchor="middle">1 s</text>
+<line x1="388" y1="407.2" x2="534" y2="407.2" class="grid"/>
+<line x1="388" y1="371.3" x2="534" y2="371.3" class="grid"/>
+<line x1="388" y1="342.8" x2="534" y2="342.8" class="grid"/>
+<text x="388" y="326" class="title" text-anchor="start">Grumpy</text>
+<line x1="388" y1="388.9" x2="534" y2="388.9" class="ref"/>
+<polyline points="399.6,381.9 402.2,381.5 405.3,381.2 413.5,381 414.8,381.4 416.4,382.2 423.1,386.2 426.8,388.1 430.6,389.6 434.7,390.8 439.9,391.8 446,392.4 453.7,392.7 464.1,392.9" class="line input thin" clip-path="url(#clip10)"/>
+<polyline points="400.5,396.9 406.9,396.4 415.7,396.4 417.2,396.8 418.9,397.5 426.2,401.5 430,403.4 434.1,404.9 438.4,406.1 443.9,407 450.3,407.7 458.2,408.1 469,408.3" class="line output" clip-path="url(#clip10)"/>
+<text x="554" y="364" class="muted small" text-anchor="start">pitch (Hz) of hei on</text>
+<text x="554" y="380" class="muted small" text-anchor="start">middle C where it is voiced,</text>
+<text x="554" y="396" class="muted small" text-anchor="start">without flutter or tremor</text>
+</svg>

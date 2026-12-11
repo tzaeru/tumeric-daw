@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ableton import code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Ableton import pages">
+    <span class="component">Ableton import</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Ableton import: code architecture</h1>
+
+<p class="lede"><code>crates/als-import</code> is a library with a thin binary, <code>mm-import</code>; Music Maker calls the same library. The mapping rules are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="flow">One import</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 196" role="img" aria-label="One import: als::parse_file reads the Live set into a LiveSet; map::convert_with builds the song and the report from it, drawing on the compiled recipes, the SampleFinder and Copier, and contract.rs with plugin_state.rs; the song, the report and the samples go to the output folder.">
+  <defs>
+    <marker id="ia-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="ia-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="8" y="24" width="120" height="52" rx="6" class="box"/>
+  <text x="68" y="46" text-anchor="middle">Live set</text>
+  <text x="68" y="64" text-anchor="middle" class="sub">.als, gzipped XML</text>
+  <rect x="156" y="24" width="150" height="52" rx="6" class="box"/>
+  <text x="231" y="46" text-anchor="middle">als::parse_file</text>
+  <text x="231" y="64" text-anchor="middle" class="sub">LiveSet: what it holds</text>
+  <rect x="334" y="24" width="170" height="52" rx="6" class="box"/>
+  <text x="419" y="46" text-anchor="middle">map::convert_with</text>
+  <text x="419" y="64" text-anchor="middle" class="sub">song and report, per track</text>
+  <rect x="532" y="24" width="240" height="52" rx="6" class="box"/>
+  <text x="652" y="46" text-anchor="middle">output folder</text>
+  <text x="652" y="64" text-anchor="middle" class="sub">&lt;set&gt;.ron, .import.md, samples/</text>
+  <line x1="128" y1="50" x2="155" y2="50" class="key" marker-end="url(#ia-key)"/>
+  <line x1="306" y1="50" x2="333" y2="50" class="key" marker-end="url(#ia-key)"/>
+  <line x1="504" y1="50" x2="531" y2="50" class="key" marker-end="url(#ia-key)"/>
+  <rect x="156" y="136" width="150" height="52" rx="6" class="box"/>
+  <text x="231" y="158" text-anchor="middle">Recipes::compiled</text>
+  <text x="231" y="176" text-anchor="middle" class="sub">recipes/ via build.rs</text>
+  <rect x="334" y="136" width="170" height="52" rx="6" class="box"/>
+  <text x="419" y="158" text-anchor="middle">SampleFinder, Copier</text>
+  <text x="419" y="176" text-anchor="middle" class="sub">find, stand in, copy</text>
+  <rect x="532" y="136" width="240" height="52" rx="6" class="box"/>
+  <text x="652" y="158" text-anchor="middle">contract.rs, plugin_state.rs</text>
+  <text x="652" y="176" text-anchor="middle" class="sub">plugin states and CLAP values</text>
+  <path d="M231,136 V108 H372 V77" class="wire" marker-end="url(#ia-arrow)"/>
+  <line x1="419" y1="136" x2="419" y2="77" class="wire" marker-end="url(#ia-arrow)"/>
+  <path d="M652,136 V108 H466 V77" class="wire" marker-end="url(#ia-arrow)"/>
+</svg>
+<figcaption>One import. Reading only models the set; every mapping decision is in <code>map/</code>. Nothing links a plugin: states are written from the contract tables.</figcaption>
+</figure>
+
+<p><code>als_import::import(set, out, &amp;options)</code> in <code>lib.rs</code>:</p>
+
+<ol>
+  <li><strong>Read.</strong> <code>als::parse_file</code> unzips the set, builds a small DOM (<code>xml.rs</code>) and reads it into a <code>LiveSet</code>: tempo events, time signature, transport, and every track with its mixer, devices (macros resolved), clips and automation envelopes.</li>
+  <li><strong>Prepare.</strong> The compiled recipes (<code>Recipes::compiled</code>), a <code>SampleFinder</code> over the sample folders and the stand-in library, and a <code>Copier</code> into <code>&lt;out&gt;/samples/</code>, bundled as <code>map::instrument::Samples</code>, which also keeps the books of substituted and missing samples.</li>
+  <li><strong>Map.</strong> <code>map::convert_with</code> builds the <code>song::Song</code> and the <code>Report</code> track by track (<code>build_track</code>): flatten the device chain, build the instrument, place the clips as patterns, convert the effects and their automation bindings, set the mixer, make the automation lanes, join back-to-back clips. Samples are found and copied as zones need them.</li>
+  <li><strong>Finish.</strong> Song-wide notes (missing samples, broken recipes), optionally the Tumeric FM user presets (<code>recipes::offer_as_user_presets</code>), then <code>Song::save</code> and the report's Markdown. The <code>Imported</code> result carries the song, both paths and a one-line <code>summary</code>.</li>
+</ol>
+
+<p><code>Options</code> chooses the sample folders, the stand-in library, the Factory Packs, whether to copy samples (tests import in place), the third-party plugins found (<code>third_party::Plugins::find</code>) and the FM preset folder.</p>
+
+<h2 id="modules">Modules</h2>
+
+<h3>Reading: <code>src/als/</code></h3>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>xml.rs</code></td><td>A read-only DOM over quick-xml: every element in one arena with parent links, so the reader can walk down paths and up to the rack that owns a parameter; <code>parse_number</code> for Live's long decimals</td></tr>
+    <tr><td><code>als/mod.rs</code></td><td><code>LiveSet</code>, <code>Track</code>, <code>Mixer</code>, <code>Envelope</code> (value at a beat, constant or not); <code>parse_file</code>, <code>read_set_text</code> (gzip or plain), time signature codes, <code>strip_index_prefix</code>, <code>describe_target</code> for the report</td></tr>
+    <tr><td><code>als/clips.rs</code></td><td><code>MidiClip</code> and <code>played_notes</code> (loops expanded and cut), <code>AudioClip</code> and its warp markers (beats to seconds, segment tempos), <code>FileRef</code> (paths, library or not)</td></tr>
+    <tr><td><code>als/devices.rs</code></td><td><code>Device</code>, <code>Chain</code>, <code>DrumPad</code>, <code>SamplePart</code>, <code>Param</code> with its <code>MacroMapping</code>; the <code>Parser</code> that resolves macros (memoised, macros of macros), the fader and knob curves, <code>display_class</code></td></tr>
+    <tr><td><code>als/plugins.rs</code></td><td><code>Plugin</code>: name, whether it is an instrument, the preset name Live shows and the saved state; decoders for Poise's pads, Helm's patch, Dexed's voice and filter, Blue Cat's parameters; JUCE's binary formats</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Mapping: <code>src/map/</code></h3>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>map/mod.rs</code></td><td><code>convert_with</code> and <code>Converted</code> (song, report, which Live track became which song track); <code>build_track</code>; <code>instrument_from</code>, which picks the instrument mapping by device class; <code>synth_recipe</code>; envelope start values; return-track notes</td></tr>
+    <tr><td><code>map/flatten.rs</code></td><td>Racks into one <code>Source</code> (a device or a layered rack) and a list of effects with their wet shares: chain selector zones, chain gains, dry/wet racks</td></tr>
+    <tr><td><code>map/instrument.rs</code></td><td><code>Samples</code> (find, copy, record stand-ins and missing files, kit paths relative to the song); <code>Built</code>, what an instrument became; <code>drum_kit</code>, <code>simpler_kit</code>, <code>poise_kit</code>, <code>fm_recipe</code>, <code>dexed</code>; zone names and stand-in levels</td></tr>
+    <tr><td><code>map/clips.rs</code></td><td><code>PatternBank</code> (patterns shared by content, named after clips or lettered), <code>place_midi</code>, <code>place_audio</code> and the audio zones, <code>merge_back_to_back</code></td></tr>
+    <tr><td><code>map/fx.rs</code></td><td><code>convert</code>: one function per Live effect, each building <code>FxSlot</code>s through a small <code>Builder</code> with report notes and gain to fold into the track; <code>Binding</code> and <code>ValueMap</code> for automation; <code>slot_label</code>, <code>describe</code>; Helm's distortion; the reverb level fit</td></tr>
+    <tr><td><code>map/automation.rs</code></td><td><code>lane_points</code> (envelopes to lane points), <code>is_flat</code>, <code>clap_converter</code>, <code>tempo_map</code></td></tr>
+    <tr><td><code>map/units.rs</code></td><td><code>TICKS_PER_BEAT</code> (96), <code>ticks</code>, <code>db</code>, <code>trim</code> and the legacy Auto Filter's cutoff pitch scale</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Writing</h3>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>contract.rs</code></td><td>The plugin contract of <code>ableton-import.md</code> as code: CLAP ids, each parameter's <code>Kind</code> (float range and knob skew, int, bool, choice ids) for every plugin except Tumeric FM, note divisions (<code>nearest_division</code>, <code>exact_division</code>), and the plain-to-CLAP value conversions automation lanes need. The CLAP parameter id, nih-plug's hash of the string id, is <code>song::clap_param_id</code></td></tr>
+    <tr><td><code>plugin_state.rs</code></td><td><code>PluginState</code>: nih-plug's state JSON; <code>set</code> clamps a plain value into its parameter's range and tags it with its kind, <code>choose</code> picks a variant, <code>to_bytes</code> prefixes the length</td></tr>
+    <tr><td><code>kit.rs</code></td><td>The Sampler's kit, as the importer's own copy of the contract, with <code>sanitized</code> ranges and key order</td></tr>
+    <tr><td><code>samples.rs</code></td><td><code>SampleFinder</code> (the search order, the file-name index, stand-ins), <code>classify</code> and <code>SampleKind</code>, <code>Character</code>, stand-in scoring, <code>decodable</code> (AIFF-C encodings), <code>Copier</code></td></tr>
+    <tr><td><code>recipes.rs</code></td><td><code>Recipes::compiled</code>, <code>find</code> by slug, the <code>(imported)</code> preset name, <code>fm_user_preset_dir</code> and <code>offer_as_user_presets</code></td></tr>
+    <tr><td><code>recipes/*.ron</code>, <code>build.rs</code></td><td>The Tumeric FM recipes, in the synth's preset format, each commented with what it approximates. The build script parses them with <code>fm-params</code>' preset reader and encodes every value with its parameter's kind into <code>recipes.json</code> in <code>OUT_DIR</code>, compiled into the importer; <code>fm-params</code> is a plain library, so the importer links no plugin. A recipe that fails to parse is reported, not fatal.</td></tr>
+    <tr><td><code>third_party.rs</code></td><td><code>Plugins</code>: Dexed's bundle, if in a standard CLAP folder; <code>juce_plugin_state</code>, which turns the VST3 state a set saved into the state JUCE's CLAP wrapper loads</td></tr>
+    <tr><td><code>report.rs</code></td><td><code>Report</code> and <code>TrackReport</code>, <code>to_markdown</code></td></tr>
+    <tr><td><code>main.rs</code></td><td><code>mm-import</code>: arguments into <code>Options</code>, one import per set, the summary line. The hidden <code>--dump</code> prints each track's parsed devices and parameters (marking macro-driven ones) instead of importing: the quickest way to see what a set stores.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Music Maker runs <code>import</code> on a thread of its own with the default options and the dialog's folders, turning a panic into an error message (<a href="../player/architecture.html#import">player architecture</a>).</p>
+
+<h2 id="adding-effect">Adding an effect mapping</h2>
+
+<ol>
+  <li>Run <code>mm-import --dump SET.als</code> to see the device's class and parameter paths as the set stores them.</li>
+  <li>In <code>map/fx.rs</code>, add a match arm for the class in <code>convert</code> and a function: <code>Builder::new(device)</code>, then <code>b.slot(PLUGIN)</code> and <code>.set(id, value)</code> or <code>.choose(id, variant)</code> with contract ids and plain values, <code>.bind(param, id, map)</code> for each parameter whose automation should follow, <code>b.note(…)</code> for every approximation or omission, and <code>b.gain_db</code> for output gain our plugin cannot apply. <code>d.f(path, default)</code>, <code>d.log</code>, <code>d.flag</code> and <code>d.param</code> read the device.</li>
+  <li>A parameter the contract does not know yet needs its <code>Kind</code> in <code>contract.rs</code> and its row in <code>ableton-import.md</code>, after the plugin has it.</li>
+  <li>Add a case to <code>effects_map_onto_their_counterparts</code> in <code>fx.rs</code>'s tests: <code>check(class, params, plugin, expected)</code> converts the device, compares the values written and returns the notes. Then import the sets and read the report.</li>
+  <li><code>cargo test -p als-import --features verify-plugins</code> checks every contract kind against the plugins' own parameters: ranges, curves at many knob positions, variant ids.</li>
+</ol>
+
+<h2 id="adding-recipe">Adding a recipe</h2>
+
+<ol>
+  <li>Make the sound in Tumeric FM and save it as a user preset, or write the file by hand (the <a href="../fm-synth/user-guide.html#presets">preset format</a>).</li>
+  <li>Put it in <code>recipes/</code> named so that one of the names the importer looks for matches: the file name or the preset's <code>name</code>, as a slug (<em>Ranger Bells</em> matches <code>ranger-bells.ron</code>). The report of an import that fell back to <em>Plain FM</em> lists the slugs it tried.</li>
+  <li>Start the file with comments: which Live device and preset it approximates, how, and what it leaves out.</li>
+  <li>Import the set again and listen. A value Tumeric FM cannot take, or a file that does not parse, is a note in the report.</li>
+</ol>
+
+<h2 id="tests">Tests</h2>
+
+<ul>
+  <li>Unit tests sit in two modules, for what the sets cannot show precisely: the effect mappings (<code>map/fx.rs</code>) and the plugin state encoding (<code>plugin_state.rs</code>).</li>
+  <li><code>tests/sets.rs</code> imports the sets in the folder <code>$TUMERIC_ALS_SETS</code> names, the ones the importer was written against (and skips without them): every song validating, playing every note Live plays in fewer clips, with every plugin state readable and every kit read by the Sampler's own kit model (<code>sampler-core</code>, a dev-dependency) under the same field names; and Live 11 sets reading like Live 12 ones.</li>
+  <li><code>tests/contract_*.rs</code>, with <code>--features verify-plugins</code>: the contract against Tumeric Effects, Bit SFX and Tumeric Sampler. Each plugin crate exports a CLAP entry point, so each check is its own test binary.</li>
+</ul>
+
+<p>Run them with <code>cargo test -p als-import</code>, and <code>cargo test -p als-import --features verify-plugins</code> after changing a plugin's parameters.</p>
+
+</main>
+</body>
+</html>

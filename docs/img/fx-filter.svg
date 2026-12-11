@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="486" viewBox="0 0 720 486" role="img">
+<title>Measured Tumeric Filter responses at a 1 kHz cutoff: low-pass, high-pass, band-pass and notch at 12 and 24 dB per octave, and the low-pass at four resonances</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="486" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">12 dB/octave</text>
+<line x1="186" y1="18" x2="204" y2="18" class="line r3"/>
+<text x="210" y="22" class="" text-anchor="start">24 dB/octave</text>
+<clipPath id="clip0"><rect x="52" y="60" width="148" height="148"/></clipPath>
+<line x1="56" y1="64" x2="56" y2="204" class="grid"/>
+<line x1="88.6" y1="64" x2="88.6" y2="204" class="grid"/>
+<text x="88.6" y="219" class="muted small" text-anchor="middle">100</text>
+<line x1="135.3" y1="64" x2="135.3" y2="204" class="grid"/>
+<text x="135.3" y="219" class="muted small" text-anchor="middle">1k</text>
+<line x1="182" y1="64" x2="182" y2="204" class="grid"/>
+<text x="182" y="219" class="muted small" text-anchor="middle">10k</text>
+<line x1="56" y1="79.6" x2="196" y2="79.6" class="grid"/>
+<text x="50" y="83.6" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="110.7" x2="196" y2="110.7" class="grid"/>
+<text x="50" y="114.7" class="muted small" text-anchor="end">−12</text>
+<line x1="56" y1="141.8" x2="196" y2="141.8" class="grid"/>
+<text x="50" y="145.8" class="muted small" text-anchor="end">−24</text>
+<line x1="56" y1="172.9" x2="196" y2="172.9" class="grid"/>
+<text x="50" y="176.9" class="muted small" text-anchor="end">−36</text>
+<line x1="56" y1="204" x2="196" y2="204" class="grid"/>
+<text x="50" y="208" class="muted small" text-anchor="end">−48</text>
+<text x="56" y="56" class="muted small" text-anchor="start">gain (dB)</text>
+<text x="196" y="56" class="title" text-anchor="end">Low-pass</text>
+<line x1="56" y1="87.3" x2="196" y2="87.3" class="ref thin"/>
+<polyline points="56,79.6 108.7,79.6 115.7,79.8 121.2,80.2 125.9,81.2 128.3,82.1 130,83 131.8,84.1 133.5,85.6 135.3,87.4 137.1,89.5 140.6,94.7 144.6,102.1 149.3,111.6 155.5,125.1 163.7,143.8 170.7,160.5 176.6,175.3 181.3,188.3 184.8,199.3 187.1,207.6 189.5,217.2 190.6,222.7 193,235.8 194.1,244.1 196,261.6" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="56,79.6 118,79.6 123,79.6 126.2,79.9 128.3,80.2 129.4,80.6 130.6,81.2 131.8,82.1 132.9,83.3 134.1,85.1 135.9,88.7 137.1,92 138.8,97.7 142.6,112.9 149.7,143.9 160.2,191.6 167.2,224.4 173.1,252.9 177.7,277.3 181.3,297 184.8,319 187.1,335.7 189.5,354.8 190.6,365.7 193,392 194.1,408.6 195.3,428.7 196,444.6" class="line r3" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="221" y="60" width="148" height="148"/></clipPath>
+<line x1="225" y1="64" x2="225" y2="204" class="grid"/>
+<line x1="257.6" y1="64" x2="257.6" y2="204" class="grid"/>
+<text x="257.6" y="219" class="muted small" text-anchor="middle">100</text>
+<line x1="304.3" y1="64" x2="304.3" y2="204" class="grid"/>
+<text x="304.3" y="219" class="muted small" text-anchor="middle">1k</text>
+<line x1="351" y1="64" x2="351" y2="204" class="grid"/>
+<text x="351" y="219" class="muted small" text-anchor="middle">10k</text>
+<line x1="225" y1="79.6" x2="365" y2="79.6" class="grid"/>
+<text x="219" y="83.6" class="muted small" text-anchor="end">0</text>
+<line x1="225" y1="110.7" x2="365" y2="110.7" class="grid"/>
+<text x="219" y="114.7" class="muted small" text-anchor="end">−12</text>
+<line x1="225" y1="141.8" x2="365" y2="141.8" class="grid"/>
+<text x="219" y="145.8" class="muted small" text-anchor="end">−24</text>
+<line x1="225" y1="172.9" x2="365" y2="172.9" class="grid"/>
+<text x="219" y="176.9" class="muted small" text-anchor="end">−36</text>
+<line x1="225" y1="204" x2="365" y2="204" class="grid"/>
+<text x="219" y="208" class="muted small" text-anchor="end">−48</text>
+<text x="365" y="56" class="title" text-anchor="end">High-pass</text>
+<line x1="225" y1="87.3" x2="365" y2="87.3" class="ref thin"/>
+<polyline points="225,255.8 275.4,143.9 288.2,115.7 292.9,106 296.7,98.8 299.9,93.2 303.1,88.7 306.1,85.6 307.8,84.1 309.6,83 313.1,81.4 315.1,80.8 317.7,80.3 322.2,79.9 329.2,79.6 365,79.6" class="line r0" clip-path="url(#clip1)"/>
+<polyline points="225,432.1 294.3,124.1 299.9,100.9 301.9,93.7 303.7,88.7 304.6,86.7 305.8,84.5 306.6,83.3 307.8,82.1 309,81.2 310.1,80.6 312.8,79.9 316,79.7 321,79.6 365,79.6" class="line r3" clip-path="url(#clip1)"/>
+<clipPath id="clip2"><rect x="390" y="60" width="148" height="148"/></clipPath>
+<line x1="394" y1="64" x2="394" y2="204" class="grid"/>
+<line x1="426.6" y1="64" x2="426.6" y2="204" class="grid"/>
+<text x="426.6" y="219" class="muted small" text-anchor="middle">100</text>
+<line x1="473.3" y1="64" x2="473.3" y2="204" class="grid"/>
+<text x="473.3" y="219" class="muted small" text-anchor="middle">1k</text>
+<line x1="520" y1="64" x2="520" y2="204" class="grid"/>
+<text x="520" y="219" class="muted small" text-anchor="middle">10k</text>
+<line x1="394" y1="79.6" x2="534" y2="79.6" class="grid"/>
+<text x="388" y="83.6" class="muted small" text-anchor="end">0</text>
+<line x1="394" y1="110.7" x2="534" y2="110.7" class="grid"/>
+<text x="388" y="114.7" class="muted small" text-anchor="end">−12</text>
+<line x1="394" y1="141.8" x2="534" y2="141.8" class="grid"/>
+<text x="388" y="145.8" class="muted small" text-anchor="end">−24</text>
+<line x1="394" y1="172.9" x2="534" y2="172.9" class="grid"/>
+<text x="388" y="176.9" class="muted small" text-anchor="end">−36</text>
+<line x1="394" y1="204" x2="534" y2="204" class="grid"/>
+<text x="388" y="208" class="muted small" text-anchor="end">−48</text>
+<text x="534" y="56" class="title" text-anchor="end">Band-pass</text>
+<line x1="394" y1="87.3" x2="534" y2="87.3" class="ref thin"/>
+<polyline points="394,159.9 445.5,102.7 453.7,93.7 458.4,88.9 463.1,84.5 466.9,81.7 468.6,80.7 470.4,80 472.1,79.6 473.6,79.6 475.1,79.7 476.8,80.2 479.7,81.7 483.2,84.3 487.3,88.1 494.7,95.9 504,106.6 511.1,115.1 516.9,122.8 520.4,127.9 523.9,133.6 526.3,138.1 528.6,143.3 531,149.9 532.1,154 534,162.8" class="line r0" clip-path="url(#clip2)"/>
+<polyline points="394,240.2 445.5,125.8 453.7,107.9 458.4,98.3 463.1,89.5 465.1,86.3 466.9,83.8 468.6,81.9 470.4,80.5 472.1,79.7 473.6,79.6 475.1,79.9 476.8,80.9 478.3,82.2 479.7,83.9 481.5,86.3 483.2,89.1 487.3,96.7 494.7,112.3 504,133.6 511.1,150.6 516.9,166 520.4,176.2 523.9,187.7 526.3,196.6 528.6,207 531,220.2 532.1,228.5 534,246" class="line r3" clip-path="url(#clip2)"/>
+<clipPath id="clip3"><rect x="559" y="60" width="148" height="148"/></clipPath>
+<line x1="563" y1="64" x2="563" y2="204" class="grid"/>
+<line x1="595.6" y1="64" x2="595.6" y2="204" class="grid"/>
+<text x="595.6" y="219" class="muted small" text-anchor="middle">100</text>
+<line x1="642.3" y1="64" x2="642.3" y2="204" class="grid"/>
+<text x="642.3" y="219" class="muted small" text-anchor="middle">1k</text>
+<line x1="689" y1="64" x2="689" y2="204" class="grid"/>
+<text x="689" y="219" class="muted small" text-anchor="middle">10k</text>
+<line x1="563" y1="79.6" x2="703" y2="79.6" class="grid"/>
+<text x="557" y="83.6" class="muted small" text-anchor="end">0</text>
+<line x1="563" y1="110.7" x2="703" y2="110.7" class="grid"/>
+<text x="557" y="114.7" class="muted small" text-anchor="end">−12</text>
+<line x1="563" y1="141.8" x2="703" y2="141.8" class="grid"/>
+<text x="557" y="145.8" class="muted small" text-anchor="end">−24</text>
+<line x1="563" y1="172.9" x2="703" y2="172.9" class="grid"/>
+<text x="557" y="176.9" class="muted small" text-anchor="end">−36</text>
+<line x1="563" y1="204" x2="703" y2="204" class="grid"/>
+<text x="557" y="208" class="muted small" text-anchor="end">−48</text>
+<text x="703" y="56" class="title" text-anchor="end">Notch</text>
+<line x1="563" y1="87.3" x2="703" y2="87.3" class="ref thin"/>
+<polyline points="563,79.6 590.1,79.7 604,80.1 609.9,80.5 614.5,81.1 618,81.8 621.5,82.8 625,84.4 627.4,86 629.7,88.1 631.8,90.7 633.5,93.6 635.3,97.6 636.4,101.1 637.6,105.7 639.1,113.7 640.3,123.8 641.1,136 641.7,151.9 642.3,407 642.6,165 642.9,151.8 643.8,130.6 644.6,120.6 646.1,109.8 647.3,104.3 648.5,100.1 649.9,96.1 651.6,92.5 653.4,89.8 655.5,87.4 657.8,85.5 660.2,84 662.5,83 666,81.9 669.5,81.1 674.2,80.5 684.7,79.8 703,79.6" class="line r0" clip-path="url(#clip3)"/>
+<polyline points="563,79.6 588.7,79.8 597,80.1 602.9,80.5 607.5,81.1 612.1,82 615.7,83 619.2,84.6 622.7,87.1 625,89.3 627.4,92.4 629.4,96.1 631.2,100.2 632.9,105.6 634.4,111.5 635.6,117.4 636.7,125 637.6,131.8 638.8,143.9 639.4,151.9 640.5,174.3 641.4,206.8 641.7,224.2 642.3,526.2 642.6,250.4 642.9,223.9 643.4,192.7 644.1,174 644.6,161.7 645.8,143.9 647.6,126.9 648.7,118.9 649.9,112.7 651.1,107.6 652.8,101.7 654.6,97.2 656.7,93.2 659,89.8 661.3,87.4 663.7,85.6 667.2,83.6 670.7,82.3 675.4,81.2 680.1,80.5 685.9,80 692.9,79.7 703,79.6" class="line r3" clip-path="url(#clip3)"/>
+<clipPath id="clip4"><rect x="52" y="266" width="656" height="168"/></clipPath>
+<line x1="56" y1="270" x2="56" y2="430" class="grid"/>
+<text x="56" y="445" class="muted small" text-anchor="middle">20</text>
+<line x1="207" y1="270" x2="207" y2="430" class="grid"/>
+<text x="207" y="445" class="muted small" text-anchor="middle">100</text>
+<line x1="423" y1="270" x2="423" y2="430" class="grid"/>
+<text x="423" y="445" class="muted small" text-anchor="middle">1k</text>
+<line x1="639" y1="270" x2="639" y2="430" class="grid"/>
+<text x="639" y="445" class="muted small" text-anchor="middle">10k</text>
+<line x1="56" y1="284.5" x2="704" y2="284.5" class="grid"/>
+<text x="50" y="288.5" class="muted small" text-anchor="end">+24</text>
+<line x1="56" y1="313.6" x2="704" y2="313.6" class="grid"/>
+<text x="50" y="317.6" class="muted small" text-anchor="end">+12</text>
+<line x1="56" y1="342.7" x2="704" y2="342.7" class="grid"/>
+<text x="50" y="346.7" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="371.8" x2="704" y2="371.8" class="grid"/>
+<text x="50" y="375.8" class="muted small" text-anchor="end">−12</text>
+<line x1="56" y1="400.9" x2="704" y2="400.9" class="grid"/>
+<text x="50" y="404.9" class="muted small" text-anchor="end">−24</text>
+<line x1="56" y1="430" x2="704" y2="430" class="grid"/>
+<text x="50" y="434" class="muted small" text-anchor="end">−36</text>
+<text x="380" y="462" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="56" y="262" class="muted small" text-anchor="start">gain (dB)</text>
+<text x="704" y="262" class="title" text-anchor="end">Low-pass, 12 dB/octave: resonance 0, 33, 67 and 100%</text>
+<polyline points="56,342.7 299.8,342.8 332.5,342.9 358,343.4 379.6,344.3 390.5,345.1 398.6,345.9 406.7,347 414.8,348.4 423,350 431.1,352 439.2,354.3 447.4,356.9 457,360.3 466.3,363.8 488,372.7 516.6,385.3 554.5,402.8 587,418.4 603.3,426.6 614.1,432.2 624.9,438.2 635.8,444.4 646.6,451.1 652,454.7 662.9,462.5 668.3,466.8 673.7,471.4 679.1,476.5 684.6,482.3 690,488.8 695.4,496.6 700.8,506.1 704,512.9" class="line r0" clip-path="url(#clip4)"/>
+<text x="431" y="354" class="small" text-anchor="start">0%</text>
+<polyline points="56,342.7 169.4,342.6 235.1,342.4 283.5,341.7 316.1,340.7 332.5,339.8 343.1,339 353.9,338 363.4,336.8 374.3,335.1 385,332.9 393.2,330.8 408.2,326.4 413.6,325.2 417.6,324.8 419.1,324.8 423,325.3 424.5,325.7 428.4,327.2 431.1,328.7 433.8,330.3 439.2,334.1 455.5,346.2 463.6,351.9 477.2,360.5 489.5,367.8 505.7,376.8 522,385.3 587,417.8 608.7,429.1 619.5,434.9 630.4,441.1 641.2,447.6 652,454.6 662.9,462.4 668.3,466.7 673.7,471.4 679.1,476.5 684.6,482.2 690,488.8 695.4,496.5 700.8,506.1 704,512.9" class="line r1" clip-path="url(#clip4)"/>
+<text x="431" y="329.3" class="small" text-anchor="start">33%</text>
+<polyline points="56,342.7 197.1,342.6 235.1,342.3 267.2,342 294.4,341.3 316.1,340.5 332.5,339.5 348.7,338 363.4,335.9 370.2,334.6 375.7,333.4 381.1,331.9 386.5,330.1 391.9,327.9 395.9,326 401.3,322.7 404,320.7 406.7,318.4 409.5,315.7 412.2,312.6 419.1,303.1 420.3,301.7 423,300.5 424.5,301.5 425.7,302.9 428.4,307.5 433.8,317.4 436.5,321.8 440.7,327.7 446.1,334.1 451.5,339.6 458.2,345.6 466.3,351.9 474.4,357.6 482.6,362.9 489.5,367.1 500.3,373.3 511.2,379.3 532.8,390.6 592.4,420.5 608.7,429 619.5,434.9 630.4,441 641.2,447.6 652,454.6 662.9,462.4 668.3,466.7 673.7,471.4 679.1,476.5 684.6,482.2 690,488.8 695.4,496.5 700.8,506.1 704,512.9" class="line r2" clip-path="url(#clip4)"/>
+<text x="431" y="304.5" class="small" text-anchor="start">67%</text>
+<polyline points="56,342.7 207.9,342.5 251.1,342.2 283.5,341.6 310.7,340.7 332.5,339.4 348.7,337.9 358,336.7 364.8,335.6 371.6,334.2 379.6,332.1 385,330.4 390.5,328.2 395.9,325.5 398.6,323.8 402.7,320.8 406.7,317 409.5,313.8 412.2,309.9 414.8,304.7 417.6,297.4 419.1,292 420.3,286.3 423,275.8 424.5,281 425.7,287.6 428.4,299.7 429.8,304.7 431.1,308.4 433.8,314.7 435.3,317.7 439.2,324.4 441.9,328.3 444.7,331.7 447.4,334.8 451.5,339.2 458.2,345.3 466.3,351.7 477.2,359.3 488,366.1 500.3,373.3 511.2,379.2 527.4,387.8 587,417.8 608.7,429 619.5,434.9 630.4,441 641.2,447.6 652,454.6 662.9,462.4 668.3,466.7 673.7,471.4 679.1,476.5 684.6,482.2 690,488.8 695.4,496.5 700.8,506.1 704,512.9" class="line r3" clip-path="url(#clip4)"/>
+<text x="431" y="279.8" class="small" text-anchor="start">100%</text>
+</svg>

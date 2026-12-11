@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bit SFX code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Bit SFX pages">
+    <span class="component">Bit SFX</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Bit SFX: code architecture</h1>
+
+<p class="lede">Where the code lives and how to extend it. The algorithms are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/bit-core</code></td><td>All DSP, as plain Rust with no plugin or GUI dependencies. Tested offline with <code>crates/analysis</code>.</td></tr>
+    <tr><td><code>crates/bit-sfx</code></td><td>The nih-plug CLAP wrapper: parameters, their mapping to <code>bit-core</code> settings, and the egui editor. No DSP.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Widgets, theme and the preset system shared with the other plugins, the editor window (<code>editor::create</code>) and its persisted <code>EditorState</code> (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen</code></td><td>Regenerates the charts and the editor screenshot in these docs from the real code (<code>src/bit_sfx.rs</code>).</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="bit-core">bit-core</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td><code>MAX_CHANNELS</code> (2), <code>MAX_BREADTH</code> (64), <code>LATENCY</code> (63), <code>INPUT_LIMIT</code> (16), re-exports, <code>blend()</code></td></tr>
+    <tr><td><code>settings.rs</code></td><td><code>Settings</code> and its per-section structs; <code>Range</code> and the <code>*_RANGE</code> constants</td></tr>
+    <tr><td><code>processor.rs</code></td><td><code>BitSfx</code>: owns the state and runs the chain frame by frame</td></tr>
+    <tr><td><code>history.rs</code></td><td><code>History</code>: one channel's ring buffer of its last 128 inputs (lookahead and dry delay)</td></tr>
+    <tr><td><code>normalize.rs</code></td><td><code>NormalizeMode</code>; <code>WindowClock</code>, the window boundaries shared by all channels; <code>Window</code>, one channel's measurements of its current window</td></tr>
+    <tr><td><code>rate.rs</code></td><td><code>RateClock</code>, shared by the channels, counting down in hertz; <code>Hold</code>, one channel's held sample</td></tr>
+    <tr><td><code>bittify.rs</code></td><td>The quantiser</td></tr>
+    <tr><td><code>tone.rs</code></td><td><code>Tone</code>, one channel's filter pair, and <code>ToneCoefficients</code>, shared by the channels</td></tr>
+    <tr><td><code>filters.rs</code></td><td>TPT filters: <code>OnePole</code>, <code>Svf</code></td></tr>
+    <tr><td><code>tests/measurements.rs</code></td><td>The whole chain under hostile input, swept settings and broken sample rates</td></tr>
+  </tbody>
+</table></div>
+
+<h3>API</h3>
+
+<ul>
+  <li><code>BitSfx::new(sample_rate)</code>, <code>set_sample_rate</code> (which also resets) and <code>reset</code>.</li>
+  <li><code>process_frame(&amp;mut [f32], &amp;Settings)</code> processes one sample per channel, at most <code>MAX_CHANNELS</code>. Settings may change on every frame; that is how the plugin applies smoothing and sample-accurate automation.</li>
+  <li><code>process(&amp;mut [&amp;mut [f32]], &amp;Settings)</code> processes whole buffers with constant settings, for tests and <code>docs-gen</code>.</li>
+  <li><code>Settings</code> is plain data. <code>Settings::default()</code> is a clean pass-through (every section off, mix 1, gain 1), which is <em>not</em> the plugin's default: the plugin starts with Bittify and Tone on.</li>
+  <li>The processor clamps out-of-range settings. The plugin builds its parameter ranges from the same <code>*_RANGE</code> constants.</li>
+</ul>
+
+<h3>One frame through <code>process_frame</code></h3>
+
+<ol>
+  <li>The <code>WindowClock</code> ticks once for all channels and returns the frame's position in the current window and, when a window starts, its length. The <code>RateClock</code> ticks once too and says whether the channels take a new sample this frame.</li>
+  <li>Per channel:
+    <ol>
+      <li>Push the input into <code>History</code>, limited to ±<code>INPUT_LIMIT</code>, non-finite values as 0.</li>
+      <li>If a window starts, measure it once with <code>Window::measure</code>.</li>
+      <li><code>dry</code> is the sample <code>LATENCY</code> frames old; <code>wet</code> starts as <code>dry</code>.</li>
+      <li>Normalize, Rate, Bittify and Tone each transform <code>wet</code> if enabled. The <code>Hold</code> and the Tone filters run regardless, so switching Rate or Tone on does not click.</li>
+      <li>Output <code>blend(dry, wet, mix) * gain</code>.</li>
+    </ol>
+  </li>
+</ol>
+
+<p>The <a href="technical.html#signal-flow">signal-flow diagram</a> shows the same path.</p>
+
+<h2 id="bit-sfx">bit-sfx</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td><code>BitSfxPlugin</code>: the <code>Plugin</code> and <code>ClapPlugin</code> impls (CLAP id <code>tumeric-quest.bit-sfx</code>, stereo or mono) and, under the <code>vst3</code> feature, <code>Vst3Plugin</code>; the process loop and the latency report</td></tr>
+    <tr><td><code>params.rs</code></td><td><code>BitSfxParams</code> (ids, ranges, smoothing, the nested <code>PresetState</code> and plugin-ui's <code>EditorState</code>), the <code>Mode</code> enum, <code>next_settings()</code> and <code>preset_settings(&amp;preset)</code>, the DSP settings a preset makes, for tests</td></tr>
+    <tr><td><code>presets.rs</code></td><td>The <code>LIBRARY</code>: the user folder <code>bit-sfx</code>, <code>$TUMERIC_BIT_SFX_PRESETS</code>, and the factory presets in <code>presets/*.ron</code>, compiled in; the factory presets' test</td></tr>
+    <tr><td><code>editor.rs</code></td><td>The editor built from plugin-ui, with the shared <code>PresetBar</code> in its own header; <code>SIZE</code></td></tr>
+  </tbody>
+</table></div>
+
+<p><code>process</code> walks the buffer sample by sample: <code>params.next_settings()</code> advances every smoother one step and builds a <code>Settings</code>, the channel samples are copied into a fixed frame array, and <code>BitSfx::process_frame</code> runs. <code>initialize</code> sets the sample rate and reports <code>LATENCY</code>; <code>reset</code> clears the DSP state. While input is still inside the delay line, <code>process</code> returns <code>ProcessStatus::Tail(LATENCY)</code>, so a host that sleeps quiet plugins keeps calling until it has come out; otherwise it returns <code>Normal</code>, and hosts keep calling while the output is not quiet, which covers the filter tails.</p>
+
+<p class="note">Songs store automation by parameter id. The test <code>parameter_ids_never_change_and_texts_round_trip_through_a_host</code> pins the parameter and Mode variant ids; never rename or remove one. Display names can change freely.</p>
+
+<p>The editor is a header and one row of five <code>Section</code>s. The header is its own rather than plugin-ui's <code>editor::header</code>: the title and plugin-ui's <code>PresetBar</code>, with the latency on the right, laid out first so that the bar and Save As's name field keep clear of it. The Normalize section measures its mode selector, and the others add the same space above their knobs (<code>above_knobs</code>) so all nine knobs share one row. <code>create</code> opens it through plugin-ui's <code>editor::create</code> with a bar reading the user folder; <code>draw</code> draws it with the factory presets only, touching no files, and returns the area the header and the row use. <code>cargo run -p docs-gen -- bit-sfx</code> renders the editor into <code>docs/img/bit-sfx-editor.png</code>.</p>
+
+<p>The plugin's state holds three fields besides the parameters: <code>editor-state</code> and the preset bar's <code>preset-name</code> and <code>preset-file</code>. The bar adds no parameters, so automation and the importer's contract do not see it, and a state without its fields loads with the bar showing Init. A saved <code>editor-state</code> is read but its size is not restored: the window has one fixed size, <code>SIZE</code>.</p>
+
+<h2 id="adding-a-section">Adding a section</h2>
+
+<p>Say a "Wobble" section between Bittify and Tone:</p>
+
+<ol>
+  <li><strong>DSP.</strong> Add <code>src/wobble.rs</code> to bit-core. Keep per-channel state in one struct and anything shared between channels, such as coefficients, in another, as <code>tone.rs</code> does. New filter types go in <code>filters.rs</code>.</li>
+  <li><strong>Settings.</strong> Add <code>WobbleSettings { enabled, .. }</code> with a <code>Default</code> that is off, a field on <code>Settings</code>, and range constants for its continuous values. Export them from <code>lib.rs</code>.</li>
+  <li><strong>Chain.</strong> Add per-channel state to <code>Channel</code> (and clear it in <code>reset</code>), then transform <code>wet</code> at the right point in <code>process_frame</code>, guarded by <code>enabled</code>. Route strength-style controls through <code>blend</code> so 0% stays bit-exact. Any lookahead must fit within <code>LATENCY</code>, or <code>LATENCY</code> grows and changes the reported latency for every user.</li>
+  <li><strong>Tests.</strong> In <code>tests/measurements.rs</code>, add it to <code>everything_on()</code> so the hostile-input test covers it.</li>
+  <li><strong>Parameters.</strong> Add parameters with new, short, permanent ids (<code>wob_on</code>, <code>wob_rate</code>) in <code>params.rs</code>, map them in <code>next_settings</code>, and add them to <code>parameter_ids_never_change_and_texts_round_trip_through_a_host</code>.</li>
+  <li><strong>Editor.</strong> Add <code>Section::new("Wobble").switch(..)</code> with a knob per continuous control, add <code>above_knobs</code> of space before its knob row, and widen <code>SIZE</code> to fit it.</li>
+  <li><strong>Contract and docs.</strong> Add the parameters to the Bit SFX table in <code>ableton-import.md</code>, and either their kinds to <code>crates/als-import/src/contract.rs</code> or, if the importer never writes them, their ids to the ignored list in <code>crates/als-import/tests/contract_bit_sfx.rs</code> (<code>cargo test -p als-import --features verify-plugins</code> checks it). Add the controls to the user guide and the algorithm to How it works. Add a chart to <code>crates/docs-gen/src/bit_sfx.rs</code> if it explains better than prose, then run <code>cargo run -p docs-gen -- bit-sfx</code>.</li>
+</ol>
+
+</main>
+</body>
+</html>

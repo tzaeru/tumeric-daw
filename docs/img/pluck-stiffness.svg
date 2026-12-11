@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="270" viewBox="0 0 720 270" role="img">
+<title>Measured stretch of the partials of A3 for three stiffness settings, against the formula</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="270" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">B = 0.0001</text>
+<line x1="172" y1="18" x2="190" y2="18" class="line r1"/>
+<text x="196" y="22" class="" text-anchor="start">B = 0.0005</text>
+<line x1="288" y1="18" x2="306" y2="18" class="line r3"/>
+<text x="312" y="22" class="" text-anchor="start">B = 0.0015</text>
+<circle cx="413" cy="18" r="4" class="hollow ref"/>
+<text x="428" y="22" class="" text-anchor="start">measured</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="168"/></clipPath>
+<line x1="83" y1="58" x2="83" y2="218" class="grid"/>
+<text x="83" y="233" class="muted small" text-anchor="middle">1</text>
+<line x1="137" y1="58" x2="137" y2="218" class="grid"/>
+<text x="137" y="233" class="muted small" text-anchor="middle">2</text>
+<line x1="191" y1="58" x2="191" y2="218" class="grid"/>
+<line x1="245" y1="58" x2="245" y2="218" class="grid"/>
+<text x="245" y="233" class="muted small" text-anchor="middle">4</text>
+<line x1="299" y1="58" x2="299" y2="218" class="grid"/>
+<line x1="353" y1="58" x2="353" y2="218" class="grid"/>
+<text x="353" y="233" class="muted small" text-anchor="middle">6</text>
+<line x1="407" y1="58" x2="407" y2="218" class="grid"/>
+<line x1="461" y1="58" x2="461" y2="218" class="grid"/>
+<text x="461" y="233" class="muted small" text-anchor="middle">8</text>
+<line x1="515" y1="58" x2="515" y2="218" class="grid"/>
+<line x1="569" y1="58" x2="569" y2="218" class="grid"/>
+<text x="569" y="233" class="muted small" text-anchor="middle">10</text>
+<line x1="623" y1="58" x2="623" y2="218" class="grid"/>
+<line x1="677" y1="58" x2="677" y2="218" class="grid"/>
+<text x="677" y="233" class="muted small" text-anchor="middle">12</text>
+<line x1="56" y1="213.2" x2="704" y2="213.2" class="grid"/>
+<text x="50" y="217.2" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="174.4" x2="704" y2="174.4" class="grid"/>
+<text x="50" y="178.4" class="muted small" text-anchor="end">40</text>
+<line x1="56" y1="135.6" x2="704" y2="135.6" class="grid"/>
+<text x="50" y="139.6" class="muted small" text-anchor="end">80</text>
+<line x1="56" y1="96.8" x2="704" y2="96.8" class="grid"/>
+<text x="50" y="100.8" class="muted small" text-anchor="end">120</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">160</text>
+<text x="380" y="250" class="muted small" text-anchor="middle">partial of A3 (220 Hz)</text>
+<text x="56" y="50" class="muted small" text-anchor="start">cents above n × the fundamental</text>
+<polyline points="83,213.2 153.2,212.8 228.8,212.1 304.4,211.1 380,209.7 450.2,208.1 525.8,206.2 601.4,203.9 677,201.2" class="line r0" clip-path="url(#clip0)"/>
+<circle cx="83" cy="213.2" r="3.5" class="hollow r0"/>
+<circle cx="137" cy="212.9" r="3.5" class="hollow r0"/>
+<circle cx="191" cy="212.4" r="3.5" class="hollow r0"/>
+<circle cx="245" cy="211.8" r="3.5" class="hollow r0"/>
+<circle cx="299" cy="211.1" r="3.5" class="hollow r0"/>
+<circle cx="353" cy="210.1" r="3.5" class="hollow r0"/>
+<circle cx="407" cy="209.1" r="3.5" class="hollow r0"/>
+<circle cx="461" cy="207.9" r="3.5" class="hollow r0"/>
+<circle cx="515" cy="206.6" r="3.5" class="hollow r0"/>
+<circle cx="569" cy="205.1" r="3.5" class="hollow r0"/>
+<circle cx="623" cy="203.6" r="3.5" class="hollow r0"/>
+<circle cx="677" cy="202" r="3.5" class="hollow r0"/>
+<polyline points="83,213.2 115.4,212.5 153.2,211.4 191,209.8 228.8,207.8 261.2,205.8 299,203.1 336.8,200 374.6,196.6 412.4,192.7 450.2,188.4 488,183.8 525.8,178.8 563.6,173.4 601.4,167.7 639.2,161.6 677,155.2" class="line r1" clip-path="url(#clip0)"/>
+<circle cx="83" cy="213.2" r="3.5" class="hollow r1"/>
+<circle cx="137" cy="211.7" r="3.5" class="hollow r1"/>
+<circle cx="191" cy="209.4" r="3.5" class="hollow r1"/>
+<circle cx="245" cy="206.2" r="3.5" class="hollow r1"/>
+<circle cx="299" cy="202.2" r="3.5" class="hollow r1"/>
+<circle cx="353" cy="197.7" r="3.5" class="hollow r1"/>
+<circle cx="407" cy="192.6" r="3.5" class="hollow r1"/>
+<circle cx="461" cy="187.1" r="3.5" class="hollow r1"/>
+<circle cx="515" cy="181.4" r="3.5" class="hollow r1"/>
+<circle cx="569" cy="175.4" r="3.5" class="hollow r1"/>
+<circle cx="623" cy="169.4" r="3.5" class="hollow r1"/>
+<circle cx="677" cy="163.3" r="3.5" class="hollow r1"/>
+<polyline points="83,213.2 99.2,212.3 115.4,211.2 131.6,209.9 153.2,207.8 169.4,205.9 185.6,203.9 201.8,201.6 223.4,198.2 239.6,195.5 255.8,192.5 272,189.3 293.6,184.7 326,177.2 342.2,173.1 363.8,167.4 380,162.8 401.6,156.5 417.8,151.6 439.4,144.7 455.6,139.3 477.2,131.9 493.4,126.1 515,118.2 552.8,103.6 574.4,94.9 596,85.9 633.8,69.7 655.4,60.1 677,50.3" class="line r3" clip-path="url(#clip0)"/>
+<circle cx="83" cy="213.2" r="3.5" class="hollow r3"/>
+<circle cx="137" cy="208.4" r="3.5" class="hollow r3"/>
+<circle cx="191" cy="200.8" r="3.5" class="hollow r3"/>
+<circle cx="245" cy="190.8" r="3.5" class="hollow r3"/>
+<circle cx="299" cy="178.9" r="3.5" class="hollow r3"/>
+<circle cx="353" cy="165.7" r="3.5" class="hollow r3"/>
+<circle cx="407" cy="151.8" r="3.5" class="hollow r3"/>
+<circle cx="461" cy="137.5" r="3.5" class="hollow r3"/>
+<circle cx="515" cy="123.2" r="3.5" class="hollow r3"/>
+<circle cx="569" cy="109.2" r="3.5" class="hollow r3"/>
+<circle cx="623" cy="95.1" r="3.5" class="hollow r3"/>
+<circle cx="677" cy="70.1" r="3.5" class="hollow r3"/>
+</svg>

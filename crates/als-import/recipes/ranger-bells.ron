@@ -1,0 +1,47 @@
+// Approximates "Ranger Bells" (Live's Drift; witch3): a bell whose notes ring mostly in two
+// partials, 1.36 and 3 times the played pitch, with only a trace of the fundamental.
+// Drift makes it with its cycling envelope modulating the oscillators at audio rate; what
+// matters for the sound is where the partials land, read from the user's render of witch3
+// (its first bar is the bells alone: a strong partial near 486 Hz on F4, the third harmonics of
+// each note, a weak fundamental). Chain 1 is the 1.36x partial, chain 2 the 3x one, a little
+// apart in the stereo field for Drift's stereo voice mode, with the original's 5 s decay. The
+// voice filter is Drift's low-pass at 1.7 kHz with 59 % key tracking.
+// Approximate: Drift's analogue drift and its slow pitch wander (the render sits 10 to 40
+// cents sharp at times) are left out; the delays, reverb and chorus are effects, not part of
+// this recipe.
+// Drift's resonance 0.34 is set as the same Q on Tumeric FM's resonance scale.
+(
+    format: 1,
+    name: "Ranger Bells",
+    params: {
+        "c1_car_wave": "sine",
+        "c1_car_crs": 1,
+        "c1_car_fine": 0.36,
+        "c1_car_lvl": 0.7,
+        "c1_car_vel": 0.19,
+        "c1_car_atk": 0.2,
+        "c1_car_dec": 5100,
+        "c1_car_sus": 0,
+        "c1_car_rel": 5500,
+        "c1_ma_on": false,
+        "c2_on": true,
+        "c2_car_wave": "sine",
+        "c2_car_crs": 3,
+        "c2_car_lvl": 1.0,
+        "c2_car_vel": 0.19,
+        "c2_car_atk": 0.2,
+        "c2_car_dec": 5100,
+        "c2_car_sus": 0,
+        "c2_car_rel": 5500,
+        "c2_ma_on": false,
+        "mx_c1_pan": -0.3,
+        "mx_c2_pan": 0.3,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "12",
+        "flt_cut": 1700,
+        "flt_res": 0.419,
+        "flt_key": 0.59,
+        "mx_gain": 1.3,
+    },
+)

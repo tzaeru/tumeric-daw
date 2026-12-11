@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img">
+<title>Worst alias of a sawtooth against the note, for each oversampling factor</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="300" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line input"/>
+<text x="80" y="22" class="" text-anchor="start">1×</text>
+<line x1="116" y1="18" x2="134" y2="18" class="line ref"/>
+<text x="140" y="22" class="" text-anchor="start">2×</text>
+<line x1="176" y1="18" x2="194" y2="18" class="line r0"/>
+<text x="200" y="22" class="" text-anchor="start">4×</text>
+<line x1="236" y1="18" x2="254" y2="18" class="line r1"/>
+<text x="260" y="22" class="" text-anchor="start">8×</text>
+<line x1="296" y1="18" x2="314" y2="18" class="line r2"/>
+<text x="320" y="22" class="" text-anchor="start">16× (default)</text>
+<line x1="433" y1="18" x2="451" y2="18" class="line r3"/>
+<text x="457" y="22" class="" text-anchor="start">32×</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="188"/></clipPath>
+<line x1="73.1" y1="58" x2="73.1" y2="238" class="grid"/>
+<text x="73.1" y="253" class="muted small" text-anchor="middle">C4</text>
+<line x1="277.7" y1="58" x2="277.7" y2="238" class="grid"/>
+<text x="277.7" y="253" class="muted small" text-anchor="middle">C5</text>
+<line x1="482.3" y1="58" x2="482.3" y2="238" class="grid"/>
+<text x="482.3" y="253" class="muted small" text-anchor="middle">C6</text>
+<line x1="686.9" y1="58" x2="686.9" y2="238" class="grid"/>
+<text x="686.9" y="253" class="muted small" text-anchor="middle">C7</text>
+<line x1="56" y1="238" x2="704" y2="238" class="grid"/>
+<text x="50" y="242" class="muted small" text-anchor="end">−80</text>
+<line x1="56" y1="186.6" x2="704" y2="186.6" class="grid"/>
+<text x="50" y="190.6" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="135.1" x2="704" y2="135.1" class="grid"/>
+<text x="50" y="139.1" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="83.7" x2="704" y2="83.7" class="grid"/>
+<text x="50" y="87.7" class="muted small" text-anchor="end">−20</text>
+<text x="380" y="270" class="muted small" text-anchor="middle">sawtooth note at 48 kHz (C4 is 262 Hz, C7 2093 Hz)</text>
+<text x="56" y="50" class="muted small" text-anchor="start">worst alias re the fundamental (dB)</text>
+<line x1="56" y1="186.6" x2="704" y2="186.6" class="axis"/>
+<polyline points="73.1,135.5 175.4,131.7 277.7,121.3 380,116.2 482.3,103.1 584.6,100.7 686.9,91.3" class="line input" clip-path="url(#clip0)"/>
+<polyline points="73.1,175.4 175.4,151.6 277.7,143 380,136.2 482.3,125.2 584.6,120.9 686.9,113.3" class="line ref" clip-path="url(#clip0)"/>
+<polyline points="73.1,175.4 175.4,171.4 277.7,161.1 380,155.9 482.3,143 584.6,140.5 686.9,132.9" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="73.1,191.9 175.4,187.7 277.7,177.6 380,172.2 482.3,160.3 584.6,157 686.9,148.4" class="line r1" clip-path="url(#clip0)"/>
+<polyline points="73.1,207.9 175.4,203 277.7,193.6 380,187.9 482.3,175.5 584.6,172.4 686.9,167.1" class="line r2" clip-path="url(#clip0)"/>
+<polyline points="175.4,218.6 277.7,209.5 380,203.1 482.3,191.3 584.6,187.2 686.9,179.4" class="line r3" clip-path="url(#clip0)"/>
+</svg>

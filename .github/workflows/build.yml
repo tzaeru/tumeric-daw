@@ -1,0 +1,116 @@
+# Builds Tumeric DAW for Linux, Windows and macOS on every push, and publishes the builds:
+# a push to main replaces the "latest" pre-release, a tag like v1.0 makes a release of its own.
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # The same lists as the justfile's `bundle` and `binaries` recipes.
+  PLUGINS: -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p bit-sfx -p fx-plugins -p sampler
+  PROGRAMS: -p player -p render -p standalone -p als-import
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # An older Ubuntu, so that the build also runs on distributions with an older glibc.
+          - name: Linux
+            os: ubuntu-24.04
+            archive: tumeric-daw-linux-x86_64.tar.gz
+          - name: Windows
+            os: windows-latest
+            archive: tumeric-daw-windows-x86_64.zip
+          - name: macOS
+            os: macos-latest
+            archive: tumeric-daw-macos-arm64.tar.gz
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            libasound2-dev libdbus-1-dev libx11-xcb-dev libxcb1-dev libgl-dev
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Bundle the plugins
+        run: cargo xtask bundle $PLUGINS --release
+
+      - name: Build the programs
+        run: cargo build --release --locked $PROGRAMS
+
+      - name: Package
+        run: |
+          cargo xtask package
+          cd target/package
+          if [[ "${{ matrix.archive }}" == *.zip ]]; then
+            7z a -tzip "${{ matrix.archive }}" tumeric-daw
+          else
+            tar -czf "${{ matrix.archive }}" tumeric-daw
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.archive }}
+          path: target/package/${{ matrix.archive }}
+          if-no-files-found: error
+          # The archive is compressed already.
+          compression-level: 0
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NOTES: >-
+        Unpack and run music-maker. README.txt in the archive has the rest, including the one
+        command an unsigned build needs on macOS. Developed and tested on Linux: the Windows
+        and macOS builds have seen little use.
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish a release for the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "$NOTES" --generate-notes
+
+      # The tag "latest" is deleted and made again so that it points at the commit that was built.
+      - name: Replace the latest build
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/* --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes "Built from $GITHUB_SHA. $NOTES"

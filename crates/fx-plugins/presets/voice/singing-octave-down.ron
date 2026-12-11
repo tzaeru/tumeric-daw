@@ -1,0 +1,11 @@
+// A woman's sung line as a man would sing it: an octave down, so it stays in key, with Gender all
+// the way down for his lower resonances. Tuning is off.
+(
+    format: 1,
+    name: "Octave Down Singing",
+    params: {
+        "gender": -1,
+        "semitones": -12,
+        "amount": 0,
+    },
+)

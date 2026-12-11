@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440" role="img">
+<title>A 1 kHz sine at 48 kHz through Rate at 8 kHz: each value is held for six samples, and the spectrum gains images of the tone around 8, 16 and 24 kHz</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="440" rx="6"/>
+<line x1="56" y1="20" x2="74" y2="20" class="line input"/>
+<text x="80" y="24" class="" text-anchor="start">Input</text>
+<line x1="137" y1="20" x2="155" y2="20" class="line output"/>
+<text x="161" y="24" class="" text-anchor="start">Output</text>
+<clipPath id="clip0"><rect x="52" y="60" width="656" height="128"/></clipPath>
+<line x1="59.4" y1="64" x2="59.4" y2="184" class="grid"/>
+<text x="59.4" y="199" class="muted small" text-anchor="middle">0</text>
+<line x1="167.4" y1="64" x2="167.4" y2="184" class="grid"/>
+<text x="167.4" y="199" class="muted small" text-anchor="middle">16</text>
+<line x1="275.4" y1="64" x2="275.4" y2="184" class="grid"/>
+<text x="275.4" y="199" class="muted small" text-anchor="middle">32</text>
+<line x1="383.4" y1="64" x2="383.4" y2="184" class="grid"/>
+<text x="383.4" y="199" class="muted small" text-anchor="middle">48</text>
+<line x1="491.4" y1="64" x2="491.4" y2="184" class="grid"/>
+<text x="491.4" y="199" class="muted small" text-anchor="middle">64</text>
+<line x1="599.4" y1="64" x2="599.4" y2="184" class="grid"/>
+<text x="599.4" y="199" class="muted small" text-anchor="middle">80</text>
+<line x1="707.4" y1="64" x2="707.4" y2="184" class="grid"/>
+<text x="707.4" y="199" class="muted small" text-anchor="middle">96</text>
+<line x1="56" y1="184" x2="704" y2="184" class="grid"/>
+<text x="50" y="188" class="muted small" text-anchor="end">−1</text>
+<line x1="56" y1="124" x2="704" y2="124" class="grid"/>
+<text x="50" y="128" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="64" x2="704" y2="64" class="grid"/>
+<text x="50" y="68" class="muted small" text-anchor="end">1</text>
+<text x="380" y="216" class="muted small" text-anchor="middle">sample</text>
+<text x="56" y="56" class="title" text-anchor="start">Rate 8 kHz: a new sample every 6</text>
+<polyline points="59.4,124 72.9,111.6 79.6,105.6 86.4,100 93.1,94.8 99.9,90.1 106.6,85.9 113.4,82.4 120.1,79.7 126.9,77.6 133.6,76.4 140.4,76 147.1,76.4 153.9,77.6 160.6,79.7 167.4,82.4 174.1,85.9 180.9,90.1 187.6,94.8 194.4,100 201.1,105.6 214.6,117.7 234.9,136.4 241.6,142.4 248.4,148 255.1,153.2 261.9,157.9 268.6,162.1 275.4,165.6 282.1,168.3 288.9,170.4 295.6,171.6 302.4,172 309.1,171.6 315.9,170.4 322.6,168.3 329.4,165.6 336.1,162.1 342.9,157.9 349.6,153.2 356.4,148 363.1,142.4 369.9,136.4 390.1,117.7 403.6,105.6 410.4,100 417.1,94.8 423.9,90.1 430.6,85.9 437.4,82.4 444.1,79.7 450.9,77.6 457.6,76.4 464.4,76 471.1,76.4 477.9,77.6 484.6,79.7 491.4,82.4 498.1,85.9 504.9,90.1 511.6,94.8 518.4,100 525.1,105.6 538.6,117.7 558.9,136.4 565.6,142.4 572.4,148 579.1,153.2 585.9,157.9 592.6,162.1 599.4,165.6 606.1,168.3 612.9,170.4 619.6,171.6 626.4,172 633.1,171.6 639.9,170.4 646.6,168.3 653.4,165.6 660.1,162.1 666.9,157.9 673.6,153.2 680.4,148 687.1,142.4 700.6,130.3" class="line input thin" clip-path="url(#clip0)"/>
+<polyline points="59.4,124 79.6,124 79.6,105.6 120.1,105.6 120.1,79.7 201.1,79.7 201.1,105.6 241.6,105.6 241.6,142.4 282.1,142.4 282.1,168.3 363.1,168.3 363.1,142.4 403.6,142.4 403.6,105.6 444.1,105.6 444.1,79.7 525.1,79.7 525.1,105.6 565.6,105.6 565.6,142.4 606.1,142.4 606.1,168.3 687.1,168.3 687.1,142.4 700.6,142.4" class="line output" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="52" y="244" width="656" height="148"/></clipPath>
+<line x1="56" y1="248" x2="56" y2="388" class="grid"/>
+<text x="56" y="403" class="muted small" text-anchor="middle">0k</text>
+<line x1="164" y1="248" x2="164" y2="388" class="grid"/>
+<text x="164" y="403" class="muted small" text-anchor="middle">4k</text>
+<line x1="272" y1="248" x2="272" y2="388" class="grid"/>
+<text x="272" y="403" class="muted small" text-anchor="middle">8k</text>
+<line x1="380" y1="248" x2="380" y2="388" class="grid"/>
+<text x="380" y="403" class="muted small" text-anchor="middle">12k</text>
+<line x1="488" y1="248" x2="488" y2="388" class="grid"/>
+<text x="488" y="403" class="muted small" text-anchor="middle">16k</text>
+<line x1="596" y1="248" x2="596" y2="388" class="grid"/>
+<text x="596" y="403" class="muted small" text-anchor="middle">20k</text>
+<line x1="704" y1="248" x2="704" y2="388" class="grid"/>
+<text x="704" y="403" class="muted small" text-anchor="middle">24k</text>
+<line x1="56" y1="257.8" x2="704" y2="257.8" class="grid"/>
+<text x="50" y="261.8" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="290.3" x2="704" y2="290.3" class="grid"/>
+<text x="50" y="294.3" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="322.9" x2="704" y2="322.9" class="grid"/>
+<text x="50" y="326.9" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="355.4" x2="704" y2="355.4" class="grid"/>
+<text x="50" y="359.4" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="388" x2="704" y2="388" class="grid"/>
+<text x="50" y="392" class="muted small" text-anchor="end">−80</text>
+<text x="380" y="420" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="56" y="240" class="muted small" text-anchor="start">level against the tone (dB)</text>
+<text x="704" y="240" class="title" text-anchor="end">Images at 8k ± 1k, 16k ± 1k, 24k − 1k</text>
+<line x1="272" y1="248" x2="272" y2="388" class="ref thin"/>
+<line x1="488" y1="248" x2="488" y2="388" class="ref thin"/>
+<polyline points="56.7,388 81,388 82.3,267.6 83.7,257.8 85,388 243,388 244.3,294.6 245.7,284.8 247,388 297,388 298.3,297.8 299.7,288 301,388 459,388 460.3,303.5 461.7,293.7 463,388 513,388 514.3,304.6 515.7,294.8 517,388 675,388 676.3,306.1 677.7,296.3 679,388 703.3,388" class="line output" clip-path="url(#clip1)"/>
+</svg>

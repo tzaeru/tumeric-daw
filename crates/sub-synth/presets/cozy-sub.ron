@@ -1,0 +1,35 @@
+// A round, deep bass that stays the same size on every note and every speaker. A sine with a
+// little harmonic colour and a sine sub an octave below, under a soft 24 dB low-pass that
+// follows the keyboard. A touch of Warm drive rounds the attack, the high-pass at 28 Hz with a
+// little resonance tightens the lowest notes, and Phantom gives back, as harmonics a laptop
+// speaker plays, what such a speaker takes from the low notes. Legato with a short glide, for
+// one line at a time.
+(
+    format: 1,
+    name: "Cozy Sub",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 35,
+        "src_saw": 0,
+        "src_sine": 1,
+        "src_harm": 0.22,
+        "src_sub": 0.45,
+        "drv_amt": 0.18,
+        "drv_curve": "warm",
+        "hp_cut": 28,
+        "hp_res": 0.25,
+        "lp_cut": 900,
+        "lp_res": 0.05,
+        "lp_key": 0.6,
+        "amp_atk": 4,
+        "amp_dec": 600,
+        "amp_sus": 0.85,
+        "amp_rel": 110,
+        "amp_vel": 0.3,
+        "ph_amt": 0.7,
+        "ph_spk": 180,
+        "eq_high": -3,
+        "eq_highhz": 5000,
+        "out_level": 0.24,
+    },
+)

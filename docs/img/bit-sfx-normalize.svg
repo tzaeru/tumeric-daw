@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="454" viewBox="0 0 720 454" role="img">
+<title>A 1 kHz sine through Normalize at breadth 8: Peak-keep keeps one peak per window and flattens the rest to the quietest sample; Hold repeats each window's first sample</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="454" rx="6"/>
+<line x1="56" y1="20" x2="74" y2="20" class="line input"/>
+<text x="80" y="24" class="" text-anchor="start">Input</text>
+<line x1="137" y1="20" x2="155" y2="20" class="line output"/>
+<text x="161" y="24" class="" text-anchor="start">Output</text>
+<clipPath id="clip0"><rect x="52" y="60" width="656" height="148"/></clipPath>
+<line x1="59.4" y1="64" x2="59.4" y2="204" class="grid"/>
+<text x="59.4" y="219" class="muted small" text-anchor="middle">0</text>
+<line x1="167.4" y1="64" x2="167.4" y2="204" class="grid"/>
+<text x="167.4" y="219" class="muted small" text-anchor="middle">16</text>
+<line x1="275.4" y1="64" x2="275.4" y2="204" class="grid"/>
+<text x="275.4" y="219" class="muted small" text-anchor="middle">32</text>
+<line x1="383.4" y1="64" x2="383.4" y2="204" class="grid"/>
+<text x="383.4" y="219" class="muted small" text-anchor="middle">48</text>
+<line x1="491.4" y1="64" x2="491.4" y2="204" class="grid"/>
+<text x="491.4" y="219" class="muted small" text-anchor="middle">64</text>
+<line x1="599.4" y1="64" x2="599.4" y2="204" class="grid"/>
+<text x="599.4" y="219" class="muted small" text-anchor="middle">80</text>
+<line x1="707.4" y1="64" x2="707.4" y2="204" class="grid"/>
+<text x="707.4" y="219" class="muted small" text-anchor="middle">96</text>
+<line x1="56" y1="204" x2="704" y2="204" class="grid"/>
+<text x="50" y="208" class="muted small" text-anchor="end">−1</text>
+<line x1="56" y1="134" x2="704" y2="134" class="grid"/>
+<text x="50" y="138" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="64" x2="704" y2="64" class="grid"/>
+<text x="50" y="68" class="muted small" text-anchor="end">1</text>
+<rect x="56" y="64" width="54" height="140" class="band"/>
+<rect x="164" y="64" width="54" height="140" class="band"/>
+<rect x="272" y="64" width="54" height="140" class="band"/>
+<rect x="380" y="64" width="54" height="140" class="band"/>
+<rect x="488" y="64" width="54" height="140" class="band"/>
+<rect x="596" y="64" width="54" height="140" class="band"/>
+<text x="56" y="56" class="title" text-anchor="start">Peak-keep, breadth 8</text>
+<polyline points="59.4,134 72.9,119.5 79.6,112.6 86.4,106 93.1,99.9 99.9,94.4 106.6,89.6 113.4,85.5 120.1,82.3 126.9,79.9 133.6,78.5 140.4,78 147.1,78.5 153.9,79.9 160.6,82.3 167.4,85.5 174.1,89.6 180.9,94.4 187.6,99.9 194.4,106 201.1,112.6 214.6,126.7 234.9,148.5 241.6,155.4 248.4,162 255.1,168.1 261.9,173.6 268.6,178.4 275.4,182.5 282.1,185.7 288.9,188.1 295.6,189.5 302.4,190 309.1,189.5 315.9,188.1 322.6,185.7 329.4,182.5 336.1,178.4 342.9,173.6 349.6,168.1 356.4,162 363.1,155.4 369.9,148.5 390.1,126.7 403.6,112.6 410.4,106 417.1,99.9 423.9,94.4 430.6,89.6 437.4,85.5 444.1,82.3 450.9,79.9 457.6,78.5 464.4,78 471.1,78.5 477.9,79.9 484.6,82.3 491.4,85.5 498.1,89.6 504.9,94.4 511.6,99.9 518.4,106 525.1,112.6 538.6,126.7 558.9,148.5 565.6,155.4 572.4,162 579.1,168.1 585.9,173.6 592.6,178.4 599.4,182.5 606.1,185.7 612.9,188.1 619.6,189.5 626.4,190 633.1,189.5 639.9,188.1 646.6,185.7 653.4,182.5 660.1,178.4 666.9,173.6 673.6,168.1 680.4,162 687.1,155.4 700.6,141.3" class="line input thin" clip-path="url(#clip0)"/>
+<polyline points="59.4,134 99.9,134 106.6,89.6 113.4,85.5 133.6,85.5 140.4,78 147.1,85.5 167.4,85.5 174.1,126.7 214.6,126.7 221.4,134 261.9,134 268.6,178.4 275.4,182.5 295.6,182.5 302.4,190 309.1,182.5 329.4,182.5 336.1,141.3 376.6,141.3 383.4,134 423.9,134 430.6,89.6 437.4,85.5 457.6,85.5 464.4,78 471.1,85.5 491.4,85.5 498.1,126.7 538.6,126.7 545.4,134 585.9,134 592.6,178.4 599.4,182.5 619.6,182.5 626.4,190 633.1,182.5 653.4,182.5 660.1,141.3 700.6,141.3" class="line output" clip-path="url(#clip0)"/>
+<circle cx="59.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="66.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="72.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="79.6" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="86.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="93.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="99.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="106.6" cy="89.6" r="2.5" class="output-fill ring"/>
+<circle cx="113.4" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="120.1" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="126.9" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="133.6" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="140.4" cy="78" r="2.5" class="output-fill ring"/>
+<circle cx="147.1" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="153.9" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="160.6" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="167.4" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="174.1" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="180.9" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="187.6" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="194.4" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="201.1" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="207.9" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="214.6" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="221.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="228.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="234.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="241.6" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="248.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="255.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="261.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="268.6" cy="178.4" r="2.5" class="output-fill ring"/>
+<circle cx="275.4" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="282.1" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="288.9" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="295.6" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="302.4" cy="190" r="2.5" class="output-fill ring"/>
+<circle cx="309.1" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="315.9" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="322.6" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="329.4" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="336.1" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="342.9" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="349.6" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="356.4" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="363.1" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="369.9" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="376.6" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="383.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="390.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="396.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="403.6" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="410.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="417.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="423.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="430.6" cy="89.6" r="2.5" class="output-fill ring"/>
+<circle cx="437.4" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="444.1" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="450.9" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="457.6" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="464.4" cy="78" r="2.5" class="output-fill ring"/>
+<circle cx="471.1" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="477.9" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="484.6" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="491.4" cy="85.5" r="2.5" class="output-fill ring"/>
+<circle cx="498.1" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="504.9" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="511.6" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="518.4" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="525.1" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="531.9" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="538.6" cy="126.7" r="2.5" class="output-fill ring"/>
+<circle cx="545.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="552.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="558.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="565.6" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="572.4" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="579.1" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="585.9" cy="134" r="2.5" class="output-fill ring"/>
+<circle cx="592.6" cy="178.4" r="2.5" class="output-fill ring"/>
+<circle cx="599.4" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="606.1" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="612.9" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="619.6" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="626.4" cy="190" r="2.5" class="output-fill ring"/>
+<circle cx="633.1" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="639.9" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="646.6" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="653.4" cy="182.5" r="2.5" class="output-fill ring"/>
+<circle cx="660.1" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="666.9" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="673.6" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="680.4" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="687.1" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="693.9" cy="141.3" r="2.5" class="output-fill ring"/>
+<circle cx="700.6" cy="141.3" r="2.5" class="output-fill ring"/>
+<clipPath id="clip1"><rect x="52" y="256" width="656" height="148"/></clipPath>
+<line x1="59.4" y1="260" x2="59.4" y2="400" class="grid"/>
+<text x="59.4" y="415" class="muted small" text-anchor="middle">0</text>
+<line x1="167.4" y1="260" x2="167.4" y2="400" class="grid"/>
+<text x="167.4" y="415" class="muted small" text-anchor="middle">16</text>
+<line x1="275.4" y1="260" x2="275.4" y2="400" class="grid"/>
+<text x="275.4" y="415" class="muted small" text-anchor="middle">32</text>
+<line x1="383.4" y1="260" x2="383.4" y2="400" class="grid"/>
+<text x="383.4" y="415" class="muted small" text-anchor="middle">48</text>
+<line x1="491.4" y1="260" x2="491.4" y2="400" class="grid"/>
+<text x="491.4" y="415" class="muted small" text-anchor="middle">64</text>
+<line x1="599.4" y1="260" x2="599.4" y2="400" class="grid"/>
+<text x="599.4" y="415" class="muted small" text-anchor="middle">80</text>
+<line x1="707.4" y1="260" x2="707.4" y2="400" class="grid"/>
+<text x="707.4" y="415" class="muted small" text-anchor="middle">96</text>
+<line x1="56" y1="400" x2="704" y2="400" class="grid"/>
+<text x="50" y="404" class="muted small" text-anchor="end">−1</text>
+<line x1="56" y1="330" x2="704" y2="330" class="grid"/>
+<text x="50" y="334" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="260" x2="704" y2="260" class="grid"/>
+<text x="50" y="264" class="muted small" text-anchor="end">1</text>
+<text x="380" y="432" class="muted small" text-anchor="middle">sample</text>
+<rect x="56" y="260" width="54" height="140" class="band"/>
+<rect x="164" y="260" width="54" height="140" class="band"/>
+<rect x="272" y="260" width="54" height="140" class="band"/>
+<rect x="380" y="260" width="54" height="140" class="band"/>
+<rect x="488" y="260" width="54" height="140" class="band"/>
+<rect x="596" y="260" width="54" height="140" class="band"/>
+<text x="56" y="252" class="title" text-anchor="start">Hold, breadth 8</text>
+<polyline points="59.4,330 72.9,315.5 79.6,308.6 86.4,302 93.1,295.9 99.9,290.4 106.6,285.6 113.4,281.5 120.1,278.3 126.9,275.9 133.6,274.5 140.4,274 147.1,274.5 153.9,275.9 160.6,278.3 167.4,281.5 174.1,285.6 180.9,290.4 187.6,295.9 194.4,302 201.1,308.6 214.6,322.7 234.9,344.5 241.6,351.4 248.4,358 255.1,364.1 261.9,369.6 268.6,374.4 275.4,378.5 282.1,381.7 288.9,384.1 295.6,385.5 302.4,386 309.1,385.5 315.9,384.1 322.6,381.7 329.4,378.5 336.1,374.4 342.9,369.6 349.6,364.1 356.4,358 363.1,351.4 369.9,344.5 390.1,322.7 403.6,308.6 410.4,302 417.1,295.9 423.9,290.4 430.6,285.6 437.4,281.5 444.1,278.3 450.9,275.9 457.6,274.5 464.4,274 471.1,274.5 477.9,275.9 484.6,278.3 491.4,281.5 498.1,285.6 504.9,290.4 511.6,295.9 518.4,302 525.1,308.6 538.6,322.7 558.9,344.5 565.6,351.4 572.4,358 579.1,364.1 585.9,369.6 592.6,374.4 599.4,378.5 606.1,381.7 612.9,384.1 619.6,385.5 626.4,386 633.1,385.5 639.9,384.1 646.6,381.7 653.4,378.5 660.1,374.4 666.9,369.6 673.6,364.1 680.4,358 687.1,351.4 700.6,337.3" class="line input thin" clip-path="url(#clip1)"/>
+<polyline points="59.4,330 106.6,330 113.4,281.5 214.6,281.5 221.4,330 268.6,330 275.4,378.5 376.6,378.5 383.4,330 430.6,330 437.4,281.5 538.6,281.5 545.4,330 592.6,330 599.4,378.5 700.6,378.5" class="line output" clip-path="url(#clip1)"/>
+<circle cx="59.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="66.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="72.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="79.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="86.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="93.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="99.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="106.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="113.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="120.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="126.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="133.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="140.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="147.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="153.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="160.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="167.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="174.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="180.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="187.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="194.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="201.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="207.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="214.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="221.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="228.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="234.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="241.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="248.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="255.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="261.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="268.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="275.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="282.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="288.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="295.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="302.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="309.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="315.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="322.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="329.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="336.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="342.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="349.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="356.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="363.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="369.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="376.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="383.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="390.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="396.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="403.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="410.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="417.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="423.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="430.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="437.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="444.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="450.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="457.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="464.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="471.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="477.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="484.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="491.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="498.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="504.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="511.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="518.4" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="525.1" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="531.9" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="538.6" cy="281.5" r="2.5" class="output-fill ring"/>
+<circle cx="545.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="552.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="558.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="565.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="572.4" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="579.1" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="585.9" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="592.6" cy="330" r="2.5" class="output-fill ring"/>
+<circle cx="599.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="606.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="612.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="619.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="626.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="633.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="639.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="646.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="653.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="660.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="666.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="673.6" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="680.4" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="687.1" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="693.9" cy="378.5" r="2.5" class="output-fill ring"/>
+<circle cx="700.6" cy="378.5" r="2.5" class="output-fill ring"/>
+</svg>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric DAW</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="index.html" aria-current="page">Tumeric DAW</a>
+</div></header>
+<main>
+
+<h1>Tumeric DAW</h1>
+
+<p class="lede">Music Maker for composing songs, the CLAP synths and effects it comes with, and the host, engine and tools underneath. Building and installing are in the workspace's <a href="../README.md">README</a>.</p>
+
+<p>Each part has up to three pages: a <strong>user guide</strong> (what the controls do and how to get a sound), <strong>how it works</strong> (the DSP, with charts made from the real code) and the <strong>code architecture</strong> (crates, modules, where to change things).</p>
+
+<h2 id="instruments">Instruments</h2>
+
+<div class="components">
+  <section class="component-card">
+    <h3>Tumeric FM</h3>
+    <p>Two-chain FM synth, phase modulation first, with a filter per voice.</p>
+    <ul>
+      <li><a href="fm-synth/user-guide.html">User guide</a></li>
+      <li><a href="fm-synth/technical.html">How it works</a></li>
+      <li><a href="fm-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Hybrid</h3>
+    <p>Three-oscillator subtractive synth whose oscillators are FM operators: unison, three filters with drive and filter FM.</p>
+    <ul>
+      <li><a href="hybrid-synth/user-guide.html">User guide</a></li>
+      <li><a href="hybrid-synth/technical.html">How it works</a></li>
+      <li><a href="hybrid-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Sub</h3>
+    <p>One-oscillator subtractive synth for cozy, even basses, leads and textures, with Phantom harmonics for small speakers.</p>
+    <ul>
+      <li><a href="sub-synth/user-guide.html">User guide</a></li>
+      <li><a href="sub-synth/technical.html">How it works</a></li>
+      <li><a href="sub-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric LA</h3>
+    <p>MT-32-style synth: partial pairs with built-in attack transients, resonant filters and ring modulation.</p>
+    <ul>
+      <li><a href="la-synth/user-guide.html">User guide</a></li>
+      <li><a href="la-synth/technical.html">How it works</a></li>
+      <li><a href="la-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Chip</h3>
+    <p>C64 SID-style synth: the chip's oscillators and filter, arpeggios and C64 player tricks.</p>
+    <ul>
+      <li><a href="chip-synth/user-guide.html">User guide</a></li>
+      <li><a href="chip-synth/technical.html">How it works</a></li>
+      <li><a href="chip-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Pluck</h3>
+    <p>Physically modelled plucked and struck strings: courses, a resonant body, sympathetic strings and tremolo picking.</p>
+    <ul>
+      <li><a href="pluck-synth/user-guide.html">User guide</a></li>
+      <li><a href="pluck-synth/technical.html">How it works</a></li>
+      <li><a href="pluck-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Vox</h3>
+    <p>A formant voice that says short words, "oi", "hmm", "moi!": gender, depth, age and mood sliders, built-in words and your own.</p>
+    <ul>
+      <li><a href="vox-synth/user-guide.html">User guide</a></li>
+      <li><a href="vox-synth/technical.html">How it works</a></li>
+      <li><a href="vox-synth/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Sampler</h3>
+    <p>Drum kits, pitched sounds, loops and audio clips that follow the song tempo.</p>
+    <ul>
+      <li><a href="sampler/user-guide.html">User guide</a></li>
+      <li><a href="sampler/technical.html">How it works</a></li>
+      <li><a href="sampler/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+</div>
+
+<h2 id="effects">Effects</h2>
+
+<div class="components">
+  <section class="component-card">
+    <h3>Tumeric Effects</h3>
+    <p>Everyday effects in one bundle: filters, delays and reverbs, modulation, tape and drive, dynamics and ducking, EQ, utility and pitch, and a voice changer that can tune a recorded voice to another track.</p>
+    <ul>
+      <li><a href="effects/user-guide.html">User guide</a></li>
+      <li><a href="effects/technical.html">How it works</a></li>
+      <li><a href="effects/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tumeric Bit SFX</h3>
+    <p>Lo-fi bit-crusher: Normalize, Rate, Bittify, Tone.</p>
+    <ul>
+      <li><a href="bit-sfx/user-guide.html">User guide</a></li>
+      <li><a href="bit-sfx/technical.html">How it works</a></li>
+      <li><a href="bit-sfx/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+</div>
+
+<h2 id="programs">Music Maker and tools</h2>
+
+<div class="components">
+  <section class="component-card">
+    <h3>Music Maker</h3>
+    <p>Compose songs from patterns with CLAP plugins, test effects on the bench, export loops for Godot.</p>
+    <ul>
+      <li><a href="player/user-guide.html">User guide</a></li>
+      <li><a href="player/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Ableton import</h3>
+    <p>Ableton Live sets into Music Maker songs: <code>mm-import</code> and File &gt; Import.</p>
+    <ul>
+      <li><a href="import/user-guide.html">User guide</a></li>
+      <li><a href="import/technical.html">How it works</a></li>
+      <li><a href="import/architecture.html">Code architecture</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Tools</h3>
+    <p><code>mm-try</code> to play one plugin, <code>mm-render</code> to render without a window, and the audio output.</p>
+    <ul>
+      <li><a href="tools.html">Tools</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>Host and engine</h3>
+    <p>CLAP hosting, the song format, real-time and offline playback.</p>
+    <ul>
+      <li><a href="host-engine/architecture.html">Architecture</a></li>
+      <li><a href="host-engine/song-format.html">Song format</a></li>
+    </ul>
+  </section>
+  <section class="component-card">
+    <h3>plugin-ui</h3>
+    <p>Widgets, theme and the preset system shared by the plugin editors, and the glue every plugin repeats.</p>
+    <ul>
+      <li><a href="plugin-ui.html">Widgets, theme and presets</a></li>
+    </ul>
+  </section>
+</div>
+
+<h2 id="crates">Crates</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 364" role="img" aria-label="The workspace in layers: the programs Music Maker, mm-render, mm-try and mm-import on top; below them export-file, the engine and audio-out; then the host and the song model; at the bottom the CLAP plugins the host loads.">
+  <rect x="8" y="12" width="184" height="52" rx="6" class="box"/>
+  <text x="100" y="34" text-anchor="middle">Music Maker</text>
+  <text x="100" y="52" text-anchor="middle" class="sub">player</text>
+  <rect x="204" y="12" width="184" height="52" rx="6" class="box"/>
+  <text x="296" y="34" text-anchor="middle">mm-render</text>
+  <text x="296" y="52" text-anchor="middle" class="sub">render</text>
+  <rect x="400" y="12" width="184" height="52" rx="6" class="box"/>
+  <text x="492" y="34" text-anchor="middle">mm-try</text>
+  <text x="492" y="52" text-anchor="middle" class="sub">standalone</text>
+  <rect x="596" y="12" width="176" height="148" rx="6" class="box"/>
+  <text x="684" y="80" text-anchor="middle">mm-import</text>
+  <text x="684" y="98" text-anchor="middle" class="sub">als-import</text>
+
+  <rect x="8" y="108" width="184" height="52" rx="6" class="box"/>
+  <text x="100" y="130" text-anchor="middle">export-file</text>
+  <text x="100" y="148" text-anchor="middle" class="sub">WAV, Ogg, MP3 files</text>
+  <rect x="204" y="108" width="184" height="52" rx="6" class="box"/>
+  <text x="296" y="130" text-anchor="middle">engine</text>
+  <text x="296" y="148" text-anchor="middle" class="sub">real-time and offline</text>
+  <rect x="400" y="108" width="184" height="52" rx="6" class="box"/>
+  <text x="492" y="130" text-anchor="middle">audio-out</text>
+  <text x="492" y="148" text-anchor="middle" class="sub">the sound device</text>
+
+  <rect x="8" y="204" width="380" height="52" rx="6" class="box"/>
+  <text x="198" y="226" text-anchor="middle">host</text>
+  <text x="198" y="244" text-anchor="middle" class="sub">CLAP hosting through clack</text>
+  <rect x="400" y="204" width="372" height="52" rx="6" class="box"/>
+  <text x="586" y="226" text-anchor="middle">song</text>
+  <text x="586" y="244" text-anchor="middle" class="sub">model, RON files, musical time</text>
+
+  <rect x="8" y="300" width="380" height="52" rx="6" class="box"/>
+  <text x="198" y="322" text-anchor="middle">CLAP plugins</text>
+  <text x="198" y="340" text-anchor="middle" class="sub">the Tumeric plugins, or any other CLAP plugin</text>
+  <text x="586" y="322" text-anchor="middle" class="sub">Each plugin: a *-core DSP crate</text>
+  <text x="586" y="340" text-anchor="middle" class="sub">and a nih-plug crate with its editor</text>
+</svg>
+<figcaption>Each layer uses the layers below it. Music Maker plays through audio-out and exports through export-file; mm-render only writes files, mm-try only plays; mm-import only writes songs. Shared libraries such as analysis and plugin-ui are left out.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>fm-core</code>, <code>fm-params</code>, <code>fm-synth</code></td><td>Tumeric FM: DSP (whose <code>parts</code> the other synths reuse), parameters and presets as a plain library, and the plugin</td><td><a href="fm-synth/architecture.html">FM architecture</a></td></tr>
+    <tr><td><code>hybrid-core</code>, <code>hybrid-synth</code></td><td>Tumeric Hybrid</td><td><a href="hybrid-synth/architecture.html">Hybrid architecture</a></td></tr>
+    <tr><td><code>sub-core</code>, <code>sub-synth</code></td><td>Tumeric Sub</td><td><a href="sub-synth/architecture.html">Sub architecture</a></td></tr>
+    <tr><td><code>la-core</code>, <code>la-synth</code></td><td>Tumeric LA</td><td><a href="la-synth/architecture.html">LA architecture</a></td></tr>
+    <tr><td><code>chip-core</code>, <code>chip-synth</code></td><td>Tumeric Chip</td><td><a href="chip-synth/architecture.html">Chip architecture</a></td></tr>
+    <tr><td><code>pluck-core</code>, <code>pluck-synth</code></td><td>Tumeric Pluck</td><td><a href="pluck-synth/architecture.html">Pluck architecture</a></td></tr>
+    <tr><td><code>vox-core</code>, <code>vox-synth</code></td><td>Tumeric Vox</td><td><a href="vox-synth/architecture.html">Vox architecture</a></td></tr>
+    <tr><td><code>sampler-core</code>, <code>sampler</code></td><td>Tumeric Sampler: kits, loading, voices and tempo following, and the plugin</td><td><a href="sampler/architecture.html">Sampler architecture</a></td></tr>
+    <tr><td><code>fx-core</code>, <code>fx-plugins</code></td><td>Tumeric Effects: DSP and the shared blocks the synths reuse, and the bundle with its generic editor</td><td><a href="effects/architecture.html">Effects architecture</a></td></tr>
+    <tr><td><code>bit-core</code>, <code>bit-sfx</code></td><td>Tumeric Bit SFX</td><td><a href="bit-sfx/architecture.html">Bit SFX architecture</a></td></tr>
+    <tr><td><code>plugin-ui</code></td><td>Widgets, theme, value formatters and presets for the plugin editors, and the glue every plugin repeats: the editor window and its state, knob grids, the envelope preview, note events in <code>process</code></td><td><a href="plugin-ui.html">plugin-ui</a></td></tr>
+    <tr><td><code>song</code>, <code>host</code>, <code>engine</code></td><td>Song files and sequencing, CLAP hosting, real-time and offline playback</td><td><a href="host-engine/architecture.html">Host and engine</a></td></tr>
+    <tr><td><code>audio-encode</code>, <code>export-file</code></td><td>Ogg Vorbis and MP3 encoding (libvorbis and LAME), and writing exports as WAV, Ogg Vorbis or MP3 with their loops set up for Godot</td><td><a href="host-engine/architecture.html#export-file">Export files</a></td></tr>
+    <tr><td><code>player</code></td><td>Music Maker (binary <code>music-maker</code>)</td><td><a href="player/architecture.html">Music Maker architecture</a></td></tr>
+    <tr><td><code>standalone</code>, <code>render</code>, <code>audio-out</code></td><td><code>mm-try</code>, <code>mm-render</code>, and the sound-device output they share with Music Maker</td><td><a href="tools.html">Tools</a></td></tr>
+    <tr><td><code>als-import</code></td><td>The Ableton Live set importer and the <code>mm-import</code> command, with its Tumeric FM recipes</td><td><a href="import/architecture.html">Import architecture</a></td></tr>
+    <tr><td><code>analysis</code></td><td>Offline measurement for tests, charts and the bench: levels, FFT spectrum, pitch</td><td></td></tr>
+    <tr><td><code>test-plugins</code></td><td>Fixture plugins built on demand for the host and engine tests</td><td><a href="host-engine/architecture.html#tests">Host and engine tests</a></td></tr>
+    <tr><td><code>docs-gen</code>, <code>xtask</code></td><td>These charts and screenshots; <code>cargo xtask bundle</code></td><td><a href="#charts">below</a></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="specs">Specs and contract</h2>
+
+<p><a href="../specs/README.md">specs/</a> keeps what each plugin and Music Maker were asked to be, as written; where a spec and these pages differ, these pages describe the code. <a href="../ableton-import.md">ableton-import.md</a> is the parameter contract the plugins keep for the importer: their ids, ranges and defaults.</p>
+
+<h2 id="charts">Charts and screenshots</h2>
+
+<p>The charts and plugin-editor screenshots in <code>img/</code> come from running the real DSP and rendering the real editors headlessly. Regenerate them after changing either:</p>
+
+<pre><code>just docs                          # everything (cargo run -p docs-gen)
+cargo run -p docs-gen -- sampler   # one component, by its docs folder name</code></pre>
+
+<p>The generator has one module per component; an unknown name lists the known ones. Music Maker's screenshots (<code>img/player-*.png</code>, <code>img/readme-*.png</code>) are captures of the real window instead. The pages are plain HTML sharing <code>style.css</code> and work offline.</p>
+
+</main>
+</body>
+</html>

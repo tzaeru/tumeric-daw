@@ -1,0 +1,16 @@
+// The Amiga's Paula chip: 8 bits at 28.9 kHz, its fastest playback rate, through the "LED"
+// filter, a 12 dB/octave Butterworth low-pass at about 3.3 kHz that switched on with the power
+// light. The filter is the sound: a rounded, warm top over the grain of 8 bits.
+(
+    format: 1,
+    name: "Amiga",
+    params: {
+        "rate_on": true,
+        "rate_hz": 28867,
+        "bits_on": true,
+        "bits": 8,
+        "tone_on": true,
+        "tone_lp": 3300,
+        "tone_hp": 10,
+    },
+)

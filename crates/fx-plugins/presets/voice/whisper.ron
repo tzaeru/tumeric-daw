@@ -1,0 +1,10 @@
+// The voice as a whisper: all of it is turned into breath that keeps its vowels and consonants
+// but has no pitch, so it can be spoken over any music. Tuning is off.
+(
+    format: 1,
+    name: "Whisper",
+    params: {
+        "breath": 1,
+        "amount": 0,
+    },
+)

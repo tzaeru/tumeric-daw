@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Chip works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Chip pages">
+    <span class="component">Tumeric Chip</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Chip works</h1>
+
+<p class="lede">All DSP lives in <code>crates/chip-core</code>; <code>crates/chip-synth</code> maps parameters and note events and draws the editor. This page gives the algorithms, where they follow the SID and where they leave it, and the measurements behind the choices; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Every note runs three oscillators computed the way the SID computes them, each through its own envelope. Those switched to the filter go through the voice's filter, the rest bypass it. At 44.1 and 48&nbsp;kHz the oscillators run at 16× the host rate and the filters at 8×; one decimator brings the sum of all voices down to the host rate, and the output stage applies the volume and removes DC. Each note's <a href="#tricks">tricks</a> are re-evaluated once per frame and set the pitch, pulse width and waveform; the filter's envelope and LFO move the cutoff every 16 host samples.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 236" role="img" aria-label="Signal flow of one voice and the output. The tricks, once per frame, set the oscillators' pitch, width and wave; the filter's envelope and LFO set its cutoff every 16 samples. Oscillators 1 to 3 each go through an ADSR, then a filter switch sends each either through the filter or straight on; both paths meet at a sum. The sums of all voices go through the decimator, then the volume and DC blocker, to both channels.">
+  <defs>
+    <marker id="cf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="cf-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="12" y="8" width="398" height="38" rx="6" class="box"/>
+  <text x="211" y="24" text-anchor="middle">Tricks, once per frame (or every sample)</text>
+  <text x="211" y="39" text-anchor="middle" class="sub">slide · drum · vibrato → pitch; sweep → width; attack wave → wave</text>
+
+  <rect x="12" y="70" width="92" height="36" rx="6" class="box"/><text x="58" y="93" text-anchor="middle">Oscillator 1</text>
+  <rect x="12" y="120" width="92" height="36" rx="6" class="box"/><text x="58" y="143" text-anchor="middle">Oscillator 2</text>
+  <rect x="12" y="170" width="92" height="36" rx="6" class="box"/><text x="58" y="193" text-anchor="middle">Oscillator 3</text>
+  <rect x="122" y="70" width="54" height="36" rx="6" class="box"/><text x="149" y="93" text-anchor="middle">ADSR</text>
+  <rect x="122" y="120" width="54" height="36" rx="6" class="box"/><text x="149" y="143" text-anchor="middle">ADSR</text>
+  <rect x="122" y="170" width="54" height="36" rx="6" class="box"/><text x="149" y="193" text-anchor="middle">ADSR</text>
+  <rect x="198" y="70" width="74" height="136" rx="6" class="box"/>
+  <text x="235" y="134" text-anchor="middle">Filter</text><text x="235" y="150" text-anchor="middle" class="sub">switches</text>
+  <rect x="300" y="70" width="112" height="52" rx="6" class="box"/>
+  <text x="356" y="92" text-anchor="middle">Filter</text><text x="356" y="109" text-anchor="middle" class="sub">at 8×, 6581/8580</text>
+  <circle cx="446" cy="138" r="13" class="box"/><text x="446" y="143" text-anchor="middle">+</text>
+  <rect x="474" y="120" width="64" height="36" rx="6" class="box"/><text x="506" y="143" text-anchor="middle">8 voices</text>
+  <rect x="556" y="120" width="88" height="36" rx="6" class="box"/><text x="600" y="136" text-anchor="middle">Decimator</text><text x="600" y="150" text-anchor="middle" class="sub">16× → 1×</text>
+  <rect x="660" y="120" width="108" height="36" rx="6" class="box"/><text x="714" y="136" text-anchor="middle">Volume</text><text x="714" y="150" text-anchor="middle" class="sub">4-bit · DC blocker</text>
+
+  <line x1="58" y1="46" x2="58" y2="69" class="key" marker-end="url(#cf-key)"/>
+  <text x="66" y="62" class="sub">all three oscillators</text>
+  <text x="420" y="62" class="sub">cutoff: envelope, LFO, every 16 samples</text>
+  <line x1="104" y1="88" x2="121" y2="88" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="104" y1="138" x2="121" y2="138" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="104" y1="188" x2="121" y2="188" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="176" y1="88" x2="197" y2="88" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="176" y1="138" x2="197" y2="138" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="176" y1="188" x2="197" y2="188" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="272" y1="96" x2="299" y2="96" class="wire" marker-end="url(#cf-arrow)"/>
+  <text x="277" y="88" class="sub">on</text>
+  <path d="M272,180 C380,180 400,148 434,144" class="wire" marker-end="url(#cf-arrow)"/>
+  <text x="277" y="174" class="sub">off</text>
+  <path d="M412,96 C430,96 440,110 442,124" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="459" y1="138" x2="473" y2="138" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="538" y1="138" x2="555" y2="138" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="644" y1="138" x2="659" y2="138" class="wire" marker-end="url(#cf-arrow)"/>
+  <line x1="714" y1="156" x2="714" y2="181" class="wire" marker-end="url(#cf-arrow)"/>
+  <text x="714" y="198" text-anchor="middle">left = right</text>
+
+  <text x="12" y="226" class="sub">Ring and sync take the previous oscillator: 1 from 3, 2 from 1, 3 from 2. Each filter's output joins the decimator halfway, at 8×.</text>
+</svg>
+<figcaption>One voice, and the output stage all voices share.</figcaption>
+</figure>
+
+<h2 id="oscillators">Oscillators</h2>
+
+<p>An oscillator is the SID's 24-bit phase accumulator, kept in the top 24 bits of a <code>u32</code> with 8 fractional bits below. The extra bits make the pitch exact at any internal rate (within 0.1 cent from C1 to C8, where the chip's 16-bit frequency register is out by up to a few cents on the lowest notes), while every waveform and the noise clock read exactly the bits the chip reads. The increment per oversampled sample is <code>f / f<sub>s</sub> · 2<sup>32</sup></code>, with <var>f</var> capped at 20&nbsp;kHz.</p>
+
+<ul>
+  <li><strong>Saw</strong> is the top 12 bits, <code>acc &gt;&gt; 12</code>.</li>
+  <li><strong>Triangle</strong> is bits 22–11, inverted while bit 23 is set: <code>((msb ? ~acc : acc) &gt;&gt; 11) &amp; 0xFFF</code>.</li>
+  <li><strong>Pulse</strong> is all ones while the top 12 bits are at or above the 12-bit width register, else zero. The width is <code>round(w · 4095)</code>; the <a href="#tricks">sweep</a> adds to it, and wraps it for Up and Down.</li>
+  <li><strong>Noise</strong> is the 23-bit LFSR with taps at bits 22 and 17 (period 2<sup>23</sup>−1), clocked on every rising edge of accumulator bit 19, sixteen times per cycle. Its output is register bits 22, 20, 16, 13, 11, 7, 4 and 2 as output bits 11–4. The register is clocked only while the oscillator plays noise (its own wave, an attack wave or drum noise); otherwise its sequence pauses. Each note starts it from a different seed. Holding each value between clocks gives noise a sinc² spectrum with nulls at multiples of 16× the note frequency.</li>
+  <li><strong>Combined waveforms</strong> AND the parts' 12-bit outputs, the usual approximation. The real chip's combinations come from analogue interaction on its output lines and differ from chip to chip; the AND keeps their thin, gated character without a table per chip.</li>
+</ul>
+
+<p>The 12-bit value becomes <code>(v − 2048) / 2048</code>, times the envelope level, the oscillator level, the velocity gain and 0.08 (<code>OSCILLATOR_GAIN</code>). That leaves room for chords: the decimator's band-limiting overshoots each edge by about a fifth, so one full pulse peaks near −20&nbsp;dBFS, the init patch's eight-note chord at −3&nbsp;dBFS and a triad on all three oscillators at −1.7&nbsp;dBFS.</p>
+
+<p><strong>Ring modulation</strong> replaces the bit 23 that folds the triangle with its XOR against the source oscillator's bit 23, which multiplies the triangle by the source's square wave: the spectrum gets the sums and differences of the two frequencies, and the carrier disappears. Waves without a triangle are untouched. <strong>Sync</strong> resets the accumulator to zero on every sample in which the source's bit 23 rose; at 16× the reset lands within 1.3&nbsp;µs of the true edge, close to the chip's one-clock (1&nbsp;µs) resolution. Sources are cyclic, 1 from 3, 2 from 1 and 3 from 2, and run even when switched off. An oscillator that is off and is no enabled oscillator's ring or sync source is not stepped at all, which saves most of the work in one-oscillator patches.</p>
+
+<h2 id="oversampling">Oversampling</h2>
+
+<p>Reading digital waveforms at the output rate would fold every harmonic above Nyquist back into the audible band. The SID avoids that by running at its 1&nbsp;MHz clock and letting the analogue output smooth the rest. Tumeric Chip runs its oscillators at the lowest power-of-two multiple of the host rate that reaches 700&nbsp;kHz (<code>TARGET_INTERNAL_RATE</code>): 16× at 44.1 and 48&nbsp;kHz, 8× at 88.2 and 96&nbsp;kHz, 4× at 176.4 and 192&nbsp;kHz. The edges stay as sharp as the chip's; only what would fold into 0–20&nbsp;kHz on the way down is removed.</p>
+
+<figure>
+  <img src="../img/chip-aliasing.svg" width="720" height="300" alt="Worst alias in dB against the sawtooth's note from C4 to C7, one line per oversampling factor. Every line rises with the note and each doubling of the factor lowers it by about 6 dB: from −40 to −23 dB at 1×, and from −68 to −52 dB at 16×, the default.">
+  <figcaption>The measurement the factor was chosen from: a sawtooth's strongest inharmonic component below 20&nbsp;kHz, relative to its fundamental, at 48&nbsp;kHz. Pulse measures the same.</figcaption>
+</figure>
+
+<p>A digital saw's harmonics fall as 1/<var>n</var>, so the strongest alias is a harmonic near the internal rate, about <var>f</var>/<var>f</var><sub>internal</sub> of the fundamental: each doubling of the factor gains 6&nbsp;dB, and higher notes alias more. The target is aliases below −60&nbsp;dB up to C5, where melodies live, and below −50&nbsp;dB at C7: 8× misses it (−56.5&nbsp;dB at C5), 16× meets it, about as clean as the chip's own 1&nbsp;MHz digital core, and 32× would gain another 6&nbsp;dB for 65&nbsp;% more processor time. Triangle and noise need far less, but one rate for everything keeps sync, ring modulation and the combined waves simple.</p>
+
+<p><strong>The decimator</strong> (<code>decimator.rs</code>) halves the rate in stages, each a linear-phase halfband FIR: a Kaiser-windowed sinc (β for 100&nbsp;dB) in which every other tap is zero.</p>
+
+<ul>
+  <li>Each stage keeps 0–20&nbsp;kHz (0.45 of the host rate at lower rates) flat within 0.05&nbsp;dB and attenuates everything that would fold into it by 90&nbsp;dB or more, measured. Early stages have a wide transition band and need few taps: at 48&nbsp;kHz the four stages have 19, 19, 23 and 79 taps, 11, 11, 13 and 41 of them non-zero, about 110 multiplies per output sample with the symmetric taps paired.</li>
+  <li>A stage's output lines up with the newest of its inputs, so each delays by one sample fewer than its centre tap's distance: 23 samples at 48&nbsp;kHz in all (36.5, reported as 37, at 44.1&nbsp;kHz, where the passband edge sits closer to Nyquist). The plugin reports it as its latency.</li>
+  <li>The chain is split at the filter rate. The oscillators' direct output enters at the top; each voice brings its filter input down to the filter rate with its own copy of the upper stages, filters it, and adds the result halfway down. Both paths pass the same stages, so they stay aligned to the sample.</li>
+</ul>
+
+<p><strong>Cost.</strong> Measured on one core, in an optimised build at 48&nbsp;kHz:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Eight voices of</th><th>% of a core</th></tr></thead>
+  <tbody>
+    <tr><td>one pulse, no filter</td><td>4.6</td></tr>
+    <tr><td>three oscillators, no filter</td><td>6.5</td></tr>
+    <tr><td>three oscillators through the 8580</td><td>11.3</td></tr>
+    <tr><td>three oscillators through the 6581</td><td>13.5</td></tr>
+    <tr><td>the same, held but decayed to silence</td><td>3.7</td></tr>
+  </tbody>
+</table></div>
+
+<p>Three things keep it there: the filters run at 8× rather than 16×; the oscillators render in blocks of oversampled samples, accumulators first (in closed form, <code>phase + n·increment</code>, unless something syncs or reads noise) and then a plain loop per waveform; and a voice whose oscillators are all silent only advances its phases and lets its filter ring out.</p>
+
+<h2 id="envelope">Envelope</h2>
+
+<p>The envelope generator is the chip's (<code>envelope.rs</code>): an 8-bit counter stepped at the rates of the chip's table, counted in cycles of the PAL C64's 985&nbsp;248&nbsp;Hz clock. Each host sample adds <code>985248 / f<sub>s</sub></code> cycles, and every time a rate period's worth has gathered, the counter steps.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Setting</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th></tr></thead>
+  <tbody>
+    <tr><td>Cycles per step</td><td>9</td><td>32</td><td>63</td><td>95</td><td>149</td><td>220</td><td>267</td><td>313</td><td>392</td><td>977</td><td>1954</td><td>3126</td><td>3907</td><td>11720</td><td>19532</td><td>31251</td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Attack</strong> counts up one step per period from wherever the counter is, to 255: 2.3&nbsp;ms at setting 0, 101&nbsp;ms at 8 and 8.09&nbsp;s at 15, the datasheet's 2&nbsp;ms to 8&nbsp;s.</li>
+  <li><strong>Decay</strong> counts down to <code>sustain × 17</code>, <strong>release</strong> to zero, but each step takes 1 period above 93, then 2, 4, 8, 16 and 30 periods once the counter has reached 93, 54, 26, 14 and 6. A full fall takes 756 periods, about three times the attack: 6.9&nbsp;ms at setting 0, 301&nbsp;ms at 8, 24.0&nbsp;s at 15, the datasheet's decay column. The multiplier changes when the counter passes those values in either direction, as on the chip, so a release from partway up an attack keeps the multiplier the attack last passed.</li>
+  <li>Decay holds when the counter equals the sustain level, so a sustain raised above the current level is never reached and the counter falls to zero, as on the chip. Release stops at zero.</li>
+</ul>
+
+<p><code>attack_seconds</code> and <code>fall_seconds</code> compute the times from the table. Two deviations keep the chip's quirks out of the way:</p>
+
+<ul>
+  <li>The chip does not reset its 15-bit rate counter on a gate change, so a note can start up to 32&nbsp;768 cycles (33&nbsp;ms) late, the "ADSR bug" behind the players' hard restart. Here a gate change restarts the count, so every attack starts on time.</li>
+  <li>On the chip an attack that starts at 255 can wrap the counter to 0. Here it saturates and moves on to decay.</li>
+</ul>
+
+<h2 id="filter">Filter</h2>
+
+<p>The SID's filter is a two-integrator state-variable filter whose low-, band- and high-pass outputs are summed by switch. Here it is fx-core's topology-preserving (trapezoidal) state-variable filter after Zavalishin, which stays stable while the cutoff moves: with <code>g = tan(π f<sub>c</sub> / f<sub>s</sub>)</code> and <code>k = 1/Q</code>, low <code>1/D</code>, band <code>s/D</code> and high <code>s²/D</code> with <code>D = s² + k s + 1</code>, summed with weights of 0 or 1, so the mix needs no branches; low plus high is a notch.</p>
+
+<p>It runs at the lowest power-of-two multiple of the host rate that reaches 352.8&nbsp;kHz (<code>TARGET_FILTER_RATE</code>), 8× at 44.1 and 48&nbsp;kHz. There a resonant 12&nbsp;kHz cutoff stays within 0.5&nbsp;dB of the analogue response up to 20&nbsp;kHz; at 4× the bilinear transform's warping already reaches 0.52&nbsp;dB at 19&nbsp;kHz. The measured responses, read on a triangle's harmonics, match the prototype within 0.5&nbsp;dB wherever it is above −30&nbsp;dB, in every mode at resonance 0 and 15.</p>
+
+<p><strong>Cutoff.</strong> The 11-bit register (fractions allowed, so sweeps are smooth) plus the envelope and the LFO, clamped to 0–2047, maps through the model's curve:</p>
+
+<ul>
+  <li><strong>8580:</strong> linear, 30&nbsp;Hz at 0 to 12&nbsp;kHz at 2047.</li>
+  <li><strong>6581:</strong> interpolated through 220, 230, 250, 300, 420, 780, 1600, 3000, 4500&nbsp;Hz at registers 0, 128, 256, … 1024, then 7000, 9000, 10&nbsp;500 and 11&nbsp;500&nbsp;Hz at 1280, 1536, 1792 and 2047. The lower half roughly follows reSID's measured 6581 curve; the upper half is pulled down from reSID's 18&nbsp;kHz to stay dark like most 6581s, and the curve is monotonic, without the jump real chips have at register 1024.</li>
+</ul>
+
+<p><strong>Resonance</strong> maps the 4-bit value to Q: on the 8580 <code>Q = 2<sup>(res − 4)/8</sup></code>, 0.71 to 2.59; on the 6581 <code>Q = 0.707 + 1.1 · res/15</code>, 0.71 to 1.81, milder.</p>
+
+<p><strong>6581 saturation.</strong> The 6581's filter distorts, asymmetrically. The model drives the filter's input and its output through <code>soft(3.75 x + 0.2) − soft(0.2)</code>, scaled back to unity gain at zero, with <code>soft(u) = u − 4u³/27</code>, flat at ±1 beyond ±1.5. The bias makes positive and negative swings bend differently, which adds even harmonics: a full-level triangle through the open filter gets a second harmonic at −31&nbsp;dB, three in unison at −23&nbsp;dB; the 8580 stays clean. The curve flattens at about three oscillators at full level. The saturation has no memory and no division, and the model is a const generic of the filter's loop, so the 8580 pays nothing for it. The integrators stay linear: a nonlinearity inside the loop acts hundreds of thousands of times a second and drives the loop into a large DC drift.</p>
+
+<p><strong>One per voice.</strong> The chip has one filter for all three voices. Here every note has its own, shared by the oscillators switched to it, so each note's filter envelope starts with it and a chord does not crowd a single filter.</p>
+
+<p><strong>Modulation.</strong> The filter envelope is another chip envelope; the LFO is a triangle starting at zero with each note. Every 16 host samples (a third of a millisecond), after the envelopes have advanced, the cutoff knob, the envelope and the LFO set new coefficients, at any frame rate, so a pluck's filter is open within a few milliseconds and envelopes shorter than a frame are heard in full.</p>
+
+<p><strong>Ringing out.</strong> When no enabled oscillator goes through the filter any more, its state is dropped at once (otherwise it would hold the voice open forever). When its input is silent, it runs on zeros until its output has stayed below −140&nbsp;dB for 64 host samples, then resets, so a released voice can end.</p>
+
+<h2 id="tricks">Tricks and frames</h2>
+
+<p>Each voice has a frame clock that starts with the note (<code>tricks.rs</code>). The frame number is worked out from the time since the note started, <code>⌊elapsed · rate / f<sub>s</sub>⌋</code>, and the tricks are evaluated whenever it changes (every 960 or 800 samples at 48&nbsp;kHz); in Smooth, every sample. Switching the frame rate mid-note carries on from the frame that time falls in. Each trick is a pure function of the frame's start time <var>t</var>, held until the next frame:</p>
+
+<ul>
+  <li><strong>Slide</strong> and <strong>drum drop:</strong> frequency factor <code>s + (1 − s) · min(1, t / T)</code> with <code>s = 2<sup>semitones/12</sup></code>, a straight line in frequency, like a player adding a constant to the frequency register every frame.</li>
+  <li><strong>Vibrato:</strong> <code>2<sup>cents · tri(rate · (t − delay)) / 1200</sup></code> after the delay, with a triangle that starts at 0 and rises.</li>
+  <li><strong>Pulse sweep:</strong> depth × a sine (LFO), a rising or falling ramp (Up, Down) or a triangle (Bounce) at the rate. Up and Down wrap the width register modulo 4096; LFO and Bounce clamp it.</li>
+  <li><strong>Attack wave</strong> and <strong>drum noise:</strong> the waveform is replaced while the frame count is below the setting. In Smooth, frames are counted at 50&nbsp;Hz.</li>
+</ul>
+
+<p>The vibrato, the pulse sweep and the filter's LFO read their position from a running phase per voice (<code>tricks::Phase</code>): <code>rate · t</code> while the rate holds, and when it changes (a synced rate meeting a tempo change, or automation) the phase carries on from where it was at the new rate instead of jumping to <code>new rate · t</code>. A synced rate is <code>bpm / 60 / beats</code>, held to the free rate's range: the vibrato to 0.5–20&nbsp;Hz, the sweep and the filter LFO to 0.05–20&nbsp;Hz.</p>
+
+<p>Glide uses the same straight line in frequency (<code>tricks::glide</code>), but it is not a trick: it moves every sample.</p>
+
+<h2 id="voices">Voices and play modes</h2>
+
+<p>Eight voices. In <strong>Poly</strong>, a key already sounding retriggers its own voice; otherwise a free voice starts fresh (phases at zero, envelopes and filter cleared, a new noise seed), and with all busy the quietest released voice is stolen, then the oldest held one. Stealing compares only enabled oscillators' envelopes. A stolen or retriggered voice keeps its oscillators running and starts its envelopes from where they are, so it does not click.</p>
+
+<p><strong>Mono</strong> plays voice 0 and keeps a stack of held keys. A key pressed while another is held moves the pitch (with glide, if set) without restarting the envelopes or the tricks; lifting the sounding key returns to the newest one still held, and lifting the last releases the note. A note pressed after a release restarts the envelopes from where they are.</p>
+
+<p><strong>Arpeggio</strong> also plays voice 0. The list is either the held keys from the lowest or a chord's intervals on the newest key. A step counter, independent of the frames, advances every <code>f<sub>s</sub> / rate</code> samples (or <code>60 / bpm × beats</code> seconds when synced) and sets the voice's key without touching its envelopes, so the steps are seamless, like a player rewriting the frequency register.</p>
+
+<ul>
+  <li>The counter starts with the first key and carries on through key changes.</li>
+  <li>With held keys each step goes to the next held key above the one playing, wrapping round. A key pressed during the first step joins it at once, so a chord played into it starts on its lowest key; a key let go never cuts the step that is playing.</li>
+  <li>In chord mode a new key is the new root at once.</li>
+  <li>When the rate rises, the time left in the current step is cut to the new step length.</li>
+</ul>
+
+<p><strong>Velocity</strong> multiplies a note's oscillators by <code>1 − sensitivity · (1 − velocity)</code>; the sensitivity defaults to 0, as on the chip. Each voice glides to a new velocity over 3&nbsp;ms, so a retriggered or stolen voice does not click. The sustain pedal is handled in the plugin (<code>pedal.rs</code>): while it is down, note-offs are held back, and lifting it sends those of keys not pressed again. Pitch bend is ±2 semitones on every voice.</p>
+
+<h2 id="output">Output stage</h2>
+
+<p>After decimation the output is multiplied by the volume, which glides over 10&nbsp;ms; with 4-bit on, the gliding value is rounded to the nearest of 16 steps, so automated fades come out stepped, as on the chip. A one-pole high-pass at 5&nbsp;Hz (fx-core's) removes the DC that narrow pulses and combined waves carry (the chip's output is AC-coupled too), and its tail is cut at −200&nbsp;dB rather than decaying into denormals. The same signal goes to both channels.</p>
+
+<h2 id="realtime">Real-time safety and smoothing</h2>
+
+<ul>
+  <li><code>Synth::new</code> allocates the decimator's history buffers, the voices' filter-input stages among them; nothing allocates after it. The plugin creates its synth in <code>initialize</code>, so <code>process</code> only renders.</li>
+  <li>No locks and no panicking paths: <code>set_patch</code> clamps every value into <code>limits</code> (NaN becomes the range's minimum).</li>
+  <li>Levels, the cutoff, the filter's envelope and LFO depths, the volume and the velocity sensitivity glide over 10&nbsp;ms (fx-core's <code>Smoother</code>); switches, settings and tunings take effect at once.</li>
+  <li>A released voice ends when every enabled oscillator's envelope is at zero and the filter has rung out; after that the output is exactly zero.</li>
+</ul>
+
+<h2 id="deviations">Where it leaves the SID</h2>
+
+<ul>
+  <li>Polyphony: eight notes of three oscillators each, every note with its own filter.</li>
+  <li>Velocity sensitivity, off by default.</li>
+  <li>The accumulator carries 8 extra fractional bits for exact pitch.</li>
+  <li>Combined waveforms are the AND approximation, not measured tables.</li>
+  <li>No ADSR delay bug, and attack saturates at 255.</li>
+  <li>The 6581 cutoff curve is smooth and monotonic, with no jump at 1024, and its top end is lowered. Its distortion is a memoryless model, not the chip's op-amps.</li>
+  <li>The waveform DACs are linear, centred at mid-scale: no per-voice DC offsets, so no volume-register sample playback tricks.</li>
+  <li>Envelope timing uses the PAL clock at both frame rates; frames are exactly 50 or 60&nbsp;Hz, not the PAL C64's 50.12&nbsp;Hz.</li>
+  <li>The noise register pauses while its oscillator plays another wave.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p><code>chip-synth</code> builds a <code>Patch</code> from its parameters and passes the host tempo at the start of every <code>process</code> call; with sample-accurate automation nih-plug splits the buffer at parameter changes, so the patch is constant within a call. Note events are applied at their exact sample, and the decimator's delay is reported as latency. See the <a href="architecture.html#plugin">code architecture</a>.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Bit SFX works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Bit SFX pages">
+    <span class="component">Bit SFX</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Bit SFX works</h1>
+
+<p class="lede">All processing lives in <code>crates/bit-core</code> and runs one frame (one sample per channel) at a time. This page gives the algorithms and the reasons behind them; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 18 780 286" role="img" aria-label="Signal flow: input enters a per-channel History ring buffer that is read 63 samples back. From that read point a dry path goes straight to Mix, and a wet path runs through Normalize, Rate, Bittify and Tone into Mix. Mix feeds Gain and the output. A window clock shared by all channels drives Normalize, and a rate clock shared by all channels drives Rate.">
+  <defs>
+    <marker id="sf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="sf-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="12" y="138">in</text>
+  <line x1="30" y1="134" x2="55" y2="134" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="56" y="108" width="112" height="52" rx="6" class="box"/>
+  <text x="112" y="130" text-anchor="middle">History</text>
+  <text x="112" y="148" text-anchor="middle" class="sub">read 63 back</text>
+  <line x1="168" y1="134" x2="196" y2="134" class="key"/>
+  <circle cx="196" cy="134" r="4" class="key-fill"/>
+
+  <path d="M196,134 V50 H628 V105" class="key" marker-end="url(#sf-key)"/>
+  <text x="412" y="40" text-anchor="middle" class="key-text">dry: the same delayed sample, untouched</text>
+  <text x="204" y="96" class="sub">dry</text>
+
+  <path d="M196,134 V212 H213" class="wire" marker-end="url(#sf-arrow)"/>
+  <text x="204" y="180" class="sub">wet</text>
+  <rect x="214" y="188" width="88" height="48" rx="6" class="box"/>
+  <text x="258" y="208" text-anchor="middle">Normalize</text>
+  <text x="258" y="226" text-anchor="middle" class="sub">lookahead</text>
+  <line x1="302" y1="212" x2="315" y2="212" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="316" y="188" width="88" height="48" rx="6" class="box"/>
+  <text x="360" y="208" text-anchor="middle">Rate</text>
+  <text x="360" y="226" text-anchor="middle" class="sub">sample, hold</text>
+  <line x1="404" y1="212" x2="417" y2="212" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="418" y="188" width="88" height="48" rx="6" class="box"/>
+  <text x="462" y="208" text-anchor="middle">Bittify</text>
+  <text x="462" y="226" text-anchor="middle" class="sub">quantise</text>
+  <line x1="506" y1="212" x2="519" y2="212" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="520" y="188" width="88" height="48" rx="6" class="box"/>
+  <text x="564" y="208" text-anchor="middle">Tone</text>
+  <text x="564" y="226" text-anchor="middle" class="sub">always running</text>
+  <path d="M608,212 H628 V161" class="wire" marker-end="url(#sf-arrow)"/>
+
+  <rect x="600" y="108" width="56" height="52" rx="6" class="box"/>
+  <text x="628" y="139" text-anchor="middle">Mix</text>
+  <line x1="656" y1="134" x2="675" y2="134" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="676" y="108" width="56" height="52" rx="6" class="box"/>
+  <text x="704" y="139" text-anchor="middle">Gain</text>
+  <line x1="732" y1="134" x2="749" y2="134" class="wire" marker-end="url(#sf-arrow)"/>
+  <text x="752" y="138">out</text>
+
+  <rect x="214" y="262" width="88" height="32" rx="6" class="box"/>
+  <text x="258" y="283" text-anchor="middle">Window clock</text>
+  <line x1="258" y1="262" x2="258" y2="237" class="wire" marker-end="url(#sf-arrow)"/>
+  <rect x="316" y="262" width="88" height="32" rx="6" class="box"/>
+  <text x="360" y="283" text-anchor="middle">Rate clock</text>
+  <line x1="360" y1="262" x2="360" y2="237" class="wire" marker-end="url(#sf-arrow)"/>
+  <text x="416" y="283" class="sub">one each for all channels: they act on the same frame</text>
+</svg>
+<figcaption>One frame through <code>BitSfx::process_frame</code>. Each channel has its own History, window measurements, held sample and filters; only the two clocks are shared.</figcaption>
+</figure>
+
+<p>Dry and wet both start from the same delayed sample, so they stay aligned whatever the settings. With every section off and Gain at 0&nbsp;dB, the output is the input delayed by exactly 63 samples, bit for bit, at any Mix. Rate adds no latency.</p>
+
+<h2 id="latency">Latency and lookahead</h2>
+
+<p>Peak-keep must know which sample of a window is loudest before it outputs the window's first sample. So each channel keeps its last 128 input samples in a ring buffer (<code>History</code>), and the output reads the sample <code>LATENCY</code> frames old.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 172" role="img" aria-label="A row of history cells from older on the left to the newest input on the right. The output reads the cell of age 63. A window of 8 starts there and covers ages 63 to 56. The longest window, 64 samples, covers ages 63 down to 0, the newest input.">
+  <defs>
+    <marker id="la-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <g opacity="0.5">
+    <rect x="48" y="60" width="9.5" height="24" class="cell"/><rect x="57.5" y="60" width="9.5" height="24" class="cell"/><rect x="67" y="60" width="9.5" height="24" class="cell"/><rect x="76.5" y="60" width="9.5" height="24" class="cell"/><rect x="86" y="60" width="9.5" height="24" class="cell"/><rect x="95.5" y="60" width="9.5" height="24" class="cell"/><rect x="105" y="60" width="9.5" height="24" class="cell"/><rect x="114.5" y="60" width="9.5" height="24" class="cell"/>
+  </g>
+  <!-- ages 63..56: a window of 8 -->
+  <rect x="124" y="60" width="9.5" height="24" class="cell-on"/><rect x="133.5" y="60" width="9.5" height="24" class="cell-on"/><rect x="143" y="60" width="9.5" height="24" class="cell-on"/><rect x="152.5" y="60" width="9.5" height="24" class="cell-on"/><rect x="162" y="60" width="9.5" height="24" class="cell-on"/><rect x="171.5" y="60" width="9.5" height="24" class="cell-on"/><rect x="181" y="60" width="9.5" height="24" class="cell-on"/><rect x="190.5" y="60" width="9.5" height="24" class="cell-on"/>
+  <!-- ages 55..0 -->
+  <path d="M200,60 h532 v24 h-532 z" class="cell"/>
+  <path d="M209.5,60 v24 M219,60 v24 M228.5,60 v24 M238,60 v24 M247.5,60 v24 M257,60 v24 M266.5,60 v24 M276,60 v24 M285.5,60 v24 M295,60 v24 M304.5,60 v24 M314,60 v24 M323.5,60 v24 M333,60 v24 M342.5,60 v24 M352,60 v24 M361.5,60 v24 M371,60 v24 M380.5,60 v24 M390,60 v24 M399.5,60 v24 M409,60 v24 M418.5,60 v24 M428,60 v24 M437.5,60 v24 M447,60 v24 M456.5,60 v24 M466,60 v24 M475.5,60 v24 M485,60 v24 M494.5,60 v24 M504,60 v24 M513.5,60 v24 M523,60 v24 M532.5,60 v24 M542,60 v24 M551.5,60 v24 M561,60 v24 M570.5,60 v24 M580,60 v24 M589.5,60 v24 M599,60 v24 M608.5,60 v24 M618,60 v24 M627.5,60 v24 M637,60 v24 M646.5,60 v24 M656,60 v24 M665.5,60 v24 M675,60 v24 M684.5,60 v24 M694,60 v24 M703.5,60 v24 M713,60 v24 M722.5,60 v24" class="cell"/>
+
+  <text x="40" y="77" text-anchor="end" class="sub">older</text>
+  <text x="740" y="77" class="sub">newer</text>
+
+  <line x1="128.75" y1="30" x2="128.75" y2="57" class="wire" marker-end="url(#la-arrow)"/>
+  <text x="120" y="24" class="key-text">output now: age 63</text>
+  <line x1="727.25" y1="30" x2="727.25" y2="57" class="wire" marker-end="url(#la-arrow)"/>
+  <text x="736" y="24" text-anchor="end">newest input: age 0</text>
+
+  <path d="M124,92 v6 h76 v-6" class="wire"/>
+  <text x="208" y="104" class="sub">a window of 8: ages 63 to 56</text>
+  <path d="M124,126 v6 h608 v-6" class="wire"/>
+  <text x="428" y="152" text-anchor="middle">the longest window, 64 samples, ends at the newest input</text>
+</svg>
+<figcaption>Every window starts at the output's read point and extends toward newer input, so the delay has to cover the longest window less one sample.</figcaption>
+</figure>
+
+<pre><code>LATENCY = MAX_BREADTH - 1 = 63 samples</code></pre>
+
+<p><strong>The latency is fixed</strong>, whatever the mode, Breadth or switches: a varying latency would make hosts re-align tracks, often with a glitch, whenever Breadth moves. The plugin reports it once, in <code>initialize</code>.</p>
+
+<p>At start-up and after <code>reset</code>, the window clock begins with a pseudo-window of 63 frames covering the zero-filled history, so the first real input sample opens a fresh window exactly when it reaches the output.</p>
+
+<h2 id="normalize">Normalize</h2>
+
+<h3>Windows</h3>
+
+<p><code>WindowClock</code> cuts the stream into back-to-back windows. Breadth may be fractional; whole window lengths are chosen by carrying the remainder:</p>
+
+<pre><code>exact = carry + breadth        breadth clamped to 1..=64
+len   = floor(exact)
+carry = exact - len</code></pre>
+
+<p>Breadth 2.5 gives lengths 2, 3, 2, 3, …, so a sweep changes the average length (and Hold's effective sample rate) smoothly. Breadth is read only when a window starts, so a sweep never cuts a window short.</p>
+
+<p>When a window starts, <code>Window::measure</code> scans it once per channel, an O(Breadth) cost once per window:</p>
+
+<ul>
+  <li><code>peak_position</code>: where the largest-magnitude sample is (the first one on ties);</li>
+  <li><code>baseline</code>: the smallest-magnitude sample, sign included (the first one on ties);</li>
+  <li><code>first</code>: the window's first sample.</li>
+</ul>
+
+<p>The clock runs and windows are measured even while Normalize is off, so switching it on mid-stream joins the same grid.</p>
+
+<h3>Peak-keep and Hold</h3>
+
+<p>For sample <code>x</code> at position <code>p</code> in its window, with strength <code>s</code>:</p>
+
+<pre><code>Peak-keep:  y = x                        if p == peak_position
+            y = blend(x, baseline, s)    otherwise
+Hold:       y = blend(x, first, s)</code></pre>
+
+<figure>
+  <img src="../img/bit-sfx-spec-example.svg" width="720" height="196" alt="Stem plots: input 2, 5, 6, 5, 2; Peak-keep at full strength gives 2, 2, 6, 2, 2; at half strength 2, 3.5, 6, 3.5, 2.">
+  <figcaption>The example from the spec (<a href="../../specs/bit-sfx.md"><code>specs/bit-sfx.md</code></a>) through the real processor at breadth 5.</figcaption>
+</figure>
+
+<p>Hold at full strength is a sample-and-hold with an effective rate of <code>fs / breadth</code>, unfiltered as <a href="#rate">Rate</a> is. Peak-keep can shift the DC level: on lopsided waveforms more baselines fall on one side of zero than the other. Tone's high-pass removes the offset.</p>
+
+<h3>Blending</h3>
+
+<pre><code>blend(from, to, a) = from                     if a &lt;= 0
+                     to                       if a &gt;= 1
+                     from + (to - from) * a   otherwise</code></pre>
+
+<p>The ends are special-cased because <code>from + (to - from) * 1</code> is not always exactly <code>to</code> in floating point. This keeps 0% strength or mix a bit-exact bypass and makes full-strength Hold produce exactly equal runs. Every strength and the mix use it.</p>
+
+<h2 id="rate">Rate</h2>
+
+<p>Sample-and-hold down-sampling (<code>rate.rs</code>). One <code>RateClock</code> serves all channels; each channel keeps one held sample (<code>Hold</code>). The clock's phase counts down in hertz:</p>
+
+<pre><code>take   = phase &lt;= 0
+if take: phase += fs
+phase -= fs if rate &gt;= 48000 else min(rate, fs)    rate clamped to 50..=48000 Hz
+held   = x if take else held</code></pre>
+
+<p>A whole-number ratio (8&nbsp;kHz at 48&nbsp;kHz) ticks exactly every 6 frames, with no rounding drift; any other ratio alternates the two neighbouring hold lengths so that the average is exact (7&nbsp;kHz: 6 or 7 frames, averaging 6.857). At or above <code>fs</code> every frame is taken, an exact identity, and so is the top of the range at any host rate: 48&nbsp;kHz at a 96 or 192&nbsp;kHz host would otherwise still hold each sample for two or four frames. Rate is read every frame, so a smoothed sweep changes the hold length frame by frame.</p>
+
+<p>There is deliberately no anti-aliasing filter: the aliasing is the retro sound. Holding each value for <code>N = fs / rate</code> frames is a zero-order hold: a tone's images appear around every multiple of the rate, shaped by the hold's response</p>
+
+<pre><code>|H(f)| = |sin(π f / rate) / (N · sin(π f / fs))|</code></pre>
+
+<figure>
+  <img src="../img/bit-sfx-rate.svg" width="720" height="440" alt="Top: a 1 kHz sine held at 8 kHz, a staircase of six-sample steps. Bottom: its spectrum with the tone at 1 kHz and images at 7, 9, 15, 17 and 23 kHz.">
+  <figcaption>A 1&nbsp;kHz sine through Rate at 8&nbsp;kHz, measured through <code>BitSfx</code>.</figcaption>
+</figure>
+
+<p>The clock runs and every channel's <code>Hold</code> keeps taking samples even while Rate is off, so switching it on holds a recent sample rather than a stale one. Rate sits after Normalize, which needs the lookahead, and before Bittify and Tone, so Tone's low-pass can soften the images.</p>
+
+<h2 id="bittify">Bittify</h2>
+
+<p>A signed N-bit converter spans [−1, 1] in steps of 2<sup>1−N</sup>, so its levels are <code>k / L</code> with <code>L = 2^(N-1)</code>:</p>
+
+<pre><code>q(x) = round(x * L) / L        round halves away from zero
+y    = blend(x, q(x), strength)</code></pre>
+
+<figure>
+  <img src="../img/bit-sfx-bittify.svg" width="720" height="258" alt="Four staircase transfer curves for 1, 2, 2.5 and 4 bits, each with a flat step around zero. The 2.5-bit staircase's top step sits above 1.">
+  <figcaption>Transfer curves measured on a ramp from −1.2 to 1.2. At 2.5 bits ±1 is not a level, and the top step lands at 1.06.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Mid-tread.</strong> Zero is a level and rounding is symmetric, so <code>q(-x) = -q(x)</code> and anything under half a step (2<sup>−N</sup>) becomes exactly 0. Quiet tails fall silent instead of toggling between two levels around zero.</li>
+  <li><strong>Levels.</strong> For |x| ≤ 1 and whole N, k runs from −2<sup>N−1</sup> to 2<sup>N−1</sup>: 2<sup>N</sup> + 1 levels, one more than a real two's-complement converter, because +1 is a level too.</li>
+  <li><strong>Continuous bits.</strong> N is not rounded, so the step size shrinks smoothly as Bits rises and the quantisation error (about step/√12 RMS on busy signals) halves per bit. The cost: between whole N, ±1 is not a level, and a full-scale input rounds to <code>round(L) / L</code>, up to half a step beyond it. The worst case is 1.33 (+2.5&nbsp;dB) at N ≈ 1.58.</li>
+  <li><strong>No dither, no clipping.</strong> Samples beyond ±1 stay on the same grid; limiting is the host's or the output gain's job.</li>
+</ul>
+
+<h2 id="tone">Tone</h2>
+
+<p>A cheap converter's reconstruction filter plus a DC block: a low-pass, then a high-pass. Both are topology-preserving-transform filters (Zavalishin, <em>The Art of VA Filter Design</em>), which stay stable and click-free while their cutoffs move. Both use the prewarped integrator gain</p>
+
+<pre><code>g = tan(π * fc / fs)      fc clamped to its parameter range, then to [1 Hz, 0.45 * fs]</code></pre>
+
+<p><strong>Low-pass:</strong> a two-pole state-variable filter with Butterworth damping, <code>k = 1/Q = √2</code>: 12&nbsp;dB/octave and no resonant bump.</p>
+
+<pre><code>a1 = 1 / (1 + g * (g + k)),  a2 = g * a1,  a3 = g * a2
+v3 = x - ic2
+v1 = a1 * ic1 + a2 * v3            band-pass
+v2 = ic2 + a2 * ic1 + a3 * v3      low-pass: the output
+ic1 = 2 * v1 - ic1
+ic2 = 2 * v2 - ic2</code></pre>
+
+<p><strong>High-pass:</strong> a one-pole filter, 6&nbsp;dB/octave.</p>
+
+<pre><code>G  = g / (1 + g)
+v  = (x - s) * G
+lp = v + s
+s  = lp + v
+hp = x - lp                        the output</code></pre>
+
+<figure>
+  <img src="../img/bit-sfx-tone-low-pass.svg" width="720" height="340" alt="Measured low-pass responses at 200 Hz, 1 kHz, 5 kHz and 20 kHz, each 3 dB down at its cutoff and falling 12 dB per octave, steeper near 24 kHz.">
+  <img src="../img/bit-sfx-tone-high-pass.svg" width="720" height="340" alt="Measured high-pass responses at 10 Hz, 100 Hz, 500 Hz and 2 kHz, each 3 dB down at its cutoff and rising 6 dB per octave below it.">
+  <figcaption>Stepped-sine measurements at 48 kHz through <code>BitSfx</code>. The bilinear transform behind TPT filters maps Nyquist to infinite frequency, so low-pass curves plunge toward 24 kHz.</figcaption>
+</figure>
+
+<p>Coefficients are shared by the channels and recomputed only when a cutoff or the sample rate changes, which during a smoothed sweep is every frame. The filters keep running while Tone is off, so switching on continues from the current signal instead of from silence. Filter states below 10<sup>−20</sup> are flushed to zero, so tails reach exactly 0.0 instead of lingering as slow denormal numbers.</p>
+
+<h2 id="output">Mix and output</h2>
+
+<pre><code>output = blend(dry, wet, mix) * gain</code></pre>
+
+<p><code>gain</code> is linear, converted from the Gain parameter's decibels by the plugin.</p>
+
+<h2 id="parameters">Parameters and smoothing</h2>
+
+<p>The plugin builds a <code>Settings</code> from nih-plug's smoothers for every sample (<code>next_settings()</code>). Automation is sample-accurate (<code>SAMPLE_ACCURATE_AUTOMATION</code>).</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Parameters</th><th>Knob mapping</th><th>Smoothing</th></tr></thead>
+  <tbody>
+    <tr><td>Strengths, Bits, Mix</td><td>linear</td><td>20 ms linear</td></tr>
+    <tr><td>Breadth</td><td>skewed: the knob's midpoint is about 10 samples</td><td>20 ms linear</td></tr>
+    <tr><td>Low-pass, High-pass, Rate</td><td>skewed: midpoints about 1.4&nbsp;kHz, 130&nbsp;Hz and 3&nbsp;kHz</td><td>20 ms logarithmic</td></tr>
+    <tr><td>Gain</td><td>linear in dB</td><td>20 ms linear, in dB</td></tr>
+    <tr><td>Switches, Mode</td><td>–</td><td>none: they switch on the exact sample</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="robustness">Robustness</h2>
+
+<ul>
+  <li>Input is limited to ±16 (about +24&nbsp;dBFS, <code>bit_core::INPUT_LIMIT</code>) before anything else, the dry path included, and non-finite samples (NaN, ±∞) become 0. Normal audio never comes near the limit; a broken sample such as <code>f32::MAX</code> would otherwise wind the Tone filters up so far that they ring for seconds.</li>
+  <li>Settings are clamped to their ranges, and NaN settings fall back to the range minimum. A non-finite gain mutes.</li>
+  <li>Processing uses only fixed-size arrays: nothing allocates, locks or panics. nih-plug's <code>assert_process_allocs</code> checks the allocation part in debug builds.</li>
+</ul>
+
+<h2 id="tests">What the tests pin</h2>
+
+<p><code>crates/bit-core/tests/measurements.rs</code> runs the whole effect, and the bit-sfx presets module's test checks each factory preset keeps the level of a mid-range tone. Keep these true:</p>
+
+<ul>
+  <li>output stays finite under NaN, infinite or huge input while every control sweeps;</li>
+  <li>tiny, zero and NaN sample rates do not panic (the filters fall back to 48&nbsp;kHz).</li>
+</ul>
+
+</main>
+</body>
+</html>

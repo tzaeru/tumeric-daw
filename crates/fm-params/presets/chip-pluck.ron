@@ -1,0 +1,32 @@
+// A chiptune pluck and lead: a 23 % pulse carrier (square with some shape) that A1 at 2x bites
+// into for the first moments, then a clean pulse. A short upward pitch blip at the start, and
+// vibrato that waits a third of a second and then fades in, like a held lead note in an old
+// console game.
+(
+    format: 1,
+    name: "Chip Pluck",
+    params: {
+        "c1_car_wave": "square",
+        "c1_car_shp": 0.2,
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 1,
+        "c1_car_dec": 450,
+        "c1_car_sus": 0.55,
+        "c1_car_rel": 120,
+        "c1_ma_crs": 2,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 110,
+        "c1_ma_sus": 0.08,
+        "c1_ma_rel": 110,
+        "c1_ma_vel": 0.5,
+        "in_c1_pm": 1.6,
+        "pe_amt": 12,
+        "pe_dec": 18,
+        "lfo_rate": 5.5,
+        "lfo_pitch": 22,
+        "lfo_dly": 330,
+        "lfo_fade": 300,
+        "mx_c1_hi": -2,
+        "mx_gain": 0.22,
+    },
+)

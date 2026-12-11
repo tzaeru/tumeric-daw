@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Chip code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Chip pages">
+    <span class="component">Tumeric Chip</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Chip: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The algorithms are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/chip-core</code></td><td>All DSP, plain Rust, tested offline with <code>crates/analysis</code>. Uses <code>fx-core</code>'s <code>svf</code>, <code>smoothing::Smoother</code> (parameter glides) and <code>one_pole</code> (the DC blocker).</td></tr>
+    <tr><td><code>crates/chip-synth</code></td><td>The nih-plug CLAP wrapper, its egui editor, the sustain pedal and the factory presets (<code>presets/*.ron</code>). Maps parameters to a <code>chip_core::Patch</code> and note events to <code>Synth</code> calls. Bundle name <em>Tumeric Chip</em>, CLAP id <code>tumeric-quest.chip</code>.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Knobs, sections, theme and the shared preset system, and the glue the plugins share: the editor window and header, <code>EditorState</code>, the <code>Controls</code> helper, value texts, <code>presets::Values</code> and rendering between note events (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen/src/chip_synth.rs</code></td><td>The charts and the editor screenshot in these pages, rendered from the real DSP and editor.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="modules">Modules</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 352" role="img" aria-label="Modules of Tumeric Chip. In chip-synth, presets.rs feeds the editor's preset bar, editor.rs sets ChipParams in params.rs, and lib.rs builds a Patch from them every process call and passes note events through pedal.rs. lib.rs calls the Synth in chip-core with set_patch, set_tempo, the notes and render. Synth, in synth.rs, holds the Controls from controls.rs and the voice allocation and key stack from keys.rs, which both feed eight Voices from voice.rs. Each Voice holds tricks.rs, envelope.rs with four envelopes, oscillator.rs with three oscillators and waveform.rs, and filter.rs. The voices feed decimator.rs, then the output stage, the same signal to left and right.">
+  <defs>
+    <marker id="ca-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="ca-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="12" y="14" class="sub">crates/chip-synth</text>
+  <rect x="12" y="22" width="132" height="46" rx="6" class="box"/>
+  <text x="78" y="41" text-anchor="middle">presets.rs</text>
+  <text x="78" y="58" text-anchor="middle" class="sub">LIBRARY · *.ron</text>
+  <rect x="168" y="22" width="132" height="46" rx="6" class="box"/>
+  <text x="234" y="41" text-anchor="middle">editor.rs</text>
+  <text x="234" y="58" text-anchor="middle" class="sub">egui · PresetBar</text>
+  <rect x="324" y="22" width="132" height="46" rx="6" class="box"/>
+  <text x="390" y="41" text-anchor="middle">params.rs</text>
+  <text x="390" y="58" text-anchor="middle" class="sub">ChipParams → Patch</text>
+  <rect x="480" y="22" width="132" height="46" rx="6" class="box"/>
+  <text x="546" y="41" text-anchor="middle">lib.rs</text>
+  <text x="546" y="58" text-anchor="middle" class="sub">process, events</text>
+  <rect x="636" y="22" width="132" height="46" rx="6" class="box"/>
+  <text x="702" y="41" text-anchor="middle">pedal.rs</text>
+  <text x="702" y="58" text-anchor="middle" class="sub">CC 64 sustain</text>
+  <line x1="144" y1="45" x2="167" y2="45" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="300" y1="45" x2="323" y2="45" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="456" y1="45" x2="479" y2="45" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="613" y1="45" x2="635" y2="45" class="wire" marker-start="url(#ca-arrow)" marker-end="url(#ca-arrow)"/>
+
+  <text x="12" y="92" class="sub">crates/chip-core</text>
+  <line x1="546" y1="68" x2="546" y2="103" class="key" marker-end="url(#ca-key)"/>
+  <text x="538" y="90" text-anchor="end" class="key-text">set_patch · set_tempo · notes · render</text>
+
+  <rect x="12" y="104" width="756" height="236" rx="8" class="lane"/>
+  <text x="24" y="124">synth.rs: Synth</text>
+  <text x="148" y="124" class="sub">play modes · arpeggio · render loop</text>
+
+  <rect x="24" y="136" width="196" height="46" rx="6" class="box"/>
+  <text x="122" y="155" text-anchor="middle">controls.rs</text>
+  <text x="122" y="172" text-anchor="middle" class="sub">Controls · fx-core Smoother</text>
+  <rect x="24" y="196" width="196" height="46" rx="6" class="box"/>
+  <text x="122" y="215" text-anchor="middle">keys.rs</text>
+  <text x="122" y="232" text-anchor="middle" class="sub">allocate · KeyStack</text>
+
+  <rect x="240" y="136" width="356" height="192" rx="6" class="box"/>
+  <text x="252" y="156">voice.rs: Voice × 8</text>
+  <rect x="252" y="166" width="160" height="70" rx="6" class="box"/>
+  <text x="332" y="186" text-anchor="middle">tricks.rs</text>
+  <text x="332" y="204" text-anchor="middle" class="sub">FrameClock · Phases</text>
+  <text x="332" y="220" text-anchor="middle" class="sub">evaluate per frame</text>
+  <rect x="424" y="166" width="160" height="70" rx="6" class="box"/>
+  <text x="504" y="186" text-anchor="middle">envelope.rs</text>
+  <text x="504" y="204" text-anchor="middle" class="sub">Envelope × 4</text>
+  <text x="504" y="220" text-anchor="middle" class="sub">the chip's rate table</text>
+  <rect x="252" y="246" width="160" height="70" rx="6" class="box"/>
+  <text x="332" y="266" text-anchor="middle">oscillator.rs × 3</text>
+  <text x="332" y="284" text-anchor="middle" class="sub">accumulator · noise LFSR</text>
+  <text x="332" y="300" text-anchor="middle" class="sub">+ waveform.rs</text>
+  <rect x="424" y="246" width="160" height="70" rx="6" class="box"/>
+  <text x="504" y="266" text-anchor="middle">filter.rs</text>
+  <text x="504" y="284" text-anchor="middle" class="sub">VoiceFilter · Model</text>
+  <text x="504" y="300" text-anchor="middle" class="sub">fx-core Svf · Cascade</text>
+
+  <rect x="616" y="136" width="140" height="46" rx="6" class="box"/>
+  <text x="686" y="155" text-anchor="middle">decimator.rs</text>
+  <text x="686" y="172" text-anchor="middle" class="sub">halfband cascades</text>
+  <rect x="616" y="208" width="140" height="46" rx="6" class="box"/>
+  <text x="686" y="227" text-anchor="middle">output stage</text>
+  <text x="686" y="244" text-anchor="middle" class="sub">volume · OnePole DC</text>
+
+  <line x1="220" y1="159" x2="239" y2="159" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="220" y1="219" x2="239" y2="219" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="596" y1="159" x2="615" y2="159" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="686" y1="182" x2="686" y2="207" class="wire" marker-end="url(#ca-arrow)"/>
+  <line x1="686" y1="254" x2="686" y2="283" class="wire" marker-end="url(#ca-arrow)"/>
+  <text x="686" y="300" text-anchor="middle">left = right</text>
+</svg>
+<figcaption>Who owns what. Each <code>process</code> call hands the <code>Synth</code> a <code>Patch</code> built from the parameters and the note events (through the pedal); every voice reads the shared <code>Controls</code> each sample and adds into two buffers that the decimator brings down to the host rate. The signal path inside a voice is on <a href="technical.html#signal-flow">How it works</a>.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>patch.rs</code></td><td>The plain-data patch and its parts, the init patch (<code>Default</code>), <code>Chord::intervals</code>, <code>FrameRate::hz</code>, <code>sanitized</code>; <code>SOURCES</code>, the cyclic ring and sync sources</td></tr>
+    <tr><td><code>limits.rs</code></td><td>Parameter ranges, the highest oscillator frequency, the bend range and the tempo range</td></tr>
+    <tr><td><code>controls.rs</code></td><td>The patch as voices see it, computed once per change and shared by every voice: smoothers for levels, cutoff, envelope and LFO depths, volume and velocity sensitivity; tuning ratios, the filter's Q and output weights, which oscillators need to run, the oscillator and filter rates, chip cycles per host sample, pitch bend and tempo. <code>timed</code> turns every synced rate into hertz at the host tempo, again whenever the tempo changes</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: owns controls, voices, the key stack, the arpeggio counter, the two shared buffers (direct output at the oscillators' rate, filter output at the filter rate), the decimator and the DC blocker; note handling for each play mode; the per-sample render loop; <code>oversampling_for</code>, <code>TARGET_INTERNAL_RATE</code>, <code>MAX_VOICES</code></td></tr>
+    <tr><td><code>keys.rs</code></td><td>Poly voice stealing (<code>allocate</code>, a pure function over the voices) and the <code>KeyStack</code> of held keys for Mono and Arp, with <code>above</code>, the arpeggio's next key up</td></tr>
+    <tr><td><code>voice.rs</code></td><td>One note: three oscillators and envelopes, the <code>VoiceFilter</code> and its envelope, the frame clock and the current trick values, glide and the velocity smoother; <code>start</code>, <code>retrigger</code>, <code>set_key</code> (an arpeggio step) and <code>legato</code>; <code>render</code>; <code>OSCILLATOR_GAIN</code></td></tr>
+    <tr><td><code>oscillator.rs</code></td><td>The 24-bit accumulator (with 8 fractional bits) and the 23-bit noise register it clocks, only when something reads it; <code>step</code> reports the top bit rising, for sync; <code>run</code> fills a block of accumulators (in closed form without noise); <code>skip</code> advances a silent block at once</td></tr>
+    <tr><td><code>waveform.rs</code></td><td><code>Waveform</code> and <code>output</code>: the 12-bit waveform for an accumulator value, with ring modulation, pulse width and noise; combined waves AND their parts. <code>render</code> does a block, with a plain loop for each single waveform</td></tr>
+    <tr><td><code>envelope.rs</code></td><td>The chip's ADSR: rate table, PAL clock, exponential thresholds, the counter; the datasheet's nominal times for display; <code>attack_seconds</code> and <code>fall_seconds</code></td></tr>
+    <tr><td><code>filter.rs</code></td><td><code>Model</code> with its cutoff curve and resonance law, <code>Modes</code> and their weights, <code>VoiceFilter</code> (a voice's filter-input stages, fx-core's <code>Svf</code> at the filter rate, the mix, the 6581 saturator as a const generic, and ringing out), <code>response_db</code></td></tr>
+    <tr><td><code>tricks.rs</code></td><td>The per-voice <code>FrameClock</code>, <code>evaluate</code> (slide, drum, vibrato, pulse sweep, attack wave as functions of the frame's time) and <code>TrickValues</code>; <code>Phase</code> and <code>Phases</code>, the running phases of the sweep, the vibrato and the filter LFO; <code>glide</code> and the triangle shape</td></tr>
+    <tr><td><code>decimator.rs</code></td><td><code>Cascade</code>s of Kaiser-windowed halfband FIR stages: the shared <code>Decimator</code> is one above the filter rate and one below it, with the filters' output joining in between; <code>filter_input</code> copies the upper one for a voice; <code>filter_factor</code>, <code>TARGET_FILTER_RATE</code>, the latency</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="render-loop">The render loop</h3>
+
+<p>Sample-major. For each host sample <code>Synth::render</code>:</p>
+
+<ol>
+  <li>advances the smoothers and the arpeggio counter (which may move voice 0 to its next key) and zeroes the two shared buffers;</li>
+  <li>lets every active voice add to them (<code>Voice::render</code>, below);</li>
+  <li>decimates both to one sample, applies the volume (rounded to 16 steps if asked) and the DC blocker, and writes the result to both channels.</li>
+</ol>
+
+<p>After the block, released voices that have gone silent are freed. <code>Voice::render</code> ticks the frame clock (evaluating the tricks on a new frame), advances the four envelopes and the velocity, every 16 samples works out the cutoff (or drops the filter's state if nothing goes through it), and works out each oscillator's increment, width register, wave and gains. If nothing sounds it skips the phases ahead and lets the filter ring out. Otherwise it fills the accumulators of the oscillators that run (sample by sample only when something syncs), renders each sounding oscillator's waveform over the block into the direct buffer or the filter's input, and runs the filter. Voices hold no references to the controls; they get <code>&amp;Controls</code> each sample. Nothing allocates after <code>Synth::new</code>.</p>
+
+<h2 id="api">chip-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);   // init patch; allocates the decimator for this rate
+synth.set_patch(&amp;patch);                   // every block; levels, cutoff and volume glide
+synth.note_on(key, velocity);              // 0..1, scaled by the patch's sensitivity; 0 = note-off
+synth.note_off(key);
+synth.release_all();
+synth.pitch_bend(amount);                  // -1..1 = ±2 semitones
+synth.set_tempo(bpm);                      // for the synced arpeggio, filter LFO, sweep, vibrato
+synth.render(&amp;mut left, &amp;mut right);       // overwrites both with the same mono signal
+synth.reset();                             // silence now, next patch without gliding
+synth.active_voices();
+synth.latency_samples();                   // the decimator's delay, for the host
+OSCILLATOR_GAIN;                           // one oscillator's full scale, 0.08
+Synth::with_oversampling(sample_rate, 8);  // any power of two up to 32, for measurements
+
+Model::Mos6581.cutoff_hz(register);        // the model's cutoff curve
+Model::Mos8580.q(resonance);               // and its resonance law
+filter::response_db(modes, cutoff_hz, q, hz);   // the analogue prototype, for drawing
+envelope::attack_seconds(rate);            // the chip's timing, from the rate table
+envelope::fall_seconds(rate, from, to);    // decay or release between counter values
+let mut envelope = Envelope::SILENT;       // the chip's ADSR on its own:
+envelope.gate_on();
+envelope.advance(&amp;envelope_patch, cycles); // chip clock cycles
+envelope.level();                          // 0..1</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor:</p>
+
+<ul>
+  <li><code>oscillators: [OscillatorPatch; 3]</code>: switch, <code>Waveform</code>, pulse width 0–1, coarse semitones, fine cents, level, <code>ring</code>, <code>sync</code>, <code>filtered</code> and an <code>EnvelopePatch</code> of four 0–15 settings.</li>
+  <li><code>filter: FilterPatch</code>: <code>model: Model</code>, <code>cutoff</code> and the modulation depths in register units, <code>resonance</code> 0–15, the three output switches, an <code>EnvelopePatch</code>, and the LFO's rate, sync and beats per cycle.</li>
+  <li><code>tricks: TricksPatch</code>: <code>frame_rate: FrameRate</code>, <code>sweep: SweepPatch</code> (with its <code>SweepMode</code>) and <code>vibrato</code>, both with a rate, a sync switch and beats per cycle, <code>slide</code>, <code>attack_wave</code> and <code>drum</code>.</li>
+  <li><code>play: PlayPatch</code>: <code>mode: PlayMode</code>, <code>glide</code>, <code>arpeggio: ArpeggioPatch</code> with its <code>Chord</code>.</li>
+  <li><code>output: OutputPatch</code>: volume, 4-bit, velocity sensitivity.</li>
+</ul>
+
+<p>Times are seconds, rates hertz. <code>limits</code> holds every range; <code>Patch::sanitized</code> clamps into them, and the plugin builds its parameter ranges from the same constants.</p>
+
+<h2 id="changing">Changing things</h2>
+
+<p><strong>Add a waveform.</strong> Add the variant to <code>Waveform</code> and <code>Waveform::ALL</code>, give it bits in <code>bits()</code> and its arm in <code>output</code>, returning a 12-bit value. If it reads oscillator state other than the accumulator (as noise reads the register), pass it in like <code>noise</code> and read it in <code>Voice::render</code> only when the waveform needs it. In the plugin, add a <code>WaveformParam</code> variant with a new stable <code>#[id]</code> at the end and extend <code>same_variants!</code>. Add it to the names in <code>docs-gen</code>'s <code>waveforms()</code>.</p>
+
+<p><strong>Add a trick.</strong> Add its settings to <code>TricksPatch</code> (with a default that changes nothing, a range in <code>limits.rs</code> and clamping in <code>sanitized</code>), what it does to <code>TrickValues</code>, and compute that in <code>tricks::evaluate</code> as a function of the frame's time, so that it steps on frames for free. If it changes something new (say, the level), apply the value in <code>Voice::render</code>. In the plugin: parameters in <code>TricksParams</code> with new short ids, the ids in <code>expected_ids</code>, the mapping in <code>TricksParams::patch</code>, and a group in the editor's <code>tricks_section</code>.</p>
+
+<p><strong>Change the filter.</strong> The cutoff curves are the <code>CURVE_6581</code> and <code>CURVE_8580</code> point tables, interpolated by <code>Model::cutoff_hz</code>; the resonance laws are <code>Model::q</code>; the 6581's dirt is <code>DRIVE_6581</code>, <code>BIAS_6581</code> and <code>saturate</code>. Keep the integrators linear: anything nonlinear inside the loop acts once per oversampled sample and adds up. A third model is a <code>Model</code> variant, a curve, a Q law, its arm in <code>Voice::run_filter</code> (which picks the saturating or the clean <code>VoiceFilter::process</code>), a <code>ModelParam</code> variant and its name in the editor's <code>response_view</code>.</p>
+
+<p><strong>Change the oversampling.</strong> <code>TARGET_INTERNAL_RATE</code> picks the oscillators' factor per host rate, <code>TARGET_FILTER_RATE</code> the filters'. <code>docs-gen</code>'s <code>aliasing()</code> chart redraws the measurement the factor was chosen from, for every factor. The decimator designs its stages for any power of two up to <code>MAX_OVERSAMPLING</code>; its attenuation and passband are <code>ATTENUATION_DB</code> and <code>PASSBAND_HZ</code>.</p>
+
+<p><strong>Change the play modes.</strong> <code>keys::allocate</code> alone decides Poly stealing; <code>Synth::note_on</code> and <code>note_off</code> handle Mono and Arp with the <code>KeyStack</code>; <code>Synth::arpeggio_key</code> picks an arpeggio step's key, <code>step_arpeggio</code> times the steps and <code>set_patch</code> cuts a step short when the rate rises. <code>Voice::start</code> (fresh), <code>retrigger</code> (gate on from where the envelopes are), <code>legato</code> (pitch only, with glide) and <code>set_key</code> (pitch only, at once) are the four ways a voice takes a note. A new chord is a <code>Chord</code> variant with its intervals and a <code>ChordParam</code> variant.</p>
+
+<p><strong>Change the envelope.</strong> <code>envelope.rs</code> is self-contained: <code>RATE_PERIODS</code>, <code>EXPONENTIAL_STEPS</code> and the step logic in <code>Envelope::step</code>. Emulating the chip's ADSR bug would mean keeping a 15-bit rate counter that is not reset in <code>gate_on</code> and <code>gate_off</code>.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>The test in <code>crates/chip-core/tests/synth/</code> is one binary; it renders through the public API at 48&nbsp;kHz and asserts on the measured signal. <code>common.rs</code> has the render helpers.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>robustness</code></td><td>Extreme settings on both models at three cutoffs, eight keys at once: the output stays finite and bounded, and ends in exact silence after the release</td></tr>
+  </tbody>
+</table></div>
+
+<p>The plugin crate's unit tests check the id list (spelled out independently of the structs), unique CLAP id hashes and value texts round-tripping through a host; every parameter having exactly one control across four layouts (each free rate shares a slot with its synced note value), and every layout and every factory preset fitting the window; and the factory presets' ids and values (<code>LIBRARY.problems</code>), each played with headroom and ending in exact silence. <code>CHIP_SYNTH_SNAPSHOTS=DIR cargo test -p chip-synth fits_the_window</code> writes each tested layout and factory preset as a PPM image.</p>
+
+<h2 id="plugin">Plugin</h2>
+
+<p><code>params.rs</code> mirrors <code>Patch</code> as nested nih-plug <code>Params</code>: <code>ChipParams { oscillator1..3: OscillatorParams, filter: FilterParams, tricks: TricksParams, play: PlayParams, arpeggio: ArpeggioParams, output: OutputParams }</code>, an <code>EnvelopeParams</code> in each oscillator and the filter, the preset state, and the persisted editor state (plugin-ui's <code>EditorState</code>, at the one fixed <code>SIZE</code> in <code>editor.rs</code>).</p>
+
+<ul>
+  <li>The envelope settings are <code>IntParam</code>s 0–15 that display the datasheet's times and parse a typed time back to the nearest setting; the cutoff and its depths are <code>FloatParam</code>s in register units. Each synced rate is an enum (<code>Cycle</code> for the filter LFO, sweep and vibrato, <code>Division</code> for the arpeggio) beside its free rate.</li>
+  <li><code>ChipParams::with_defaults(&amp;patch)</code> makes a parameter set whose defaults are any patch, which is how the tests and <code>docs-gen</code> render the editor; <code>ChipParams::patch()</code> builds the <code>Patch</code>.</li>
+  <li>Every value is read through plugin-ui's <code>presets::Values</code>, which takes either the parameters' own values or a preset's, so <code>ChipParams::preset_patch(&amp;preset)</code> (and <code>presets::patch</code>) renders a preset without a host from the same mapping, with no table of ids to keep in step.</li>
+</ul>
+
+<p class="note">Parameter ids are <code>oN_{param}</code> for the oscillators (such as <code>o2_pw</code>), <code>flt_</code> for the filter and <code>flt_env_</code> for its envelope, <code>frame</code>, <code>pws_</code>, <code>vib_</code>, <code>sld_</code>, <code>aw_</code> and <code>drm_</code> for the tricks, <code>play_</code>, <code>arp_</code> and <code>out_</code>; the <a href="user-guide.html#ids">user guide</a> lists them. Songs store automation by id: never rename one; add new ones instead.</p>
+
+<p><code>presets.rs</code> declares the <code>LIBRARY</code>: the plugin folder <code>chip-synth</code>, <code>$TUMERIC_CHIP_PRESETS</code>, and the factory presets in display order, compiled in from <code>presets/*.ron</code>. <code>ChipParams</code> nests the shared <code>PresetState</code> and implements <code>PresetParams</code>; the format, the library and the bar are <a href="../plugin-ui.html#presets">plugin-ui's</a>. To add a factory preset, write its file (only the values that differ from Init, after a comment on how the sound is built), and list it in <code>LIBRARY</code>; the presets test then checks its ids, values, headroom and ending, and the editor test that it fits.</p>
+
+<p><code>lib.rs</code> is the <code>Plugin</code> impl. <code>initialize</code> creates the <code>Synth</code> at the host's sample rate and reports its latency; <code>process</code> sets the patch and the host's tempo, then plugin-ui's <code>events::render_between_events</code> alternates between handling the events due at the current sample and rendering up to the next event. Note events pass the <code>SustainPedal</code> (<code>pedal.rs</code>), which holds note-offs back while CC 64 is down; CC 123 releases all notes and CC 120 resets the synth (plugin-ui's CC constants).</p>
+
+<h3 id="editor">Editor</h3>
+
+<p><code>editor.rs</code> builds on <a href="../plugin-ui.html">plugin-ui</a> at a fixed 1180 × 628 (<code>SIZE</code>):</p>
+
+<ul>
+  <li>The header, plugin-ui's <code>editor::header</code>: the title, the shared <a href="../plugin-ui.html#preset-bar">preset bar</a> (<code>create</code>, through plugin-ui's <code>editor::create</code>, reads the user folder and rescans it whenever the editor opens; <code>draw</code> uses the factory presets only, touching no files) and a one-line reminder of the signal flow and the ring and sync sources.</li>
+  <li>Three oscillator strips: a waveform menu in a side column, four knobs, the Ring, Sync and Filter switches, the envelope knobs and a drawing of the envelope made by running the real <code>Envelope</code>.</li>
+  <li>The Filter section beside them: chip, outputs and the LFO's Sync, five knobs, the filter envelope, and the response from <code>filter::response_db</code> with the cutoff in hertz in its caption.</li>
+  <li>A bottom row with Play, C64 Tricks (captioned groups in two rows, the sweep and vibrato groups with a Sync switch beside their titles) and Output.</li>
+</ul>
+
+<p>Every knob sits in a fixed-width slot, so columns line up across strips. A synced rate's note value takes its free rate's slot while Sync is on. All widgets go through plugin-ui's <code>Controls</code>, which records the parameter each control binds; <code>draw</code> returns that list for the coverage test. The drop-downs that fill the side column (each oscillator's and the attack wave's waveform, the arpeggio's chord) go through one helper, <code>dropdown</code>. Dimming shows state: a switched-off oscillator, Width on waves without a pulse, Ring on waves without a triangle, the whole filter while no oscillator goes through it, the LFO rate and Sync at zero depth, the filter envelope at zero amount, Glide outside Mono, the arpeggio outside Arp, the attack wave while Drum is on, and each trick's knobs while it is off.</p>
+
+<p><code>cargo run -p docs-gen -- chip-synth</code> renders the editor with the Bard Lead preset loaded and every chart in these pages from <code>chip-core</code> into <code>docs/img/</code>.</p>
+
+</main>
+</body>
+</html>

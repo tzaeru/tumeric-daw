@@ -1,0 +1,13 @@
+// The MT-32's Tap Delay in time with the song: echoes every dotted eighth bouncing left, right,
+// left, each about 7 dB quieter, softened to 6 kHz. Grainy, like the period's units.
+(
+    format: 1,
+    name: "Bouncing Echo",
+    params: {
+        "mode": "tap",
+        "tap_sync": true,
+        "tap_div": "8d",
+        "tone": 6000,
+        "mix": 0.22,
+    },
+)

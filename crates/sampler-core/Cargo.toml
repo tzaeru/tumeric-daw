@@ -1,0 +1,16 @@
+[package]
+name = "sampler-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Sampler DSP: zones, voices, envelopes, loops, tempo-following playback, sample decoding. No plugin or GUI dependencies."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+symphonia.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+audio-encode.workspace = true

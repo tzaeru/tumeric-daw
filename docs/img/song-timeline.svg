@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="368" viewBox="0 0 720 368" role="img">
+<title>The example song on a timeline: a pattern of eight notes played twice, and its gain automation stepping, ramping and starting over with each repetition</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="368" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="56" width="656" height="158"/></clipPath>
+<line x1="56" y1="60" x2="56" y2="210" class="grid"/>
+<text x="56" y="225" class="muted small" text-anchor="middle">0</text>
+<line x1="218" y1="60" x2="218" y2="210" class="grid"/>
+<text x="218" y="225" class="muted small" text-anchor="middle">384</text>
+<line x1="380" y1="60" x2="380" y2="210" class="grid"/>
+<text x="380" y="225" class="muted small" text-anchor="middle">768</text>
+<line x1="542" y1="60" x2="542" y2="210" class="grid"/>
+<text x="542" y="225" class="muted small" text-anchor="middle">1152</text>
+<line x1="704" y1="60" x2="704" y2="210" class="grid"/>
+<text x="704" y="225" class="muted small" text-anchor="middle">1536</text>
+<line x1="56" y1="191.3" x2="704" y2="191.3" class="grid"/>
+<text x="50" y="195.3" class="muted small" text-anchor="end">C4 60</text>
+<line x1="56" y1="125.6" x2="704" y2="125.6" class="grid"/>
+<text x="50" y="129.6" class="muted small" text-anchor="end">G4 67</text>
+<line x1="56" y1="78.8" x2="704" y2="78.8" class="grid"/>
+<text x="50" y="82.8" class="muted small" text-anchor="end">C5 72</text>
+<text x="56" y="52" class="muted small" text-anchor="start">key</text>
+<rect x="56" y="60" width="324" height="150" class="band"/>
+<text x="704" y="52" class="title" text-anchor="end">Track 1, pattern 1 in a clip with repeats: 2</text>
+<rect x="56" y="187.8" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="96.5" y="169" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="137" y="150.3" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="177.5" y="140.9" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="218" y="122.1" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="258.5" y="103.4" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="299" y="84.6" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="339.5" y="75.3" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="380" y="187.8" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="420.5" y="169" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="461" y="150.3" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="501.5" y="140.9" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="542" y="122.1" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="582.5" y="103.4" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="623" y="84.6" width="38" height="7" rx="2" class="output-fill"/>
+<rect x="663.5" y="75.3" width="38" height="7" rx="2" class="output-fill"/>
+<text x="60" y="74" class="muted small" text-anchor="start">loop region 0–1536</text>
+<clipPath id="clip1"><rect x="52" y="244" width="656" height="84"/></clipPath>
+<line x1="56" y1="248" x2="56" y2="324" class="grid"/>
+<text x="56" y="339" class="muted small" text-anchor="middle">0</text>
+<line x1="218" y1="248" x2="218" y2="324" class="grid"/>
+<text x="218" y="339" class="muted small" text-anchor="middle">384</text>
+<line x1="380" y1="248" x2="380" y2="324" class="grid"/>
+<text x="380" y="339" class="muted small" text-anchor="middle">768</text>
+<line x1="542" y1="248" x2="542" y2="324" class="grid"/>
+<text x="542" y="339" class="muted small" text-anchor="middle">1152</text>
+<line x1="704" y1="248" x2="704" y2="324" class="grid"/>
+<text x="704" y="339" class="muted small" text-anchor="middle">1536</text>
+<line x1="56" y1="312.8" x2="704" y2="312.8" class="grid"/>
+<text x="50" y="316.8" class="muted small" text-anchor="end">0.125</text>
+<line x1="56" y1="256.9" x2="704" y2="256.9" class="grid"/>
+<text x="50" y="260.9" class="muted small" text-anchor="end">0.25</text>
+<text x="380" y="356" class="muted small" text-anchor="middle">tick (96 per beat, 384 per bar)</text>
+<text x="56" y="240" class="muted small" text-anchor="start">Test Gain's Gain (CLAP value)</text>
+<rect x="56" y="248" width="324" height="76" class="band"/>
+<polyline points="56,256.9 299.1,256.9 339.5,312.8 380,312.8 380,256.9 623.1,256.9 663.5,312.8 704,312.8" class="line output" clip-path="url(#clip1)"/>
+</svg>

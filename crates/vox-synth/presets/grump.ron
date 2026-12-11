@@ -1,0 +1,21 @@
+// A grump: a low, gravelly man's voice, pressed and creaky, the melody flat and every word
+// ending on a downturn.
+(
+    format: 1,
+    name: "Grump",
+    params: {
+        "ch_gender": -0.5,
+        "ch_depth": 0.3,
+        "ch_age": 0.2,
+        "ch_mood": "grumpy",
+        "ch_amount": 1.0,
+        "src_tension": 0.55,
+        "src_breath": 0.1,
+        "src_rough": 0.2,
+        "src_creak": 0.1,
+        "sp_speed": 0.95,
+        "sp_expr": 0.8,
+        "sp_infl": -0.3,
+        "sp_clarity": 0.6,
+    },
+)

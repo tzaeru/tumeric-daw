@@ -1,0 +1,22 @@
+// A robot: a monotone. No melody, no mood, no roughness, no breath and every word the same,
+// pressed folds and crisp, fully reached sounds.
+(
+    format: 1,
+    name: "Robot",
+    params: {
+        "ch_gender": -0.3,
+        "ch_depth": 0.0,
+        "ch_age": 0.0,
+        "ch_mood": "neutral",
+        "ch_amount": 0.0,
+        "src_tension": 0.7,
+        "src_breath": 0.0,
+        "src_rough": 0.0,
+        "src_creak": 0.0,
+        "sp_speed": 0.9,
+        "sp_expr": 0.0,
+        "sp_infl": 0.0,
+        "sp_clarity": 1.0,
+        "sp_vary": 0.0,
+    },
+)

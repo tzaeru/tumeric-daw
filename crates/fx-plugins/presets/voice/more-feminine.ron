@@ -1,0 +1,11 @@
+// A lighter, more feminine voice that keeps its pitch, so a sung line stays in key. The vowels'
+// resonances move up about 2 semitones (13 %, most of the way a shorter throat moves them), with
+// a little less chest, softer upper harmonics and a touch of air. Tuning is off.
+(
+    format: 1,
+    name: "More Feminine",
+    params: {
+        "gender": 0.7,
+        "amount": 0,
+    },
+)

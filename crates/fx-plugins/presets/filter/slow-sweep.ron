@@ -1,0 +1,18 @@
+// A slow, breathing sweep for pads and held chords: a 24 dB low-pass at 900 Hz with some
+// resonance, swept an octave and a half either way by a sine locked to two bars, the right
+// channel's sweep a little behind the left's.
+(
+    format: 1,
+    name: "Slow Sweep",
+    params: {
+        "type": "lp",
+        "slope": "24",
+        "cutoff": 900,
+        "res": 0.3,
+        "lfo_amt": 1.5,
+        "lfo_wave": "sine",
+        "lfo_sync": true,
+        "lfo_div": "2bar",
+        "lfo_stereo": 60,
+    },
+)

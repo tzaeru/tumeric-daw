@@ -1,0 +1,218 @@
+// Sidechain ducking: the Bass and the Pad get quieter on every Kick.
+//
+// - Bass: a Tumeric Ducker whose sidechain is the Kick track, heard before the kick's fader.
+//   Each kick dips the bass by the Ducker's Depth, and it comes back over its Release.
+// - Pad: a Tumeric Compressor with Sidechain on, listening to the Kick after its fader: the
+//   same idea done by compression, softer and following the kick's level.
+//
+// Mute the Kick to hear the two taps differ: the Bass keeps ducking (its sidechain listens
+// before the kick's fader, so a muted kick still triggers it), while the Pad stops pumping
+// (after the fader it hears the kick as mixed: silent).
+//
+// In Music Maker the Sidechain line under each effect names the track it listens to; its list
+// also switches between before and after that track's fader. The Kick's panel lists both
+// listeners under "Heard by sidechains". Switch an effect Off to hear the difference, or
+// open the Ducker's editor to watch the kicks and the dips.
+(
+    format_version: 3,
+    name: "Ducking example",
+    bpm: 110.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tempo_changes: [],
+    tracks: [
+        (
+            id: 1,
+            name: "Kick",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric-quest.chip",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 2038,
+                    crc32: 198730607,
+                    data: "7gcAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJhcnBfY2hvcmQiOnsic3RyaW5nIjoiaGVsZCJ9LCJhcnBfZGl2Ijp7InN0cmluZyI6IjE2In0sImFycF9yYXRlIjp7ImYzMiI6NTAuMH0sImFycF9zeW5jIjp7ImJvb2wiOmZhbHNlfSwiYXdfZnJhbWVzIjp7ImkzMiI6MH0sImF3X3dhdmUiOnsic3RyaW5nIjoibm9pc2UifSwiZHJtX2Ryb3AiOnsiZjMyIjoyNC4wfSwiZHJtX25vaXNlIjp7ImkzMiI6MX0sImRybV9vbiI6eyJib29sIjp0cnVlfSwiZHJtX3RpbWUiOnsiZjMyIjo3MC4wfSwiZmx0X2JwIjp7ImJvb2wiOmZhbHNlfSwiZmx0X2N1dCI6eyJmMzIiOjEwMjQuMH0sImZsdF9kaXYiOnsic3RyaW5nIjoiNCJ9LCJmbHRfZW52Ijp7ImYzMiI6MC4wfSwiZmx0X2Vudl9hdGsiOnsiaTMyIjoyfSwiZmx0X2Vudl9kZWMiOnsiaTMyIjo5fSwiZmx0X2Vudl9yZWwiOnsiaTMyIjo5fSwiZmx0X2Vudl9zdXMiOnsiaTMyIjowfSwiZmx0X2hwIjp7ImJvb2wiOmZhbHNlfSwiZmx0X2xmbyI6eyJmMzIiOjAuMH0sImZsdF9scCI6eyJib29sIjp0cnVlfSwiZmx0X21vZGVsIjp7InN0cmluZyI6IjY1ODEifSwiZmx0X3JhdGUiOnsiZjMyIjoyLjB9LCJmbHRfcmVzIjp7ImkzMiI6MH0sImZsdF9zeW5jIjp7ImJvb2wiOmZhbHNlfSwiZnJhbWUiOnsic3RyaW5nIjoicGFsIn0sIm8xX2F0ayI6eyJpMzIiOjB9LCJvMV9jcnMiOnsiaTMyIjowfSwibzFfZGVjIjp7ImkzMiI6Nn0sIm8xX2ZpbmUiOnsiZjMyIjowLjB9LCJvMV9mbHQiOnsiYm9vbCI6ZmFsc2V9LCJvMV9sdmwiOnsiZjMyIjoxLjB9LCJvMV9vbiI6eyJib29sIjp0cnVlfSwibzFfcHciOnsiZjMyIjowLjV9LCJvMV9yZWwiOnsiaTMyIjo2fSwibzFfcmluZyI6eyJib29sIjpmYWxzZX0sIm8xX3N1cyI6eyJpMzIiOjB9LCJvMV9zeW5jIjp7ImJvb2wiOmZhbHNlfSwibzFfd2F2ZSI6eyJzdHJpbmciOiJ0cmkifSwibzJfYXRrIjp7ImkzMiI6MH0sIm8yX2NycyI6eyJpMzIiOjEyfSwibzJfZGVjIjp7ImkzMiI6NH0sIm8yX2ZpbmUiOnsiZjMyIjowLjB9LCJvMl9mbHQiOnsiYm9vbCI6ZmFsc2V9LCJvMl9sdmwiOnsiZjMyIjowLjh9LCJvMl9vbiI6eyJib29sIjp0cnVlfSwibzJfcHciOnsiZjMyIjowLjV9LCJvMl9yZWwiOnsiaTMyIjo0fSwibzJfcmluZyI6eyJib29sIjpmYWxzZX0sIm8yX3N1cyI6eyJpMzIiOjB9LCJvMl9zeW5jIjp7ImJvb2wiOmZhbHNlfSwibzJfd2F2ZSI6eyJzdHJpbmciOiJ0cmkifSwibzNfYXRrIjp7ImkzMiI6MH0sIm8zX2NycyI6eyJpMzIiOjB9LCJvM19kZWMiOnsiaTMyIjo2fSwibzNfZmluZSI6eyJmMzIiOjYuMH0sIm8zX2ZsdCI6eyJib29sIjpmYWxzZX0sIm8zX2x2bCI6eyJmMzIiOjEuMH0sIm8zX29uIjp7ImJvb2wiOnRydWV9LCJvM19wdyI6eyJmMzIiOjAuNX0sIm8zX3JlbCI6eyJpMzIiOjZ9LCJvM19yaW5nIjp7ImJvb2wiOmZhbHNlfSwibzNfc3VzIjp7ImkzMiI6MH0sIm8zX3N5bmMiOnsiYm9vbCI6ZmFsc2V9LCJvM193YXZlIjp7InN0cmluZyI6InRyaSJ9LCJvdXRfcXVhbnQiOnsiYm9vbCI6ZmFsc2V9LCJvdXRfdmVsIjp7ImYzMiI6MC4wfSwib3V0X3ZvbCI6eyJmMzIiOjEuMH0sInBsYXlfZ2xpZGUiOnsiZjMyIjowLjB9LCJwbGF5X21vZGUiOnsic3RyaW5nIjoicG9seSJ9LCJwd3NfZGVwdGgiOnsiZjMyIjowLjI1fSwicHdzX2RpdiI6eyJzdHJpbmciOiIxIn0sInB3c19tb2RlIjp7InN0cmluZyI6Im9mZiJ9LCJwd3NfcmF0ZSI6eyJmMzIiOjEuMH0sInB3c19zeW5jIjp7ImJvb2wiOmZhbHNlfSwic2xkX2FtdCI6eyJmMzIiOjAuMH0sInNsZF90aW1lIjp7ImYzMiI6MTAwLjB9LCJ2aWJfZGVsYXkiOnsiZjMyIjoyNTAuMH0sInZpYl9kZXB0aCI6eyJmMzIiOjAuMH0sInZpYl9kaXYiOnsic3RyaW5nIjoiMTYifSwidmliX3JhdGUiOnsiZjMyIjo2LjB9LCJ2aWJfc3luYyI6eyJib29sIjpmYWxzZX19LCJmaWVsZHMiOnsiZWRpdG9yLXN0YXRlIjoie1wic2l6ZVwiOlsxMTgwLDYyOF19IiwicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIktpY2tcIiJ9fQ==",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Every beat",
+                    length: 384,
+                    notes: [
+                        (
+                            start: 0,
+                            length: 24,
+                            key: 36,
+                            velocity: 1.0,
+                        ),
+                        (
+                            start: 96,
+                            length: 24,
+                            key: 36,
+                            velocity: 1.0,
+                        ),
+                        (
+                            start: 192,
+                            length: 24,
+                            key: 36,
+                            velocity: 1.0,
+                        ),
+                        (
+                            start: 288,
+                            length: 24,
+                            key: 36,
+                            velocity: 1.0,
+                        ),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Bass",
+            source: Instrument((
+                id: 2,
+                plugin_id: "tumeric-quest.sub",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 1637,
+                    crc32: 1532358255,
+                    data: "XQYAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJhbXBfYXRrIjp7ImYzMiI6NC4wfSwiYW1wX2RlYyI6eyJmMzIiOjYwMC4wfSwiYW1wX3JlbCI6eyJmMzIiOjExMC4wfSwiYW1wX3N1cyI6eyJmMzIiOjAuODV9LCJhbXBfdmVsIjp7ImYzMiI6MC4zfSwiZHJ2X2FtdCI6eyJmMzIiOjAuMTh9LCJkcnZfY3VydmUiOnsic3RyaW5nIjoid2FybSJ9LCJlcV9oaWdoIjp7ImYzMiI6LTMuMH0sImVxX2hpZ2hoeiI6eyJmMzIiOjUwMDAuMH0sImVxX2xvdyI6eyJmMzIiOjAuMH0sImVxX2xvd2h6Ijp7ImYzMiI6MTAwLjB9LCJlcV9taWQiOnsiZjMyIjowLjB9LCJlcV9taWRoeiI6eyJmMzIiOjgwMC4wfSwiaHBfY3V0Ijp7ImYzMiI6MjguMH0sImhwX3JlcyI6eyJmMzIiOjAuMjV9LCJsZm8xX2FtdF9hIjp7ImYzMiI6MC4wfSwibGZvMV9hbXRfYiI6eyJmMzIiOjAuMH0sImxmbzFfZGl2Ijp7InN0cmluZyI6IjQifSwibGZvMV9kc3RfYSI6eyJzdHJpbmciOiJvZmYifSwibGZvMV9kc3RfYiI6eyJzdHJpbmciOiJvZmYifSwibGZvMV9mYWRlIjp7ImYzMiI6MC4wfSwibGZvMV9rZXkiOnsiYm9vbCI6dHJ1ZX0sImxmbzFfcmF0ZSI6eyJmMzIiOjUuMH0sImxmbzFfc3luYyI6eyJib29sIjpmYWxzZX0sImxmbzFfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImxmbzJfYW10X2EiOnsiZjMyIjowLjB9LCJsZm8yX2FtdF9iIjp7ImYzMiI6MC4wfSwibGZvMl9kaXYiOnsic3RyaW5nIjoiNCJ9LCJsZm8yX2RzdF9hIjp7InN0cmluZyI6Im9mZiJ9LCJsZm8yX2RzdF9iIjp7InN0cmluZyI6Im9mZiJ9LCJsZm8yX2ZhZGUiOnsiZjMyIjowLjB9LCJsZm8yX2tleSI6eyJib29sIjp0cnVlfSwibGZvMl9yYXRlIjp7ImYzMiI6MC41fSwibGZvMl9zeW5jIjp7ImJvb2wiOmZhbHNlfSwibGZvMl93YXZlIjp7InN0cmluZyI6InRyaSJ9LCJscF9hdGsiOnsiZjMyIjoxLjB9LCJscF9jdXQiOnsiZjMyIjo5MDAuMH0sImxwX2RlYyI6eyJmMzIiOjQwMC4wfSwibHBfZW52Ijp7ImYzMiI6MC4wfSwibHBfa2V5Ijp7ImYzMiI6MC42fSwibHBfcmVsIjp7ImYzMiI6MzAwLjB9LCJscF9yZXMiOnsiZjMyIjowLjA1fSwibHBfc2xvcGUiOnsic3RyaW5nIjoiMjQifSwibHBfc3VzIjp7ImYzMiI6MC4wfSwibHBfdmVsIjp7ImYzMiI6MC4wfSwib3V0X2xldmVsIjp7ImYzMiI6MC4yNH0sInBoX2FtdCI6eyJmMzIiOjAuN30sInBoX3NwayI6eyJmMzIiOjE4MC4wfSwic3JjX2RldCI6eyJmMzIiOjAuMH0sInNyY19oYXJtIjp7ImYzMiI6MC4yMn0sInNyY19ub2lzZSI6eyJmMzIiOjAuMH0sInNyY19wdyI6eyJmMzIiOjAuNX0sInNyY19zYXciOnsiZjMyIjowLjB9LCJzcmNfc2luZSI6eyJmMzIiOjEuMH0sInNyY19zcXIiOnsiZjMyIjowLjB9LCJzcmNfc3ViIjp7ImYzMiI6MC40NX0sInNyY19zdWJvIjp7InN0cmluZyI6IjEifSwic3JjX3RyaSI6eyJmMzIiOjAuMH0sInZjX2JlbmQiOnsiaTMyIjoyfSwidmNfZ2xpZGUiOnsiZjMyIjozNS4wfSwidmNfbW9kZSI6eyJzdHJpbmciOiJsZWdhdG8ifSwidmNfb2N0Ijp7ImkzMiI6MH19LCJmaWVsZHMiOnsiZWRpdG9yLXN0YXRlIjoie1wic2l6ZVwiOlsxMjUwLDcyNl19IiwicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIkNvenkgU3ViXCIifX0=",
+                )),
+            )),
+            effects: [
+                (
+                    id: 3,
+                    plugin_id: "tumeric-quest.fx.ducker",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((
+                        track: 1,
+                    )),
+                    state: Some((
+                        length: 271,
+                        crc32: 1952113482,
+                        data: "BwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJhdHRhY2siOnsiZjMyIjoxLjB9LCJkZXB0aCI6eyJmMzIiOjI0LjB9LCJob2xkIjp7ImYzMiI6MjAuMH0sImtleV9maWx0ZXIiOnsiZjMyIjoxMjAuMH0sImxpc3RlbiI6eyJib29sIjpmYWxzZX0sInJlbGVhc2UiOnsiZjMyIjoyMDAuMH0sInRocmVzaG9sZCI6eyJmMzIiOi0zMC4wfX0sImZpZWxkcyI6eyJwcmVzZXQtZmlsZSI6IlwiXCIiLCJwcmVzZXQtbmFtZSI6IlwiUHVtcGluZyBLaWNrIER1Y2tcIiJ9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Held C",
+                    length: 384,
+                    notes: [
+                        (
+                            start: 0,
+                            length: 376,
+                            key: 36,
+                            velocity: 0.9,
+                        ),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 3,
+            name: "Pad",
+            source: Instrument((
+                id: 4,
+                plugin_id: "tumeric-quest.hybrid",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 5763,
+                    crc32: 1042843500,
+                    data: "exYAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjMV9maW5lIjp7ImYzMiI6MC4wfSwiYzFfZmx0Ijp7InN0cmluZyI6ImYxIn0sImMxX2ludCI6eyJzdHJpbmciOiJyb290In0sImMxX21vZF9hdGsiOnsiZjMyIjo1LjB9LCJjMV9tb2RfY3JzIjp7ImkzMiI6MX0sImMxX21vZF9kZWMiOnsiZjMyIjoyNTAuMH0sImMxX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmIiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMxX21vZF9oeiI6eyJmMzIiOjYuMH0sImMxX21vZF9sdmwiOnsiZjMyIjoxLjB9LCJjMV9tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMV9tb2Rfb24iOnsiYm9vbCI6ZmFsc2V9LCJjMV9tb2RfcmVsIjp7ImYzMiI6MjUwLjB9LCJjMV9tb2Rfc2hwIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3N0ayI6eyJmMzIiOjEuMH0sImMxX21vZF9zdXMiOnsiZjMyIjoxLjB9LCJjMV9tb2RfdmVsIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjMV9vY3QiOnsiaTMyIjowfSwiYzFfb24iOnsiYm9vbCI6dHJ1ZX0sImMxX29zY19hbSI6eyJmMzIiOjAuMH0sImMxX29zY19hdGsiOnsiZjMyIjo5MDAuMH0sImMxX29zY19jcnMiOnsiaTMyIjoxfSwiYzFfb3NjX2RlYyI6eyJmMzIiOjIwMDAuMH0sImMxX29zY19kZXQiOnsiZjMyIjowLjB9LCJjMV9vc2NfZmIiOnsiZjMyIjowLjB9LCJjMV9vc2NfZmluZSI6eyJmMzIiOjAuMH0sImMxX29zY19mbSI6eyJmMzIiOjAuMH0sImMxX29zY19oeiI6eyJmMzIiOjQ0MC4wfSwiYzFfb3NjX2x2bCI6eyJmMzIiOjAuN30sImMxX29zY19tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImMxX29zY19wbSI6eyJmMzIiOjEuMH0sImMxX29zY19yZWwiOnsiZjMyIjoxODAwLjB9LCJjMV9vc2Nfc2hwIjp7ImYzMiI6MC4wfSwiYzFfb3NjX3NtIjp7ImYzMiI6MC4wfSwiYzFfb3NjX3NwcmVhZCI6eyJmMzIiOjI4LjB9LCJjMV9vc2Nfc3JjX20xIjp7ImJvb2wiOnRydWV9LCJjMV9vc2Nfc3JjX20yIjp7ImJvb2wiOmZhbHNlfSwiYzFfb3NjX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImMxX29zY19zdXMiOnsiZjMyIjowLjg1fSwiYzFfb3NjX3VuaSI6eyJpMzIiOjV9LCJjMV9vc2NfdmVsIjp7ImYzMiI6MC4zfSwiYzFfb3NjX3dhdmUiOnsic3RyaW5nIjoic2F3In0sImMxX29zY193aWR0aCI6eyJmMzIiOjEuMH0sImMxX3BhbiI6eyJmMzIiOjAuMH0sImMyX2ZpbmUiOnsiZjMyIjowLjB9LCJjMl9mbHQiOnsic3RyaW5nIjoiZjEifSwiYzJfaW50Ijp7InN0cmluZyI6InJvb3QifSwiYzJfbW9kX2F0ayI6eyJmMzIiOjUuMH0sImMyX21vZF9jcnMiOnsiaTMyIjoxfSwiYzJfbW9kX2RlYyI6eyJmMzIiOjI1MC4wfSwiYzJfbW9kX2RldCI6eyJmMzIiOjAuMH0sImMyX21vZF9mYiI6eyJmMzIiOjAuMH0sImMyX21vZF9maW5lIjp7ImYzMiI6MC4wfSwiYzJfbW9kX2h6Ijp7ImYzMiI6Ni4wfSwiYzJfbW9kX2x2bCI6eyJmMzIiOjEuMH0sImMyX21vZF9tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImMyX21vZF9vbiI6eyJib29sIjpmYWxzZX0sImMyX21vZF9yZWwiOnsiZjMyIjoyNTAuMH0sImMyX21vZF9zaHAiOnsiZjMyIjowLjB9LCJjMl9tb2Rfc3RrIjp7ImYzMiI6MS4wfSwiYzJfbW9kX3N1cyI6eyJmMzIiOjEuMH0sImMyX21vZF92ZWwiOnsiZjMyIjowLjB9LCJjMl9tb2Rfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImMyX29jdCI6eyJpMzIiOi0xfSwiYzJfb24iOnsiYm9vbCI6dHJ1ZX0sImMyX29zY19hbSI6eyJmMzIiOjAuMH0sImMyX29zY19hdGsiOnsiZjMyIjo5MDAuMH0sImMyX29zY19jcnMiOnsiaTMyIjoxfSwiYzJfb3NjX2RlYyI6eyJmMzIiOjIwMDAuMH0sImMyX29zY19kZXQiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmIiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmluZSI6eyJmMzIiOjAuMH0sImMyX29zY19mbSI6eyJmMzIiOjAuMH0sImMyX29zY19oeiI6eyJmMzIiOjQ0MC4wfSwiYzJfb3NjX2x2bCI6eyJmMzIiOjAuNDV9LCJjMl9vc2NfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMl9vc2NfcG0iOnsiZjMyIjoxLjB9LCJjMl9vc2NfcmVsIjp7ImYzMiI6MTgwMC4wfSwiYzJfb3NjX3NocCI6eyJmMzIiOjAuMH0sImMyX29zY19zbSI6eyJmMzIiOjAuMH0sImMyX29zY19zcHJlYWQiOnsiZjMyIjoyMC4wfSwiYzJfb3NjX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImMyX29zY19zcmNfbTIiOnsiYm9vbCI6dHJ1ZX0sImMyX29zY19zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJjMl9vc2Nfc3VzIjp7ImYzMiI6MC44NX0sImMyX29zY191bmkiOnsiaTMyIjozfSwiYzJfb3NjX3ZlbCI6eyJmMzIiOjAuM30sImMyX29zY193YXZlIjp7InN0cmluZyI6InNhdyJ9LCJjMl9vc2Nfd2lkdGgiOnsiZjMyIjowLjZ9LCJjMl9wYW4iOnsiZjMyIjowLjB9LCJjM19maW5lIjp7ImYzMiI6MC4wfSwiYzNfZmx0Ijp7InN0cmluZyI6ImRpcmVjdCJ9LCJjM19pbnQiOnsic3RyaW5nIjoicm9vdCJ9LCJjM19tb2RfYXRrIjp7ImYzMiI6MTUwMC4wfSwiYzNfbW9kX2NycyI6eyJpMzIiOjJ9LCJjM19tb2RfZGVjIjp7ImYzMiI6MzAwMC4wfSwiYzNfbW9kX2RldCI6eyJmMzIiOjAuMH0sImMzX21vZF9mYiI6eyJmMzIiOjAuMH0sImMzX21vZF9maW5lIjp7ImYzMiI6MC4wfSwiYzNfbW9kX2h6Ijp7ImYzMiI6Ni4wfSwiYzNfbW9kX2x2bCI6eyJmMzIiOjAuOH0sImMzX21vZF9tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImMzX21vZF9vbiI6eyJib29sIjp0cnVlfSwiYzNfbW9kX3JlbCI6eyJmMzIiOjIwMDAuMH0sImMzX21vZF9zaHAiOnsiZjMyIjowLjB9LCJjM19tb2Rfc3RrIjp7ImYzMiI6MS4wfSwiYzNfbW9kX3N1cyI6eyJmMzIiOjAuNn0sImMzX21vZF92ZWwiOnsiZjMyIjowLjB9LCJjM19tb2Rfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImMzX29jdCI6eyJpMzIiOjF9LCJjM19vbiI6eyJib29sIjp0cnVlfSwiYzNfb3NjX2FtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2F0ayI6eyJmMzIiOjE1MDAuMH0sImMzX29zY19jcnMiOnsiaTMyIjoxfSwiYzNfb3NjX2RlYyI6eyJmMzIiOjMwMDAuMH0sImMzX29zY19kZXQiOnsiZjMyIjowLjB9LCJjM19vc2NfZmIiOnsiZjMyIjowLjB9LCJjM19vc2NfZmluZSI6eyJmMzIiOjAuMH0sImMzX29zY19mbSI6eyJmMzIiOjAuMH0sImMzX29zY19oeiI6eyJmMzIiOjQ0MC4wfSwiYzNfb3NjX2x2bCI6eyJmMzIiOjAuM30sImMzX29zY19tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImMzX29zY19wbSI6eyJmMzIiOjEuMn0sImMzX29zY19yZWwiOnsiZjMyIjoyMDAwLjB9LCJjM19vc2Nfc2hwIjp7ImYzMiI6MC4wfSwiYzNfb3NjX3NtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX3NwcmVhZCI6eyJmMzIiOjEwLjB9LCJjM19vc2Nfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiYzNfb3NjX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImMzX29zY19zcmNfbTMiOnsiYm9vbCI6dHJ1ZX0sImMzX29zY19zdXMiOnsiZjMyIjowLjd9LCJjM19vc2NfdW5pIjp7ImkzMiI6Mn0sImMzX29zY192ZWwiOnsiZjMyIjowLjN9LCJjM19vc2Nfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImMzX29zY193aWR0aCI6eyJmMzIiOjEuMH0sImMzX3BhbiI6eyJmMzIiOjAuMH0sImYxX2F0ayI6eyJmMzIiOjEyMDAuMH0sImYxX2N1dCI6eyJmMzIiOjIuMH0sImYxX2RlYyI6eyJmMzIiOjI1MDAuMH0sImYxX2RyaXZlIjp7ImYzMiI6MC4wfSwiZjFfZW52Ijp7ImYzMiI6MS41fSwiZjFfaHoiOnsiZjMyIjoyMDAwLjB9LCJmMV9rZXkiOnsiZjMyIjowLjV9LCJmMV9tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImYxX29uIjp7ImJvb2wiOnRydWV9LCJmMV9yYXRpbyI6eyJmMzIiOjMuMH0sImYxX3JlbCI6eyJmMzIiOjE4MDAuMH0sImYxX3JlcyI6eyJmMzIiOjAuMn0sImYxX3Jlc20iOnsiZjMyIjowLjB9LCJmMV9zbG9wZSI6eyJzdHJpbmciOiIyNCJ9LCJmMV9zcmNfbTEiOnsiYm9vbCI6ZmFsc2V9LCJmMV9zcmNfbTIiOnsiYm9vbCI6ZmFsc2V9LCJmMV9zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJmMV9zdXMiOnsiZjMyIjowLjR9LCJmMV90eXBlIjp7InN0cmluZyI6ImxwIn0sImYxX3ZlbCI6eyJmMzIiOjAuMH0sImYyX2F0ayI6eyJmMzIiOjEuMH0sImYyX2N1dCI6eyJmMzIiOjIuMH0sImYyX2RlYyI6eyJmMzIiOjQwMC4wfSwiZjJfZHJpdmUiOnsiZjMyIjowLjB9LCJmMl9lbnYiOnsiZjMyIjowLjB9LCJmMl9oeiI6eyJmMzIiOjIwMDAuMH0sImYyX2tleSI6eyJmMzIiOjAuNX0sImYyX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiZjJfb24iOnsiYm9vbCI6dHJ1ZX0sImYyX3JhdGlvIjp7ImYzMiI6OC4wfSwiZjJfcmVsIjp7ImYzMiI6MzAwLjB9LCJmMl9yZXMiOnsiZjMyIjowLjF9LCJmMl9yZXNtIjp7ImYzMiI6MC4wfSwiZjJfc2xvcGUiOnsic3RyaW5nIjoiMjQifSwiZjJfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiZjJfc3JjX20yIjp7ImJvb2wiOmZhbHNlfSwiZjJfc3JjX20zIjp7ImJvb2wiOmZhbHNlfSwiZjJfc3VzIjp7ImYzMiI6MC4wfSwiZjJfdHlwZSI6eyJzdHJpbmciOiJscCJ9LCJmMl92ZWwiOnsiZjMyIjowLjB9LCJmM19hdGsiOnsiZjMyIjoxLjB9LCJmM19jdXQiOnsiZjMyIjoyLjB9LCJmM19kZWMiOnsiZjMyIjo0MDAuMH0sImYzX2RyaXZlIjp7ImYzMiI6MC4wfSwiZjNfZW52Ijp7ImYzMiI6MC4wfSwiZjNfaHoiOnsiZjMyIjoyMDAwLjB9LCJmM19rZXkiOnsiZjMyIjowLjV9LCJmM19tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImYzX29uIjp7ImJvb2wiOnRydWV9LCJmM19yYXRpbyI6eyJmMzIiOjguMH0sImYzX3JlbCI6eyJmMzIiOjMwMC4wfSwiZjNfcmVzIjp7ImYzMiI6MC4xfSwiZjNfcmVzbSI6eyJmMzIiOjAuMH0sImYzX3Nsb3BlIjp7InN0cmluZyI6IjI0In0sImYzX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImYzX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImYzX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImYzX3N1cyI6eyJmMzIiOjAuMH0sImYzX3R5cGUiOnsic3RyaW5nIjoibHAifSwiZjNfdmVsIjp7ImYzMiI6MC4wfSwibGZvX2FtcCI6eyJmMzIiOjAuMH0sImxmb19jaCI6eyJzdHJpbmciOiIxIn0sImxmb19jdXQiOnsiZjMyIjowLjV9LCJsZm9fZGl2Ijp7InN0cmluZyI6IjQifSwibGZvX2RseSI6eyJmMzIiOjAuMH0sImxmb19mYWRlIjp7ImYzMiI6MC4wfSwibGZvX2lkeCI6eyJmMzIiOjAuMH0sImxmb19waXRjaCI6eyJmMzIiOjAuMH0sImxmb19yYXRlIjp7ImYzMiI6MC4yNX0sImxmb19yZXRyaWciOnsiYm9vbCI6ZmFsc2V9LCJsZm9fc3luYyI6eyJib29sIjpmYWxzZX0sImxmb193YXZlIjp7InN0cmluZyI6InNpbmUifSwib3V0X2dhaW4iOnsiZjMyIjowLjJ9LCJwZV9hbXQiOnsiZjMyIjowLjB9LCJwZV9hdGsiOnsiZjMyIjowLjB9LCJwZV9jaCI6eyJzdHJpbmciOiJhbGwifSwicGVfZGVjIjp7ImYzMiI6MjAwLjB9LCJzdGtfMWZyb20yIjp7ImJvb2wiOmZhbHNlfSwic3RrXzFmcm9tMyI6eyJib29sIjpmYWxzZX0sInN0a18yZnJvbTEiOnsiYm9vbCI6ZmFsc2V9LCJzdGtfMmZyb20zIjp7ImJvb2wiOmZhbHNlfSwic3RrXzNmcm9tMSI6eyJib29sIjpmYWxzZX0sInN0a18zZnJvbTIiOnsiYm9vbCI6ZmFsc2V9LCJ2Y19nbGlkZSI6eyJmMzIiOjAuMH0sInZjX21vZGUiOnsic3RyaW5nIjoicG9seSJ9fSwiZmllbGRzIjp7ImVkaXRvci1zdGF0ZSI6IntcInNpemVcIjpbMTcxNCw5OTBdfSIsInByZXNldC1maWxlIjoiXCJcIiIsInByZXNldC1uYW1lIjoiXCJXYXJtIFBhZFwiIn19",
+                )),
+            )),
+            effects: [
+                (
+                    id: 5,
+                    plugin_id: "tumeric-quest.fx.compressor",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((
+                        track: 1,
+                        tap: PostFader,
+                    )),
+                    state: Some((
+                        length: 275,
+                        crc32: 55627079,
+                        data: "CwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJhdHRhY2siOnsiZjMyIjoyLjB9LCJrbmVlIjp7ImYzMiI6My4wfSwibWFrZXVwIjp7ImYzMiI6MC4wfSwibWl4Ijp7ImYzMiI6MS4wfSwicmF0aW8iOnsiZjMyIjo0LjB9LCJyZWxlYXNlIjp7ImYzMiI6MTgwLjB9LCJzaWRlY2hhaW4iOnsiYm9vbCI6dHJ1ZX0sInRocmVzaG9sZCI6eyJmMzIiOi0zNi4wfX0sImZpZWxkcyI6eyJwcmVzZXQtZmlsZSI6IlwiXCIiLCJwcmVzZXQtbmFtZSI6IlwiS2ljayBwdW1wXCIifX0=",
+                    )),
+                ),
+            ],
+            volume_db: -6.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "C major",
+                    length: 768,
+                    notes: [
+                        (
+                            start: 0,
+                            length: 760,
+                            key: 48,
+                            velocity: 0.7,
+                        ),
+                        (
+                            start: 0,
+                            length: 760,
+                            key: 52,
+                            velocity: 0.7,
+                        ),
+                        (
+                            start: 0,
+                            length: 760,
+                            key: 55,
+                            velocity: 0.7,
+                        ),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+    ],
+    arrangement: [
+        (
+            track: 1,
+            pattern: 1,
+            start: 0,
+            repeats: 4,
+        ),
+        (
+            track: 2,
+            pattern: 1,
+            start: 0,
+            repeats: 4,
+        ),
+        (
+            track: 3,
+            pattern: 1,
+            start: 0,
+            repeats: 2,
+        ),
+    ],
+    loop_region: Some((
+        start: 0,
+        end: 1536,
+    )),
+)

@@ -1,0 +1,28 @@
+// A mandolin: double courses of steel strings struck with a plectrum, over a round back. Held
+// notes are picked again and again in tremolo, down and up in thirty-seconds at the host tempo,
+// a little unevenly as a player would; a short note is a single pluck.
+(
+    format: 1,
+    name: "Mandolin",
+    params: {
+        "exc_mode": "pluck",
+        "exc_hard": 0.9,
+        "exc_pos": 0.15,
+        "exc_vel": 0.6,
+        "str_decay": 1800,
+        "str_damp": 0.4,
+        "str_stiff": 0.00005,
+        "str_courses": 2,
+        "str_detune": 4,
+        "str_spread": 0.3,
+        "rel_ring": false,
+        "rel_time": 150,
+        "trm_on": true,
+        "trm_sync": true,
+        "trm_div": "32",
+        "trm_human": 0.35,
+        "body_type": "lute",
+        "body_amt": 0.6,
+        "out_level": 0.6,
+    },
+)

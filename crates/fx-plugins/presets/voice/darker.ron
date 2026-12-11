@@ -1,0 +1,10 @@
+// A darker, softer voice: everything above about 2 kHz comes down about 5 dB, which takes the
+// edge and the hiss off without touching the vowels. Tuning is off.
+(
+    format: 1,
+    name: "Darker",
+    params: {
+        "colour": -0.6,
+        "amount": 0,
+    },
+)

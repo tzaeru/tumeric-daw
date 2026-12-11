@@ -1,0 +1,25 @@
+// A small choir for singing: each key sung at its own pitch, held as long as the key, several
+// voices at once, with a little air and a slow vibrato that blooms after a moment. Level
+// lowered for chords.
+(
+    format: 1,
+    name: "Choir",
+    params: {
+        "ch_gender": 0.3,
+        "ch_depth": 0.0,
+        "ch_age": 0.0,
+        "ch_mood": "neutral",
+        "src_tension": 0.5,
+        "src_breath": 0.22,
+        "src_rough": 0.0,
+        "sp_clarity": 0.8,
+        "sp_vary": 0.3,
+        "sp_hold": true,
+        "pit_tune": true,
+        "vib_depth": 25.0,
+        "vib_rate": 5.2,
+        "vib_delay": 300.0,
+        "out_level": 0.5,
+        "out_solo": false,
+    },
+)

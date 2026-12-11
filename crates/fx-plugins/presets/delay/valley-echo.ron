@@ -1,0 +1,17 @@
+// Echoes off a far hillside, for flutes, horns and calls: 420 and 470 ms, so they answer from
+// both sides a little apart, 45% feedback, darkened to 2.2 kHz and thinned below 250 Hz, with a
+// little wobble so they waver like air.
+(
+    format: 1,
+    name: "Valley Echo",
+    params: {
+        "sync": false,
+        "ms_l": 420,
+        "ms_r": 470,
+        "feedback": 0.45,
+        "lowcut": 250,
+        "highcut": 2200,
+        "wobble": 0.3,
+        "mix": 0.22,
+    },
+)

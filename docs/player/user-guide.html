@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Maker user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<!-- The screenshots are real windows, not docs-gen renders: the player's egui_kittest tests
+     have no renderer (no wgpu feature). They were taken by running the player with
+     `--script FILE`, whose `shot NAME` step pauses for an external capture
+     (`import -window <id>` on an X11/XWayland window). -->
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Music Maker pages">
+    <span class="component">Music Maker</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Music Maker: user guide</h1>
+
+<p class="lede">Music Maker composes songs out of patterns with CLAP plugins, and doubles as a test bench for effect plugins. Songs are RON files (see the <a href="../host-engine/song-format.html">song format</a>) and export to WAV, Ogg Vorbis or MP3.</p>
+
+<figure class="screenshot bleed">
+<svg viewBox="0 0 1600 980" role="img" aria-label="The main window while playing, its seven areas outlined and numbered as in the list below.">
+  <image href="../img/player-main-window.png" width="1600" height="980"/>
+  <g fill="none" stroke="#f2d475" stroke-width="3">
+    <rect x="3" y="3" width="1594" height="44" rx="4"/>
+    <rect x="3" y="52" width="264" height="902" rx="4"/>
+    <rect x="276" y="52" width="990" height="238" rx="4"/>
+    <rect x="276" y="294" width="990" height="496" rx="4"/>
+    <rect x="276" y="794" width="990" height="156" rx="4"/>
+    <rect x="1272" y="52" width="325" height="902" rx="4"/>
+    <rect x="3" y="958" width="1594" height="20" rx="4"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="22" font-weight="700" text-anchor="middle">
+    <circle cx="1060" cy="25" r="17" fill="#f2d475"/><text x="1060" y="33" fill="#261712">1</text>
+    <circle cx="240" cy="78" r="17" fill="#f2d475"/><text x="240" y="86" fill="#261712">2</text>
+    <circle cx="1238" cy="268" r="17" fill="#f2d475"/><text x="1238" y="276" fill="#261712">3</text>
+    <circle cx="1238" cy="766" r="17" fill="#f2d475"/><text x="1238" y="774" fill="#261712">4</text>
+    <circle cx="1238" cy="926" r="17" fill="#f2d475"/><text x="1238" y="934" fill="#261712">5</text>
+    <circle cx="1570" cy="78" r="17" fill="#f2d475"/><text x="1570" y="86" fill="#261712">6</text>
+    <circle cx="1100" cy="968" r="17" fill="#f2d475"/><text x="1100" y="976" fill="#261712">7</text>
+  </g>
+</svg>
+<figcaption>The main window while playing a pattern through Tumeric FM and Bit SFX, with Tumeric Reverb on the master bus.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Menus and transport:</strong> play, song or pattern mode, loop, record, tempo, the computer keyboard's octave and velocity, the output meter and the monitor volume.</li>
+  <li><strong>Track panel:</strong> the selected track's name, mixer, sound source and effect chain, or the <a href="#master">master bus</a>'s.</li>
+  <li><strong>Arrangement:</strong> a header per track (mute, solo, volume, meter) and its clips on a bar timeline, under the ruler and the <a href="#tempo">tempo strip</a>; the master bus's row along the bottom.</li>
+  <li><strong>Pattern editor:</strong> pattern toolbar, piano roll and velocity lane. Its tab switches to the <a href="#bench">effect bench</a>.</li>
+  <li><strong>Lanes</strong> on the pattern's timeline: <a href="#note-lanes">note velocity and timing</a>, and <a href="#automation">automation</a> of plugin parameters.</li>
+  <li><strong>Plugin panel:</strong> every parameter of the selected plugin.</li>
+  <li><strong>Status bar:</strong> the latest message (click it, or View &gt; Message log, for the log) and the <a href="../tools.html#audio-out">audio status</a> (click it, or Devices &gt; Restart audio output, to reopen the sound device). Save, export and import results stay up for a few seconds over plugin messages; routine plugin notes (latency changes, restarts) go to the log only.</li>
+</ol>
+
+<h2 id="starting">Starting</h2>
+
+<pre><code>just run [song.ron]                      # bundles every plugin, then starts
+cargo run -p player --release [song.ron] # without bundling</code></pre>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td class="nowrap"><code>--plugin-path DIR</code></td><td>Search <code>DIR</code> for plugins first; repeatable</td></tr>
+    <tr><td class="nowrap"><code>--master-db -12</code></td><td>Monitor volume at start (default −12 dB); see <a href="#transport">Transport</a></td></tr>
+    <tr><td class="nowrap"><code>--empty</code></td><td>Start with an empty song instead of one track with an empty one-bar pattern</td></tr>
+    <tr><td class="nowrap"><code>--null-audio</code></td><td>Run without a sound device; everything but hearing works</td></tr>
+    <tr><td class="nowrap"><code>--script FILE</code></td><td>Drive the window from a script, for automated runs (<a href="architecture.html#scripted-runs">details</a>)</td></tr>
+  </tbody>
+</table></div>
+
+<p>Plugins are searched for in the <code>--plugin-path</code> folders, then in <code>$MUSIC_MAKER_PLUGIN_PATH</code> if set, else in the build's <code>target/bundled</code>; then always in <code>$CLAP_PATH</code>, a <code>plugins</code> folder beside the program (where a downloaded build has them) and the <a href="../tools.html#platforms">standard CLAP folders</a> (<code>just install</code> copies the built plugins to <code>~/.clap</code>). Plugins &gt; Rescan plugin folders picks up new bundles. A plugin rebuilt while Music Maker runs needs a restart, since loaded plugin libraries stay loaded. A new song's track plays Tumeric FM, or the first instrument found without it.</p>
+
+<h2 id="tracks">Tracks and effect chains</h2>
+
+<p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove selected track).</p>
+
+<ul>
+  <li><em>+ Add effect</em> adds one at the end; effects run top to bottom. The arrows reorder them, <em>On</em> bypasses (a bypassed name is struck through), <em>x</em> removes, and a click on a name shows the plugin in the plugin panel.</li>
+  <li>Drag an effect by its name, or the dots before it, to reorder it or to <a href="#moving-effects">move it to another track or the master bus</a>.</li>
+  <li>A plugin that failed to load is red, with the reason on hover. A missing instrument is silent; a missing effect passes audio through.</li>
+  <li><strong>Layer</strong> puts the track in a layer of <a href="#layers">File &gt; Export layers</a>, such as <em>drums</em>: a lowercase word of a&ndash;z, 0&ndash;9 and _, at most 32 characters, since it becomes part of a file name. Empty (or <em>main</em>) is the main layer. Playback and a plain export ignore it.</li>
+  <li><strong>Names.</strong> Double-click a plugin's name (or right-click, <em>Rename&hellip;</em>) to give it a name of its own, such as <em>Pedal</em>; <kbd>Enter</kbd> or a click elsewhere keeps it, <kbd>Esc</kbd> cancels. An empty name, or the menu's <em>Use the plugin's name</em>, goes back to the plugin's. The name also heads the plugin panel and the automation lanes; hovering it shows the plugin.</li>
+</ul>
+
+<h3 id="master">The master bus</h3>
+
+<figure class="screenshot bleed">
+  <img src="../img/player-master.png" width="1270" height="245" alt="The track panel showing the master bus: a volume of -2 dB and two effects, Tumeric EQ and a reverb named Hall. Under the arrangement's tracks, the Master row with its fader and meter reads Master bus: Tumeric EQ > Hall.">
+  <figcaption>The <em>Master</em> row at the bottom of the arrangement, and its chain in the track panel.</figcaption>
+</figure>
+
+<p>Every track is summed into the master bus, which runs its own effect chain and then its fader.</p>
+
+<ul>
+  <li>The <em>Master</em> row at the bottom of the arrangement has the master fader, a meter of what comes out, and the chain's summary (bypassed effects in brackets).</li>
+  <li>Click the row to show the master bus in the track panel. Its effects add, reorder, bypass, rename and remove as a track's do; the plugin panel names them <em>Master / &hellip;</em>. Clicking a track goes back to it.</li>
+  <li>Export and <code>mm-render</code> include the master bus, but not the transport's <em>Monitor</em> volume, which comes after it.</li>
+  <li>Master effects cannot be automated: automation lives in a track's patterns.</li>
+</ul>
+
+<h3 id="moving-effects">Moving effects between tracks and the master bus</h3>
+
+<figure class="screenshot bleed">
+  <img src="../img/player-effect-drag.png" width="1270" height="330" alt="Tumeric Delay dragged from the Lead track's effects onto the arrangement's Master row; a box beside the pointer reads Move to the master bus.">
+  <figcaption>Dragging an effect onto the master row. The rows that can take it are outlined, the one under the pointer filled; the box beside the pointer says what a release does.</figcaption>
+</figure>
+
+<p>Drag an effect out of the track panel:</p>
+
+<ul>
+  <li>onto the <strong>Master</strong> row: it goes to the end of the master chain;</li>
+  <li>onto a <strong>track's header or lane</strong>: it goes to the end of that track's chain;</li>
+  <li>between two effects of the <strong>track panel's list</strong>: it moves there, where an amber line shows.</li>
+</ul>
+
+<p>With the master bus shown, its effects drag onto tracks the same way. Releasing anywhere else, or <kbd>Esc</kbd>, leaves everything as it was. Hold <kbd>Ctrl</kbd> on release to <strong>copy</strong> instead: a new effect with the same plugin, name, bypass and current settings, without automation. Without dragging, an effect's right-click menu has <em>Move to master bus</em> or <em>Move to track</em>.</p>
+
+<p>A moved effect is the same plugin, still running: it keeps its settings (unsaved ones too), name and bypass, a reverb rings on, and an open editor stays open (its title names the old track until reopened). This works while playing. Each move or copy is one undo step.</p>
+
+<p><strong>Automation goes along</strong> to another track, keeping its timing. A pattern holding nothing but that effect's lanes moves whole, with its clips; from a pattern that also holds other things, the lanes go to a new pattern on the new track (<em>Verse (Hall)</em>), with a clip wherever the old one had one, shown as automation strips. The master bus plays no automation, so before an automated effect moves there, Music Maker asks: moving removes its lanes, and the patterns (and clips) that held nothing else. Undo brings them back.</p>
+
+<h3 id="sidechains">Sidechains: one track reacting to another</h3>
+
+<p>Some plugins listen to a second track besides their own, on an input called the <strong>sidechain</strong>: <a href="../effects/user-guide.html#ducker">Tumeric Ducker</a> turns its track down while the sidechain plays, <a href="../effects/user-guide.html#compressor">Tumeric Compressor</a> can compress by the sidechain's level instead of its own, and <a href="../effects/user-guide.html#voice">Tumeric Voice</a> steers a recorded voice toward the notes the sidechain plays. Such a plugin has a <em>Sidechain</em> line under its row in the track panel, and the same choice in the plugin panel.</p>
+
+<figure class="screenshot bleed">
+  <img src="../img/player-sidechain.png" width="1600" height="350" alt="The Bass track's panel with Tumeric Ducker and a line under it reading Sidechain: Kick; the plugin panel shows the same Sidechain choice above the Ducker's parameters.">
+  <figcaption>The ducking example: the bass's Ducker listens to the Kick, chosen on the <em>Sidechain</em> line under the effect and in the plugin panel.</figcaption>
+</figure>
+
+<p><strong>Ducking a bass under the kick:</strong></p>
+
+<ol>
+  <li>Give the kick a track of its own. (With a whole kit on one track, the Ducker's <em>Key Filter</em> keeps the hats and snares from setting it off.)</li>
+  <li>On the bass track, <em>+ Add effect</em> &gt; <em>Tumeric Ducker</em>. Its <em>Sidechain</em> line reads <em>Choose a track&hellip;</em>.</li>
+  <li>Choose <em>Kick</em> there. Play: the bass dips at every kick.</li>
+  <li>Open the Ducker's editor to see the kick's level against the threshold and each dip it causes. <em>Depth</em> sets how far the bass dips, <em>Release</em> how fast it comes back.</li>
+</ol>
+
+<p><code>examples/ducking-example.ron</code> is a ready-made song that does this.</p>
+
+<ul>
+  <li><strong>What the sidechain hears</strong>: the chosen track after its effects, before or after its fader, chosen at the bottom of the same list:
+    <ul>
+      <li><em>Before its fader</em> (the default): turning the kick down, muting it or soloing the bass leaves the ducking as it is, so a muted track can be a silent trigger.</li>
+      <li><em>After its fader</em>: the kick as it is heard in the mix. Turning it down weakens the ducking; muting it, or soloing another track, stops it. The line then reads <em>Kick (after fader)</em>.</li>
+    </ul>
+    The example song uses both: mute its Kick and the bass keeps ducking while the pad stops pumping.</li>
+  <li>The kick's own track panel lists the plugins listening to it under <em>Heard by sidechains</em>; a click shows one.</li>
+  <li>Any track's plugin can listen to any other track, and master effects to any track. A track can't listen to itself, nor to a track that already listens to it, directly or through others: the list greys those out and says why.</li>
+  <li><em>None (silent)</em> disconnects the sidechain. Removing the track it listened to does that too. Moving or copying an effect onto a track it can't listen from drops its sidechain, and the status bar says so.</li>
+  <li>Other CLAP plugins with a sidechain input (an audio input besides their main one) work the same way.</li>
+</ul>
+
+<h2 id="patterns">Patterns and the piano roll</h2>
+
+<p>Patterns belong to their track and are placed in the arrangement as clips. The pattern toolbar:</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><em>Pattern</em>, <em>New</em>, <em>Duplicate</em>, <em>Delete</em></td><td>Pick, create (one bar), copy or remove the track's patterns; deleting also removes their clips. The name field renames.</td></tr>
+    <tr><td><em>Propose&hellip;</em></td><td>Ask Claude for a new pattern from a description (<a href="#propose">below</a>).</td></tr>
+    <tr><td><em>Make unique</em></td><td>Shown while the selected clip plays a pattern that other clips play too. Gives that clip its own copy (<em>&hellip; copy</em>, with notes, lanes and automation), keeping its place and repeats, and opens it.</td></tr>
+    <tr><td><em>Copy to track</em></td><td>Copies the notes and note lanes to another track under the same name and opens the copy there. Plugin automation stays behind, since it targets the first track's plugins.</td></tr>
+    <tr><td><em>Length</em></td><td>Bars and beats. Beats may be fractions (a half-beat pattern is <em>0 bars 0.5 beats</em>); dragging steps by sixteenths.</td></tr>
+    <tr><td><em>Snap</em>, <em>Quantize</em>, <em>Fit</em></td><td>The grid (bar, 1/4 to 1/32, 1/16 triplets, or off); move the selected notes' starts to the nearest grid line (lengths stay; a note that would land on the pattern's end goes to its start); zoom to the whole pattern.</td></tr>
+    <tr><td><em>Loop pattern</em></td><td>Play this pattern alone, looped (pattern mode).</td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>In the grid</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Click the ruler above it</td><td>Move the playhead there: in song mode at the pattern's first clip, in pattern mode if it has none. Drag its end marker to set the length</td></tr>
+    <tr><td>Click empty space</td><td>Draw a note of the last length used; drag right to lengthen it</td></tr>
+    <tr><td>Drag a note, or its right edge</td><td>Move it (with the other selected notes), or resize it</td></tr>
+    <tr><td>Right-click a note, right-drag</td><td>Erase</td></tr>
+    <tr><td>Right-click empty space</td><td>The grid menu: paste, insert a chord or scale, highlight, key look (below)</td></tr>
+    <tr><td><kbd>Shift</kbd>-drag, <kbd>Ctrl</kbd>-drag</td><td>Select a rectangle; Shift adds to the selection</td></tr>
+    <tr><td><kbd>Alt</kbd> while dragging</td><td>No snapping</td></tr>
+    <tr><td>Middle-button drag</td><td>Pan time and keys (in the velocity and automation lanes, time)</td></tr>
+    <tr><td>Wheel, <kbd>Shift</kbd>+wheel, <kbd>Ctrl</kbd>+wheel</td><td>Scroll keys, scroll time, zoom</td></tr>
+    <tr><td>Velocity lane</td><td>Drag across it to paint velocities; with two or more notes selected, only those change</td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Keys, after clicking in the editor</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Remove the selected notes</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Esc</kbd></td><td>Select all, none</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selection right after itself</td></tr>
+    <tr><td>Arrows</td><td>Move the selection a grid step or a semitone; <kbd>Shift</kbd>+up/down an octave</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy the selected notes; paste them after the pattern's last note (below)</td></tr>
+  </tbody>
+</table></div>
+
+<p>Drawn and moved notes sound while the transport is stopped.</p>
+
+<p><strong>Copy and paste notes.</strong> Copied notes stay copied when you open another pattern or track. <kbd>Ctrl</kbd>+<kbd>V</kbd> lays them after the open pattern's last note, on the first grid step that keeps their place on the grid, so pressing it again repeats the phrase. The grid menu's <em>Paste 3 notes here</em> puts the first copied note (the earliest; of notes starting together, the lowest) on the clicked key at the grid line before the click, the others keeping their distance in time and pitch. A paste reaching past the pattern's end lengthens the pattern to the whole bar that holds it, which also moves its later repeats in the arrangement. Each paste is one undo step and selects what it pasted.</p>
+
+<p><strong>Chords and scales.</strong> The grid menu's <em>Insert chord</em> stacks a chord on the clicked key (triads, sus, add9, sevenths and 7#11 chords, each listed with the notes it makes there), every note as long as the last one drawn. <em>Insert scale up</em> and <em>down</em> run a scale (major and minor, the modes, harmonic and melodic minor, pentatonics, blues and others) from the clicked key to the octave above or below, one grid step per note. The melodic minor descends as the natural minor. Inserts start at the grid line before the click and are offered only inside the pattern; notes past its end stay there, unplayed, until the pattern is lengthened, and notes that would fall off the keyboard are left out. The inserted notes come selected, so the arrows move them at once.</p>
+
+<p><strong>Highlighting.</strong> <em>Highlight &hellip; scale</em> and <em>Highlight &hellip; chord</em> take the clicked key as the root and tint the rows of the scale's or chord's notes amber in every octave, the root's strongest. <em>Highlighting off</em>, or <strong>x</strong> beside <em>Highlight: D Dorian</em> in the toolbar, clears it. The highlight is saved with the pattern and never changes what plays.</p>
+
+<p><strong>Piano keys or even semitones.</strong> <em>Show keys as</em> in the grid menu, or a right-click on the keyboard, switches between <em>Piano keys</em> and <em>Even semitones</em> (twelve alike keys an octave, named when the rows are tall enough, a firmer line under every C). Only the look changes. The choice is remembered (in <code>key-layout</code> in the <a href="../tools.html#platforms">settings folder</a>, <code>~/.config/tumeric-daw</code> on Linux), and Tumeric Sampler's key strip follows it.</p>
+
+<p><strong>Drum names.</strong> On a track playing Tumeric Sampler, keys that play a drum pad or another zone of up to an octave are named after it (<em>Kick</em>, <em>Snare</em>; layered zones joined with &ldquo;/&rdquo;) and their rows are lighter; notes show the name too, and hovering gives it with the note (<em>Kick (C2)</em>). Multisampled instruments keep note names. The names follow kit edits while the Sampler's editor is open and when it closes.</p>
+
+<h3 id="propose">Proposing a pattern</h3>
+
+<p>Music Maker can ask Claude for a pattern, and does so only when you ask. What comes back is an ordinary pattern, with nothing marking it as proposed.</p>
+
+<ul>
+  <li><em>Propose&hellip;</em> in the pattern toolbar makes the pattern on the selected track.</li>
+  <li><em>Propose pattern here&hellip;</em> in the <a href="#arrangement">arrangement</a>'s lane menu (right-click an empty lane) also places a clip of it at the clicked spot, and can tell Claude what the other tracks play there.</li>
+</ul>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>In the dialog</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><em>What it's about</em></td><td>Your description, as many lines as it takes: what it plays, its mood, how busy it is. Its first words name the pattern.</td></tr>
+    <tr><td><em>Length</em></td><td>1 to 16 bars. Starts at the open pattern's length, rounded up to whole bars.</td></tr>
+    <tr><td><em>This track's other patterns</em></td><td>Sends the names and notes of the track's patterns, the open one first, so the proposal can fit them.</td></tr>
+    <tr><td><em>What the other tracks play over these bars</em></td><td>From the arrangement only: sends the notes the other tracks' clips sound where the new clip goes.</td></tr>
+    <tr><td><em>Stay in D Dorian</em></td><td>Shown when the open pattern has a <a href="#patterns">highlight</a>: asks for that scale's or chord's notes only, and gives the new pattern the same highlight, so a note outside it shows.</td></tr>
+  </tbody>
+</table></div>
+
+<p>The three switches start ticked. <em>Propose</em> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) sends the request; the dialog then counts the seconds while playback goes on, and <em>Cancel</em> (<kbd>Esc</kbd>) stops the request and returns to the fields. A long or busy pattern takes longer; after five minutes Music Maker stops waiting.</p>
+
+<p>The answer becomes a new pattern at the end of the track's list, open in the piano roll, and the status bar reports it (<em>proposed "slow bass line" on Bass: 14 notes</em>). The pattern, with its clip when it came from the arrangement, is one undo step.</p>
+
+<p><strong>When a request fails</strong>, nothing is added, and the dialog and the log say why:</p>
+
+<ul>
+  <li>the <code>claude</code> command is not installed, or not on the <code>PATH</code> Music Maker was started with;</li>
+  <li>it failed, with its own message: not logged in, no connection, a usage limit;</li>
+  <li>there was no answer within five minutes;</li>
+  <li>the answer was not a usable list of notes: not JSON, empty, more than 1024 notes, or with a note that starts outside the pattern, has no length, or is off the keyboard or the velocity range. A note that only runs past the pattern's end is cut there.</li>
+</ul>
+
+<p><strong>What is sent, and how.</strong> The request goes through Claude Code's <code>claude</code> command to Anthropic, under the login you have there (run <code>claude</code> in a terminal once to log in); it counts against that plan's usage. Music Maker holds no key and makes no connection itself. The request is text:</p>
+
+<ul>
+  <li>your description;</li>
+  <li>the tempo, the time signature and the tick resolution, the pattern's length, and from the arrangement the bar it goes at;</li>
+  <li>the track's name and its instrument plugin's name; on a Tumeric Sampler track the kit's named keys, so drums land on the right pads;</li>
+  <li>what is ticked: the names and notes of the track's patterns (up to 400 notes), the other tracks' names, instruments and notes over those bars (up to 400 notes between them), the scale or chord to stay in.</li>
+</ul>
+
+<p>No audio, plugin settings, samples or file paths are sent. The command answers one question without tools, from an empty temporary folder, with your Claude Code instructions, hooks and plugins left out, and the question is not kept among its sessions.</p>
+
+<h3 id="live">Playing notes live</h3>
+
+<p>Live input plays the selected track, also while stopped:</p>
+
+<ul>
+  <li>the <strong>piano keys</strong> beside the grid: click or drag across them;</li>
+  <li>the <strong>computer keyboard</strong>: <code>Z S X D C V G B H N J M</code> plays an octave from the transport's <em>Oct</em> (<kbd>PgUp</kbd>/<kbd>PgDn</kbd>), and <code>Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P</code> the octave above, at the transport's <em>Vel</em>. Keys are matched by position, so other layouts work too; they do not play while you type in a field;</li>
+  <li><strong>MIDI keyboards</strong>: every input port opens at start; Devices &gt; Reconnect MIDI inputs picks up new ones.</li>
+</ul>
+
+<h3 id="recording">Recording</h3>
+
+<p><em>Rec</em> in the transport (<kbd>Ctrl</kbd>+<kbd>R</kbd>) arms recording into the pattern open in the piano roll. While it is armed and the song or the pattern plays, what you play live (MIDI keyboard, computer keyboard, the piano keys beside the grid) goes into that pattern where you hear it, with its velocity and as long as you held it. Notes you hear while drawing in the grid are not recorded.</p>
+
+<ul>
+  <li>A <strong>take</strong> lasts from Play (or arming) to Stop (or disarming). Its notes show outlined in red as you play and join the pattern when it ends, as one undo step; notes still held then end there. So a take does not play back what it recorded until the next one.</li>
+  <li>Positions are the pattern's own: in song mode a note goes to its place inside the clip of the pattern under the playhead, in pattern mode to its place in the loop. Each pass over the same spot adds notes (overdub). Played outside every clip of the pattern, nothing is recorded; <em>Rec</em>'s hover text says so, or that no pattern is open.</li>
+  <li><em>Q 1/16</em> beside it quantizes: recorded notes start on the piano roll's grid (its <em>Snap</em>, shown in the label), their lengths as played. A note played just before the pattern's end starts its next pass. Without it, starts keep the tick they were played on.</li>
+  <li>A note goes where it sounded, as you heard it: at the start of the audio block that played it, a few milliseconds after the key. Held past the pattern's end, it is cut there.</li>
+</ul>
+
+<h2 id="automation">Automation</h2>
+
+<figure class="screenshot">
+  <img src="../img/player-automate-menu.png" width="700" height="450" alt="The Automate a parameter menu open under the piano roll, with Bit SFX's parameters listed.">
+  <figcaption><em>+ Automate a parameter</em> offers the note lanes first, then each plugin of the track with its modules and parameters.</figcaption>
+</figure>
+
+<p>Automation lanes sit under the velocity lane and change plugin parameters over the pattern. Add one from <em>+ Automate a parameter</em>, or by right-clicking a parameter in the plugin panel; it starts at the parameter's current value. The lane header shows the value under the pointer, or at the playhead, in the plugin's units; <em>Remove</em> deletes the lane. Automated parameters are marked <strong>(A)</strong> in the plugin panel. Removing a plugin, or changing the track's instrument, removes its lanes.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>In a lane</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Click empty space</td><td>Add a point, snapped to the grid</td></tr>
+    <tr><td>Drag a point</td><td>Move it</td></tr>
+    <tr><td>Right-click a point</td><td>Remove it</td></tr>
+    <tr><td>Double-click, or <kbd>Ctrl</kbd>+click a point</td><td>Switch its segment between step (hold until the next point) and linear (ramp to it)</td></tr>
+  </tbody>
+</table></div>
+
+<p><em>New points</em> chooses whether added points start as step or linear.</p>
+
+<h3 id="note-lanes">Velocity scale and note timing</h3>
+
+<p>Two lanes shape how the pattern's notes play. They sit at the top of <em>+ Automate a parameter</em>, one of each per pattern, and edit like any lane.</p>
+
+<ul>
+  <li><strong>Velocity scale</strong> scales each note's velocity, 0 to 200&nbsp;%; 100&nbsp;% leaves it as drawn, and the result stops at full velocity.</li>
+  <li><strong>Note timing</strong> moves each note earlier (negative) or later by up to 100&nbsp;ms, start and end together.</li>
+</ul>
+
+<p>A note takes the lane's value at its drawn start. A faint line marks the value that changes nothing. The piano roll keeps notes where they were drawn; a note the timing lane moves gets a small white mark where it actually starts. Playback, pattern mode and export all follow the lanes, and <em>Copy to track</em> takes them along.</p>
+
+<p>Moved notes stay within what is playing: a note moved before where playback started, or before the loop start while looping, starts there instead, keeping its length; a note moved past the loop end does not play while looping. A note moved onto a key an earlier note still holds ends that note, as on a keyboard. Export runs on after the last clip for as long as notes are delayed.</p>
+
+<h2 id="arrangement">Arrangement</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td>Click an empty lane</td><td>Put the cursor there (an amber flag), snapped to the arrangement's <em>Snap</em> (bar, 1/4, 1/16 or off); <kbd>Alt</kbd>: no snapping</td></tr>
+    <tr><td>Double-click an empty lane</td><td>A new, empty one-bar pattern with a clip there, opened in the editor</td></tr>
+    <tr><td>Right-click an empty lane</td><td><em>New pattern here</em>, <em>Propose pattern here&hellip;</em> (<a href="#propose">ask Claude for one</a>), <em>Place pattern</em> (one of the track's patterns, the open one first), and <em>Paste &hellip; here</em> while a clip is copied. The cursor goes to the spot, and after placing or pasting to the new clip's end</td></tr>
+    <tr><td>Click a clip</td><td>Select it and open its pattern</td></tr>
+    <tr><td>Click the selected clip again</td><td>Where clips overlap, select the next one under the pointer (and so round). The selected clip is drawn on top, and a drag moves it</td></tr>
+    <tr><td>Drag a clip, or its right edge</td><td>Move it, or set how many times it repeats</td></tr>
+    <tr><td>Right-click a clip, or <kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Remove it</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy the selected clip's pattern; paste it at the cursor (or after the selected clip), moving the cursor to the pasted clip's end</td></tr>
+    <tr><td>Click the ruler</td><td>Seek</td></tr>
+    <tr><td>Ruler's top strip: drag a loop marker, or the bar between them</td><td>Move that end of the loop region, or the whole region, snapped to the piano roll's <em>Snap</em> (<kbd>Alt</kbd>: no snapping). A click there toggles looping</td></tr>
+    <tr><td>Middle-button drag</td><td>Pan time and tracks</td></tr>
+    <tr><td>Wheel, <kbd>Shift</kbd>+wheel, <kbd>Ctrl</kbd>+wheel</td><td>Scroll tracks, scroll time, zoom; <em>Fit</em> shows the whole song</td></tr>
+  </tbody>
+</table></div>
+
+<p><strong>Copy and paste.</strong> Press <kbd>Ctrl</kbd>+<kbd>V</kbd> repeatedly to lay copies back to back. A paste places the pattern as it was when copied:</p>
+
+<ul>
+  <li>On its own track, another clip of the same pattern. Clips of one pattern share it, so editing one changes them all; <a href="#patterns"><em>Make unique</em></a> splits one off.</li>
+  <li>On another track, the first paste copies the pattern there (notes and note lanes, without plugin automation) and later pastes place that copy.</li>
+  <li>If the pattern, or that copy, has changed or gone since, a paste makes a new pattern from what was copied.</li>
+</ul>
+
+<p>The keys work after clicking in the arrangement, not while typing in a field. Copying also puts the pattern's name on the desktop clipboard, since the desktop delivers <kbd>Ctrl</kbd>+<kbd>V</kbd> only while that holds text; the lane menu's <em>Paste &hellip; here</em> works regardless. While the arrangement has focus, the status bar lists its clicks and keys.</p>
+
+<p>The <strong>loop region</strong> is shaded green across the lanes while looping is on, dimmed while off. A song without one shows grey markers around the whole song; dragging one of them makes the region.</p>
+
+<p>Opening a song, and <em>Fit</em>, show every bar and every track the arrangement can grow to hold (up to about 60&nbsp;% of the window).</p>
+
+<p>A clip whose pattern has automation but no notes, such as the <em>Automation</em> pattern an import puts on a track, is a thin <strong>automation strip</strong> along the bottom of its lane, with a tick per point. Click it to open the pattern, drag to move, right-click to remove; elsewhere in the lane clicks pass through it.</p>
+
+<h3 id="tempo">Tempo changes</h3>
+
+<p>The <em>Tempo</em> strip under the ruler holds the song's tempo changes. Its left end shows the starting tempo (the transport's <em>BPM</em>); each change is a marker labelled with its BPM, held until the next.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>In the tempo strip</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Double-click empty space</td><td>A BPM field for a new change there, snapped; the change is made only for a tempo that differs from the one playing</td></tr>
+    <tr><td>Click a marker, or the starting tempo</td><td>Its BPM field. Entering the tempo that plays before a change removes the change</td></tr>
+    <tr><td>Drag a marker</td><td>Move it; <kbd>Alt</kbd>: no snapping</td></tr>
+    <tr><td>Right-click a marker, or <em>x</em> in its field</td><td>Remove it</td></tr>
+  </tbody>
+</table></div>
+
+<p>A BPM field opens ready for typing: <kbd>Enter</kbd> or a click elsewhere sets it, <kbd>Esc</kbd> closes it unchanged, the arrow keys step it. While it is open the computer keyboard types instead of playing.</p>
+
+<h2 id="transport">Transport</h2>
+
+<ul>
+  <li><em>Song</em> plays the arrangement, <em>Pattern</em> the edited pattern alone at the starting tempo. <em>Loop</em> follows the loop region. <em>Rec</em> and its quantize switch <a href="#recording">record</a> what you play.</li>
+  <li><em>BPM</em> is the starting tempo, 1 to 999; with tempo changes, <em>now</em> beside it shows the tempo at the playhead, and the time display counts real seconds through the changes. <em>Beats/bar</em> sets the bar length. Typed values apply on <kbd>Enter</kbd> or a click elsewhere, as one undo step. Tempo edits while playing keep the playhead on its beat and let sounding notes ring.</li>
+  <li><em>Oct</em> and <em>Vel</em>: the computer keyboard's octave, and the velocity of drawn and computer-keyboard notes.</li>
+  <li>The meter shows the output after the <a href="#master">master bus</a>. <em>Monitor</em> (−60 to 0&nbsp;dB) is how loud you listen, after that; it is not exported.</li>
+</ul>
+
+<h2 id="plugin-panel">Plugin panel</h2>
+
+<p>The selected plugin's parameters, grouped by module, with the plugin's own value text. Drag a slider (double-click resets), pick a named choice from its menu, or <em>Filter</em> by name. Right-click a parameter to automate it, reset it or remove its lane. <em>Open editor</em> opens the plugin's own window; changes made there show here at once, and the <em>Editor:</em> line names the last one. <em>On</em> bypasses the plugin, and a reported <a href="#latency">latency</a> is shown beside it, in samples. A plugin with a sidechain input has its <a href="#sidechains"><em>Sidechain</em></a> choice below. Parameter values live in the plugins and are saved into the song as plugin state.</p>
+
+<p>When a plugin's saved settings did not load (damaged, or rejected by the plugin), the panel says so in yellow: the plugin runs with its defaults, and saving keeps the old settings in the song. <em>Save the current settings instead</em> replaces them at the next save.</p>
+
+<h3 id="latency">Plugins that take time</h3>
+
+<p>Some plugins need a moment before their sound comes out, their <strong>latency</strong>: Tumeric Voice 20&nbsp;ms, Tumeric Tape about 7&nbsp;ms, Bit SFX, Tumeric Chip and Tumeric LA about 1&nbsp;ms or less. Each tells Music Maker how long.</p>
+
+<ul>
+  <li><strong>Tracks stay in step.</strong> Music Maker holds every other track back for as long as the slowest one takes.</li>
+  <li><strong>Sidechains stay in step too.</strong> A plugin hears the other track at the moment that matches its own sound.</li>
+  <li><strong>Exports start on the first beat.</strong> The wait is cut from the start of the file, and loops stay seamless.</li>
+  <li><strong>Playing live:</strong> a key you press is heard later by the slowest track's time, on any track: 20&nbsp;ms with a Tumeric Voice in the song. A bypassed plugin counts for nothing, so turn the slow one off while you play if that is in the way.</li>
+  <li>Turning a slow plugin on or off, or adding one, moves the other tracks by its time: a small click if the song is playing.</li>
+  <li>At most one second is made up for.</li>
+</ul>
+
+<h2 id="bench">Effect bench</h2>
+
+<figure class="screenshot bleed">
+  <img src="../img/player-effect-bench.png" width="1600" height="980" alt="The effect bench measuring a sine through Bit SFX: its controls and In and Out levels, a scope and a spectrum.">
+  <figcaption>A −12 dBFS, 1 kHz sine through Bit SFX at 3.2 bits: the scope shows the steps, the spectrum the harmonics they add.</figcaption>
+</figure>
+
+<p>The bench measures the selected track's effect chain. <em>In</em> is the source before the effects; <em>Out</em> is the chain's output before the fader, mute and solo, so a muted track still measures.</p>
+
+<ol>
+  <li>Add a test-signal track (Track menu, or the bench's button) and its effects.</li>
+  <li>Pick the signal (sine, logarithmic sweep, white noise, impulses, or a looped audio file: WAV, FLAC, MP3, Ogg Vorbis or AIFF), its level, and when it sounds: always, while playing, or while notes are held.</li>
+  <li>Press Play and compare In and Out.</li>
+</ol>
+
+<ul>
+  <li><strong>A/B</strong> bypasses this track's whole chain without changing the song.</li>
+  <li>The <strong>scope</strong> triggers on rising zero crossings and shifts the input by the chain's reported latency so the traces line up.</li>
+  <li>The <strong>spectrum</strong> reads dBFS (a full-scale sine is 0 dB) on a log frequency axis.</li>
+  <li><strong>Levels</strong>: peak and RMS, the RMS change through the chain, the strongest output frequency, and the output power beside that peak relative to it (for a sine input, the noise and distortion the chain added).</li>
+  <li><strong>Freeze</strong> holds the displays; FFT size, smoothing and scope length are adjustable.</li>
+</ul>
+
+<p>Instrument tracks work too: play notes and watch the chain.</p>
+
+<h2 id="files">Files and export</h2>
+
+<p><strong>Saving</strong> stores every plugin's current state in the song and writes the file atomically: a crash or a full disk leaves the old file whole, and a song that would not load again is not written. A plugin whose state cannot be stored keeps its old one, with a warning in the log. File dialogs start in the open song's folder (or <code>~/Music</code>) and remember the last folder; they take typed names, <code>~/</code> and absolute paths, and add a missing extension.</p>
+
+<p><strong>File &gt; Recent</strong> lists the last ten songs opened or saved, newest first (hover for the full path; a song that has moved is greyed out). It is kept in <code>music-maker-recent</code> in the <a href="../tools.html#platforms">settings folder</a>, shared by every Music Maker window; <em>Clear list</em> empties it, and <code>--script</code> runs leave it alone.</p>
+
+<p><strong>Export</strong> (File &gt; Export WAV, OGG or MP3, named after the chosen format; <kbd>Ctrl</kbd>+<kbd>E</kbd>) renders the whole song offline from the start to the end of the last clip, then the tail: as long as a plugin reports one (an echo or reverb ringing, notes releasing), then until the output has been silent for 2&nbsp;s, at most 30&nbsp;s; the final silence is trimmed to 0.1&nbsp;s. The master bus applies; the loop region and <em>Monitor</em> do not. Plugins are recreated with their current states, so the file sounds like what you hear.</p>
+
+<ul>
+  <li>The status bar shows progress (then <em>tail</em>, <em>loop pass 3 of 9</em> for a loop, <em>layer 2 of 3:</em> before it for <a href="#layers">layers</a>, and <em>encoding</em> or <em>writing</em>). Afterwards it reports the length, the peak, the loop points with what to set in Godot, and samples beyond full scale: <em>clipped</em> in a 16-bit WAV or an MP3, <em>over 0&nbsp;dBFS</em> in a float WAV or an Ogg Vorbis file, which keep them.</li>
+  <li>The file is written as <code>song.ogg.part</code> and renamed once whole, so a stopped or failed export leaves an earlier file as it was. Quitting during an export asks, then stops it without writing.</li>
+</ul>
+
+<p><strong>Export again</strong> (File &gt; Export again; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>) repeats the song's last export without a dialog: to the same file, with that export's format, quality, sample rate and loop, whatever File &gt; Export format says now. Hover over it for the file and the settings. Every export through the dialog becomes the one it repeats. The song file keeps it (the path relative to the song when the file is inside the song's folder), so it survives reopening the song; a new export target is an unsaved change, but not an undo step. It is greyed out until the song has been exported once; from then on <em>Export&hellip;</em>'s dialog starts in the last export's folder, with its name.</p>
+
+<p><strong>File &gt; Export format</strong> stays open while you set it up; click outside it to close it.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><em>WAV, 16-bit PCM</em></td><td>The default. Lossless; samples beyond full scale clip.</td></tr>
+    <tr><td><em>WAV, 32-bit float</em></td><td>Lossless, with headroom above full scale.</td></tr>
+    <tr><td><em>Ogg Vorbis</em></td><td>Lossy, about an eighth of 16-bit WAV's size. <em>Quality</em> 0 to 10; the default 6 averages about 190&nbsp;kbit/s (libvorbis with the aoTuV tuning).</td></tr>
+    <tr><td><em>MP3</em></td><td>Lossy, variable bitrate: V0 (best, about 245&nbsp;kbit/s) to V9, default V2 (about 190&nbsp;kbit/s). Joint stereo, with a LAME tag for gapless playback. Encoded from 16-bit samples, so samples beyond full scale clip. LAME is LGPL-licensed.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Then the sample rate, 48 (default) or 44.1&nbsp;kHz, and the <em>Loop</em> setting below.</p>
+
+<h3 id="loop-export">Seamless loops for a game</h3>
+
+<p>File &gt; Export format &gt; <em>Loop</em> writes a file that loops without a seam:</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><em>Off</em></td><td>The whole song and its tail, as above; no loop points</td></tr>
+    <tr><td><em>Loop</em></td><td>Exactly one pass of the loop: the file is the loop</td></tr>
+    <tr><td><em>Intro + loop</em></td><td>The song from its start up to the loop, played once, then one pass of the loop, which repeats</td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li>The loop is the song's loop region (whether looping is on or not), or without one, the song from its start to the end of its last clip rounded up to a whole bar. Its length is the region's duration rounded to the nearest sample. With no region, or one starting at the song's start, <em>Intro + loop</em> exports a plain loop and the log says so.</li>
+  <li>The pass is rendered <strong>warm</strong>: the song plays the loop over and over, as looping playback does, and the last pass is kept. So a reverb or echo ringing past the loop's end is heard at its start, as when a game loops the file, and a note held over the loop end is cut there.</li>
+  <li>Enough passes are rendered for the longest tail to settle (the status bar shows <em>loop pass 2 of 9</em>), fewer once a pass repeats the one before, so a loop takes longer to export than the plain song.</li>
+  <li>The joins, at the loop's start and at an intro's end, are crossfaded over 20&nbsp;ms.</li>
+  <li>A WAV file carries its loop points in its <code>smpl</code> chunk, which Godot reads with <em>Loop Mode: Detect From WAV</em> (the import default). After the loop it holds one more sample, a copy of the loop's first, since Godot's player reads the sample at the loop end before it wraps. Samplers that treat the <code>smpl</code> end as inclusive may play that sample twice per repeat.</li>
+</ul>
+
+<p><code>mm-render render --loop loop</code> (or <code>intro-loop</code>) does the same from the <a href="../tools.html#mm-render">command line</a>.</p>
+
+<h3 id="loop-formats">Loops in Ogg Vorbis and MP3</h3>
+
+<p>Godot reads no loop points from Ogg Vorbis or MP3: its import settings hold them, <em>Loop</em> and <em>Offset</em>. So when an Ogg Vorbis or MP3 export lands in a Godot project (a folder above it holds <code>project.godot</code>, and none on the way holds <code>.gdignore</code>), Music Maker sets them in the <code>.import</code> file beside it (<code>room.ogg.import</code>): Loop on and the Offset of the loop's start (0 for a plain <em>Loop</em>), or Loop off for an export with <em>Loop: Off</em>. The log line says so: <em>Godot will loop it from 1.752 s (84096 samples), set in room.ogg.import</em>. Godot applies it on its next import, when its window gets the focus.</p>
+
+<ul>
+  <li>An existing <code>.import</code> keeps everything but those two lines: its uid, its paths and your other settings. A new one holds only the importer and the loop, and Godot fills in the rest.</li>
+  <li>Writing it can fail (a read-only file, say): the export is still written, and the log line turns into a warning with what to set by hand.</li>
+  <li>Outside a Godot project, turn <em>Loop</em> on in the import dock and set <em>Offset</em> to what the log line says, for example <em>in Godot, Loop on and Offset 1.752 s (84096 samples)</em>. In code, <code>loop_offset</code> takes the same value.</li>
+  <li>Leave <em>BPM</em> and <em>Beat Count</em> at 0 (the export does not touch them): with them set, Godot loops on the beat count instead, with a short fade.</li>
+  <li>A WAV's <code>.import</code> is left alone: Godot's default <em>Detect From WAV</em> reads its loop points.</li>
+</ul>
+
+<ul>
+  <li>The file ends exactly at the loop's end, without the WAV's extra sample. Both formats then loop on the exact sample in Godot (checked on Godot 4.7.2).</li>
+  <li>Godot keeps Offset to whole milliseconds, so an <em>Intro + loop</em> export starts with up to a millisecond of silence, which puts the loop start where a whole-millisecond offset lands.</li>
+  <li>An MP3 is encoded with a little of the loop's other end around it, which decoders drop, so its seam does not click. Ogg Vorbis cannot do the same: on steady tones its seam's coding error is a few dB above the same music mid-file; on real music it measures like any other moment.</li>
+  <li>The rare players that ignore the LAME tag play about 50&nbsp;ms extra at each end of an MP3. Ogg Vorbis loops by its sample positions everywhere, and also carries <code>LOOPSTART</code> and <code>LOOPLENGTH</code> comments for other engines: prefer it outside Godot.</li>
+</ul>
+
+<p>The measurements behind this are in the <a href="../host-engine/architecture.html#export-file">engine architecture</a>.</p>
+
+<h3 id="layers">Layers for adaptive music</h3>
+
+<p><strong>File &gt; Export layers&hellip;</strong> writes the song as layers that a game can fade in and out while they play. Choose a name such as <code>town.tres</code> inside a Godot project (<code>project.godot</code> in that folder or one above it, no <code>.gdignore</code> on the way); elsewhere it refuses and says why. For each layer the tracks play in (the track panel's <em>Layer</em>), it renders the song with only that layer's tracks heard and writes it beside the name as <code>town-main.ogg</code>, <code>town-drums.ogg</code>&hellip;, in the format, sample rate and loop of File &gt; Export format, each with its <code>.import</code> loop lines as above. Then it writes <code>town.tres</code>, a Godot <code>AudioStreamSynchronized</code> that plays the layers in step: main first, then the others by name.</p>
+
+<ul>
+  <li>Every layer's file has the same length and the same loop, so they stay together however often they loop. A plain export (<em>Loop: Off</em>) pads shorter tails with silence.</li>
+  <li>The master bus runs on each layer by itself. With nothing on it, or only effects that add up the same either way (EQ, gain, a delay), the layers sum to what Export writes; a compressor, limiter, saturation or anything else that reacts to level makes the sum differ from the full mix. A sidechain after another layer's fader hears nothing in its own layer.</li>
+  <li>Exporting again keeps the <code>uid</code> Godot gave <code>town.tres</code>. <em>Export again</em> repeats a layered export when it was the last one, and <em>Export&hellip;</em>'s dialog starts in its folder.</li>
+  <li>A game plays <code>town.tres</code> like any stream and fades a layer with <code>set_sync_stream_volume</code>. It can find a layer by its file's name: <code>town-drums</code> without <code>town-</code>.</li>
+</ul>
+
+<p><code>mm-render render town.ron -o game/music/town.tres --layers --loop loop</code> does the same from the <a href="../tools.html#mm-render">command line</a>.</p>
+
+<p><strong>Song folders are movable.</strong> Tumeric Sampler kits name their samples by path. Saving writes the paths of samples inside the song's folder relative to the song, so the folder can be moved, renamed or copied to another machine. Opening (and <code>mm-render</code>) resolves them from the song's folder, and looks for a missing sample by file name in the <code>samples/</code> folder beside the song. Samples outside the song's folder keep absolute paths.</p>
+
+<p><strong>Undo</strong> covers every change to the song, up to 200 steps; a whole drag is one step. A plugin that undo brings back returns as it sounded when it went.</p>
+
+<p><strong>Knob turns undo too</strong>, in a plugin's own window and in the plugin panel, in the same history as the song's edits. Once no control is held and nothing has changed for half a second, what changed becomes one step, however many parameters moved; the Edit menu names it (<em>Undo Cutoff 1.2 kHz &rarr; 3.4 kHz (Tumeric Sub, track Bass)</em>, or <em>Undo 3 parameters (&hellip;)</em>) and the status bar says what undo or redo set. Undo puts the values back in the plugin, so its window follows. A preset chosen in a Tumeric plugin's preset bar is one step too; the preset bar keeps showing its name after the undo. Settings a plugin changes without reporting them to the host (a Sampler kit edit, a third-party plugin loading its own preset) are not undo steps.</p>
+
+<p><strong>Unsaved changes</strong> (a <code>*</code> in the title) include plugin settings, also those a plugin's own window changes without reporting them to the host: Music Maker compares each plugin whose window was opened with how it was when the window opened or the song was last saved, every second or two and before New, Open, Import and Quit. Window size and automated parameters do not count. You are asked before unsaved changes are discarded, and before quitting during an import or export; questions that come up meanwhile wait their turn.</p>
+
+<h2 id="import">Importing Ableton Live sets</h2>
+
+<p><strong>File &gt; Import Ableton Live set&hellip;</strong>, or a <code>.als</code> dropped on the window, turns a Live set into a Music Maker song mapped onto the Tumeric plugins: notes, clips, tempo and its changes, mixer, loop region and device settings. What becomes what is in the <a href="../import/user-guide.html">import guide</a>; the same import runs from the command line as <code>mm-import</code>.</p>
+
+<ol>
+  <li>Choose the set, or drop it. With unsaved changes you are asked first.</li>
+  <li>The dialog proposes a <em>Song folder</em>, <code>music-maker</code> beside the set; type another or <em>Browse</em>; it is made if missing. <em>Samples folder</em> is optional: a folder searched by file name for samples the set cannot find, such as a copy of Ableton's Core Library.</li>
+  <li><em>Import</em> (or <kbd>Enter</kbd>). It runs in the background while the window keeps working; then the song opens and its report appears. If you changed the song meanwhile, you are asked again.</li>
+</ol>
+
+<p>The song folder receives the song (<code>witch4.ron</code> for <code>witch4.als</code>, already saved; importing again replaces it, and the dialog warns), a <code>samples/</code> folder with every sample it uses, and the report <code>witch4.import.md</code>. Unreadable sets and unwritable files are reported in red; the open song stays as it was.</p>
+
+<h3 id="import-report">The import report</h3>
+
+<p>The status bar sums the import up: tracks made, settings approximated, samples substituted or missing, devices left out. The report window has the details, and <em>Copy report</em> copies its Markdown. <strong>File &gt; Import report</strong> opens the report beside the open song, also in a later session, or else this session's last import.</p>
+
+<ul>
+  <li><strong>Worth a look</strong>: things that concern the whole song, such as samples nothing could stand in for.</li>
+  <li><strong>Tracks</strong>: what each track became, then <em>Check</em> (oddities to listen for), <em>Approximated</em> (settings mapped onto something close) and <em>Left out</em> (devices with no counterpart, or switched off).</li>
+  <li><strong>Tracks not imported</strong>: empty tracks, and return tracks nothing sends to.</li>
+  <li><strong>Substituted samples</strong>: sounds from Live's own library, replaced by a sound of the same kind from the Samples folder or the stand-in library (<code>$TUMERIC_STAND_INS</code>), marked &ldquo;(stand-in)&rdquo; in the zone name.</li>
+  <li><strong>Missing samples</strong>: no file and no stand-in. Their zones point into <code>samples/</code> by the original file name and stay silent until the file is there.</li>
+</ul>
+
+<p>Where the report mentions <code>--samples</code>, that is <code>mm-import</code>'s name for the Samples folder.</p>
+
+<h3 id="missing-samples">Adding missing samples later</h3>
+
+<p>Copy the originals into the song's <code>samples/</code> folder under their own names and reopen the song; or import again with a Samples folder that holds them (this replaces the song file, so save your changes under another name first); or choose any file for the zone in the Sampler's editor. The <a href="../import/user-guide.html#originals">import guide</a> has the details.</p>
+
+<h2 id="shortcuts">Shortcuts</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><kbd>Space</kbd>, <kbd>Home</kbd></td><td>Play or stop; back to the start</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd>, <kbd>Ctrl</kbd>+<kbd>L</kbd>, <kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Song or pattern mode; loop on or off; record on or off</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>A/B the chain the track panel shows: the selected track's, or the master bus's</td></tr>
+    <tr><td><kbd>PgUp</kbd>, <kbd>PgDn</kbd></td><td>Computer-keyboard octave</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo; redo</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>O</kbd>, <kbd>S</kbd>, <kbd>Shift</kbd>+<kbd>S</kbd></td><td>New song with one track (File &gt; New empty song: with none), open, save, save as</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>, <kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Export (in the chosen format), export again (to the last export's file, with its settings), quit</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy and paste: notes in the piano roll, the selected clip's pattern in the arrangement</td></tr>
+    <tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Remove the selected notes, or the selected clip in the arrangement</td></tr>
+  </tbody>
+</table></div>
+
+<p>Space, Home, PgUp, PgDn, Delete, Backspace, copy and paste and the computer-keyboard piano do nothing while you type in a text field.</p>
+
+<h2 id="limitations">Limitations</h2>
+
+<ul>
+  <li>Tempo changes are steps: a gradual ramp has to be drawn as many small steps.</li>
+  <li>Notes played live are heard later by the song's longest <a href="#latency">plugin latency</a>.</li>
+  <li>A note played live on a key the pattern is also playing shares it: whichever ends first ends both.</li>
+  <li>Automation leaves its last value in the plugin, and saving stores that value as the parameter's setting.</li>
+  <li><a href="#master">Master effects</a> cannot be automated, and the effect bench measures tracks, not the master bus.</li>
+  <li>A plugin editor left open while <a href="#moving-effects">its effect moves</a> keeps the window title it opened with.</li>
+  <li>Plugin editors open as separate windows: on Linux X11 ones (on XWayland under Wayland). Music Maker is made and tested on Linux; see <a href="../tools.html#platforms">Platforms</a> for Windows and macOS.</li>
+  <li>A <a href="#propose">proposed pattern</a> is notes only: no automation or note lanes. While a request is out, the rest of the window waits behind its dialog.</li>
+</ul>
+
+</main>
+</body>
+</html>

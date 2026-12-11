@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="370" viewBox="0 0 720 370" role="img">
+<title>Spectra of two squares a tritone apart, mixed, ring-modulated, and ring-modulated with the first partial added</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="370" rx="6"/>
+<text x="16" y="22" class="muted small" text-anchor="start">Partial 1 a square at 440 Hz, partial 2 a square at 622 Hz; lines mark f1, f2, f2 − f1 and f1 + f2</text>
+<clipPath id="clip0"><rect x="146" y="48" width="562" height="66"/></clipPath>
+<line x1="150" y1="52" x2="150" y2="110" class="grid"/>
+<line x1="242.3" y1="52" x2="242.3" y2="110" class="grid"/>
+<line x1="334.7" y1="52" x2="334.7" y2="110" class="grid"/>
+<line x1="427" y1="52" x2="427" y2="110" class="grid"/>
+<line x1="519.3" y1="52" x2="519.3" y2="110" class="grid"/>
+<line x1="611.7" y1="52" x2="611.7" y2="110" class="grid"/>
+<line x1="704" y1="52" x2="704" y2="110" class="grid"/>
+<line x1="150" y1="110" x2="704" y2="110" class="grid"/>
+<line x1="231.3" y1="52" x2="231.3" y2="110" class="ref"/>
+<line x1="264.9" y1="52" x2="264.9" y2="110" class="ref"/>
+<line x1="183.7" y1="52" x2="183.7" y2="110" class="ref"/>
+<line x1="346.2" y1="52" x2="346.2" y2="110" class="ref"/>
+<line x1="231.3" y1="110" x2="231.3" y2="57.3" class="line output" clip-path="url(#clip0)"/>
+<line x1="264.9" y1="110" x2="264.9" y2="59.4" class="line output" clip-path="url(#clip0)"/>
+<line x1="393.8" y1="110" x2="393.8" y2="92.5" class="line output" clip-path="url(#clip0)"/>
+<line x1="494.7" y1="110" x2="494.7" y2="93.1" class="line output" clip-path="url(#clip0)"/>
+<line x1="556.3" y1="110" x2="556.3" y2="99.5" class="line output" clip-path="url(#clip0)"/>
+<circle cx="231.3" cy="57.3" r="2.5" class="output-fill ring"/>
+<circle cx="264.9" cy="59.4" r="2.5" class="output-fill ring"/>
+<circle cx="393.8" cy="92.5" r="2.5" class="output-fill ring"/>
+<circle cx="494.7" cy="93.1" r="2.5" class="output-fill ring"/>
+<circle cx="556.3" cy="99.5" r="2.5" class="output-fill ring"/>
+<text x="16" y="70" class="title" text-anchor="start">Mix</text>
+<text x="16" y="86" class="muted small" text-anchor="start">both partials</text>
+<clipPath id="clip1"><rect x="146" y="140" width="562" height="66"/></clipPath>
+<line x1="150" y1="144" x2="150" y2="202" class="grid"/>
+<line x1="242.3" y1="144" x2="242.3" y2="202" class="grid"/>
+<line x1="334.7" y1="144" x2="334.7" y2="202" class="grid"/>
+<line x1="427" y1="144" x2="427" y2="202" class="grid"/>
+<line x1="519.3" y1="144" x2="519.3" y2="202" class="grid"/>
+<line x1="611.7" y1="144" x2="611.7" y2="202" class="grid"/>
+<line x1="704" y1="144" x2="704" y2="202" class="grid"/>
+<line x1="150" y1="202" x2="704" y2="202" class="grid"/>
+<line x1="231.3" y1="144" x2="231.3" y2="202" class="ref"/>
+<line x1="264.9" y1="144" x2="264.9" y2="202" class="ref"/>
+<line x1="183.7" y1="144" x2="183.7" y2="202" class="ref"/>
+<line x1="346.2" y1="144" x2="346.2" y2="202" class="ref"/>
+<line x1="183.6" y1="202" x2="183.6" y2="169.8" class="line output" clip-path="url(#clip1)"/>
+<line x1="346.2" y1="202" x2="346.2" y2="169.8" class="line output" clip-path="url(#clip1)"/>
+<line x1="576" y1="202" x2="576" y2="191.3" class="line output" clip-path="url(#clip1)"/>
+<line x1="413.5" y1="202" x2="413.5" y2="191.3" class="line output" clip-path="url(#clip1)"/>
+<line x1="278.9" y1="202" x2="278.9" y2="191.3" class="line output" clip-path="url(#clip1)"/>
+<line x1="508.7" y1="202" x2="508.7" y2="191.3" class="line output" clip-path="url(#clip1)"/>
+<line x1="441.4" y1="202" x2="441.4" y2="195.6" class="line output" clip-path="url(#clip1)"/>
+<line x1="671.2" y1="202" x2="671.2" y2="195.6" class="line output" clip-path="url(#clip1)"/>
+<line x1="643.3" y1="202" x2="643.3" y2="195.7" class="line output" clip-path="url(#clip1)"/>
+<line x1="603.9" y1="202" x2="603.9" y2="197.5" class="line output" clip-path="url(#clip1)"/>
+<line x1="251" y1="202" x2="251" y2="198.4" class="line output" clip-path="url(#clip1)"/>
+<line x1="211.5" y1="202" x2="211.5" y2="199.9" class="line output" clip-path="url(#clip1)"/>
+<line x1="480.8" y1="202" x2="480.8" y2="199.9" class="line output" clip-path="url(#clip1)"/>
+<line x1="374" y1="202" x2="374" y2="200.5" class="line output" clip-path="url(#clip1)"/>
+<line x1="318.3" y1="202" x2="318.3" y2="200.7" class="line output" clip-path="url(#clip1)"/>
+<line x1="536.5" y1="202" x2="536.5" y2="200.8" class="line output" clip-path="url(#clip1)"/>
+<line x1="699" y1="202" x2="699" y2="201.1" class="line output" clip-path="url(#clip1)"/>
+<line x1="548.1" y1="202" x2="548.1" y2="201.1" class="line output" clip-path="url(#clip1)"/>
+<line x1="155.8" y1="202" x2="155.8" y2="201.1" class="line output" clip-path="url(#clip1)"/>
+<circle cx="183.6" cy="169.8" r="2.5" class="output-fill ring"/>
+<circle cx="346.2" cy="169.8" r="2.5" class="output-fill ring"/>
+<circle cx="576" cy="191.3" r="2.5" class="output-fill ring"/>
+<circle cx="413.5" cy="191.3" r="2.5" class="output-fill ring"/>
+<circle cx="278.9" cy="191.3" r="2.5" class="output-fill ring"/>
+<circle cx="508.7" cy="191.3" r="2.5" class="output-fill ring"/>
+<circle cx="441.4" cy="195.6" r="2.5" class="output-fill ring"/>
+<circle cx="671.2" cy="195.6" r="2.5" class="output-fill ring"/>
+<circle cx="643.3" cy="195.7" r="2.5" class="output-fill ring"/>
+<circle cx="603.9" cy="197.5" r="2.5" class="output-fill ring"/>
+<circle cx="251" cy="198.4" r="2.5" class="output-fill ring"/>
+<circle cx="211.5" cy="199.9" r="2.5" class="output-fill ring"/>
+<circle cx="480.8" cy="199.9" r="2.5" class="output-fill ring"/>
+<circle cx="374" cy="200.5" r="2.5" class="output-fill ring"/>
+<circle cx="318.3" cy="200.7" r="2.5" class="output-fill ring"/>
+<circle cx="536.5" cy="200.8" r="2.5" class="output-fill ring"/>
+<circle cx="699" cy="201.1" r="2.5" class="output-fill ring"/>
+<circle cx="548.1" cy="201.1" r="2.5" class="output-fill ring"/>
+<circle cx="155.8" cy="201.1" r="2.5" class="output-fill ring"/>
+<text x="16" y="162" class="title" text-anchor="start">Ring</text>
+<text x="16" y="178" class="muted small" text-anchor="start">only sums and differences</text>
+<clipPath id="clip2"><rect x="146" y="232" width="562" height="66"/></clipPath>
+<line x1="150" y1="236" x2="150" y2="294" class="grid"/>
+<text x="150" y="309" class="muted small" text-anchor="middle">0</text>
+<line x1="242.3" y1="236" x2="242.3" y2="294" class="grid"/>
+<text x="242.3" y="309" class="muted small" text-anchor="middle">500</text>
+<line x1="334.7" y1="236" x2="334.7" y2="294" class="grid"/>
+<text x="334.7" y="309" class="muted small" text-anchor="middle">1000</text>
+<line x1="427" y1="236" x2="427" y2="294" class="grid"/>
+<text x="427" y="309" class="muted small" text-anchor="middle">1500</text>
+<line x1="519.3" y1="236" x2="519.3" y2="294" class="grid"/>
+<text x="519.3" y="309" class="muted small" text-anchor="middle">2000</text>
+<line x1="611.7" y1="236" x2="611.7" y2="294" class="grid"/>
+<text x="611.7" y="309" class="muted small" text-anchor="middle">2500</text>
+<line x1="704" y1="236" x2="704" y2="294" class="grid"/>
+<text x="704" y="309" class="muted small" text-anchor="middle">3000</text>
+<line x1="150" y1="294" x2="704" y2="294" class="grid"/>
+<text x="427" y="326" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<line x1="231.3" y1="236" x2="231.3" y2="294" class="ref"/>
+<line x1="264.9" y1="236" x2="264.9" y2="294" class="ref"/>
+<line x1="183.7" y1="236" x2="183.7" y2="294" class="ref"/>
+<line x1="346.2" y1="236" x2="346.2" y2="294" class="ref"/>
+<line x1="231.3" y1="294" x2="231.3" y2="241.3" class="line output" clip-path="url(#clip2)"/>
+<line x1="183.6" y1="294" x2="183.6" y2="261.8" class="line output" clip-path="url(#clip2)"/>
+<line x1="346.2" y1="294" x2="346.2" y2="261.8" class="line output" clip-path="url(#clip2)"/>
+<line x1="393.8" y1="294" x2="393.8" y2="276.5" class="line output" clip-path="url(#clip2)"/>
+<line x1="576" y1="294" x2="576" y2="283.3" class="line output" clip-path="url(#clip2)"/>
+<line x1="413.5" y1="294" x2="413.5" y2="283.3" class="line output" clip-path="url(#clip2)"/>
+<line x1="278.9" y1="294" x2="278.9" y2="283.3" class="line output" clip-path="url(#clip2)"/>
+<line x1="508.7" y1="294" x2="508.7" y2="283.3" class="line output" clip-path="url(#clip2)"/>
+<line x1="556.3" y1="294" x2="556.3" y2="283.5" class="line output" clip-path="url(#clip2)"/>
+<line x1="441.4" y1="294" x2="441.4" y2="287.6" class="line output" clip-path="url(#clip2)"/>
+<line x1="671.2" y1="294" x2="671.2" y2="287.6" class="line output" clip-path="url(#clip2)"/>
+<line x1="643.3" y1="294" x2="643.3" y2="287.7" class="line output" clip-path="url(#clip2)"/>
+<line x1="603.9" y1="294" x2="603.9" y2="289.5" class="line output" clip-path="url(#clip2)"/>
+<line x1="251" y1="294" x2="251" y2="290.4" class="line output" clip-path="url(#clip2)"/>
+<line x1="211.5" y1="294" x2="211.5" y2="291.9" class="line output" clip-path="url(#clip2)"/>
+<line x1="480.8" y1="294" x2="480.8" y2="291.9" class="line output" clip-path="url(#clip2)"/>
+<line x1="374" y1="294" x2="374" y2="292.5" class="line output" clip-path="url(#clip2)"/>
+<line x1="318.3" y1="294" x2="318.3" y2="292.7" class="line output" clip-path="url(#clip2)"/>
+<line x1="536.5" y1="294" x2="536.5" y2="292.8" class="line output" clip-path="url(#clip2)"/>
+<line x1="699" y1="294" x2="699" y2="293.1" class="line output" clip-path="url(#clip2)"/>
+<line x1="548.1" y1="294" x2="548.1" y2="293.1" class="line output" clip-path="url(#clip2)"/>
+<line x1="155.8" y1="294" x2="155.8" y2="293.1" class="line output" clip-path="url(#clip2)"/>
+<circle cx="231.3" cy="241.3" r="2.5" class="output-fill ring"/>
+<circle cx="183.6" cy="261.8" r="2.5" class="output-fill ring"/>
+<circle cx="346.2" cy="261.8" r="2.5" class="output-fill ring"/>
+<circle cx="393.8" cy="276.5" r="2.5" class="output-fill ring"/>
+<circle cx="576" cy="283.3" r="2.5" class="output-fill ring"/>
+<circle cx="413.5" cy="283.3" r="2.5" class="output-fill ring"/>
+<circle cx="278.9" cy="283.3" r="2.5" class="output-fill ring"/>
+<circle cx="508.7" cy="283.3" r="2.5" class="output-fill ring"/>
+<circle cx="556.3" cy="283.5" r="2.5" class="output-fill ring"/>
+<circle cx="441.4" cy="287.6" r="2.5" class="output-fill ring"/>
+<circle cx="671.2" cy="287.6" r="2.5" class="output-fill ring"/>
+<circle cx="643.3" cy="287.7" r="2.5" class="output-fill ring"/>
+<circle cx="603.9" cy="289.5" r="2.5" class="output-fill ring"/>
+<circle cx="251" cy="290.4" r="2.5" class="output-fill ring"/>
+<circle cx="211.5" cy="291.9" r="2.5" class="output-fill ring"/>
+<circle cx="480.8" cy="291.9" r="2.5" class="output-fill ring"/>
+<circle cx="374" cy="292.5" r="2.5" class="output-fill ring"/>
+<circle cx="318.3" cy="292.7" r="2.5" class="output-fill ring"/>
+<circle cx="536.5" cy="292.8" r="2.5" class="output-fill ring"/>
+<circle cx="699" cy="293.1" r="2.5" class="output-fill ring"/>
+<circle cx="548.1" cy="293.1" r="2.5" class="output-fill ring"/>
+<circle cx="155.8" cy="293.1" r="2.5" class="output-fill ring"/>
+<text x="16" y="254" class="title" text-anchor="start">Ring + dry</text>
+<text x="16" y="270" class="muted small" text-anchor="start">the product and partial 1</text>
+</svg>

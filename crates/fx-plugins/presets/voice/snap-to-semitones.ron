@@ -1,0 +1,14 @@
+// The hard, stepped sound of pop vocal tuning, with no sidechain needed: every moment lands on the
+// nearest semitone at once, so vibrato flattens and slides become steps.
+(
+    format: 1,
+    name: "Snap to Semitones",
+    params: {
+        "tune_to": "semitones",
+        "amount": 1,
+        "reach": 1,
+        "attack": 0,
+        "smooth": 0,
+        "release": 100,
+    },
+)

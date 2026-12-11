@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Hybrid works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Hybrid pages">
+    <span class="component">Tumeric Hybrid</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Hybrid works</h1>
+
+<p class="lede">The DSP is <code>crates/hybrid-core</code>, built from Tumeric FM's operators and Tumeric Effects' filter and drive curve. This page gives the algorithms; the <a href="user-guide.html">user guide</a> covers the controls, and parts that are Tumeric FM's unchanged link to <a href="../fm-synth/technical.html">its description</a>.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Every note plays three chains, each an oscillator (Osc), played by up to seven unison copies, and its modulator (Mod), both Tumeric FM operators at the chain's pitch. Each Osc goes to one of three filters or straight to the output (Dry). Every Osc and every filter has an <strong>input box</strong> that sums any of the three Mods and drives its internals: an Osc's phase, frequency, level and shape, a filter's cutoff and resonance. A Mod can also be phase-modulated by the other two (<a href="#stacks">stacks</a>). Each filter is a saturator into a resonant state-variable filter with its own envelope. The filters' outputs and the Dry chains are summed over voices and scaled by the master gain.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 372" role="img" aria-label="One voice: Mods 1 to 3 drive the input boxes of every Osc and every filter, and each Osc goes through the filter its chain picks, or Dry, to the output. The init patch's path, Osc 1 through Filter 1, is highlighted.">
+  <defs>
+    <marker id="hy-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="hy-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+
+  <rect x="12" y="12" width="756" height="48" rx="6" class="box"/>
+  <text x="390" y="33" text-anchor="middle">Mod 1 · Mod 2 · Mod 3</text>
+  <text x="390" y="50" text-anchor="middle" class="sub">never heard · each drives any input box below · any Mod can stack into the others</text>
+
+  <line x1="87" y1="82" x2="87" y2="103" class="wire" marker-end="url(#hy-arrow)"/><text x="95" y="96" class="sub">M1–M3</text>
+  <line x1="87" y1="158" x2="87" y2="179" class="wire" marker-end="url(#hy-arrow)"/><text x="95" y="172" class="sub">M1–M3</text>
+  <line x1="87" y1="234" x2="87" y2="255" class="wire" marker-end="url(#hy-arrow)"/><text x="95" y="248" class="sub">M1–M3</text>
+  <line x1="477" y1="82" x2="477" y2="103" class="wire" marker-end="url(#hy-arrow)"/><text x="485" y="96" class="sub">M1–M3</text>
+  <line x1="477" y1="158" x2="477" y2="179" class="wire" marker-end="url(#hy-arrow)"/><text x="485" y="172" class="sub">M1–M3</text>
+  <line x1="477" y1="234" x2="477" y2="255" class="wire" marker-end="url(#hy-arrow)"/><text x="485" y="248" class="sub">M1–M3</text>
+
+  <rect x="12" y="104" width="150" height="44" rx="6" class="box"/><text x="87" y="122" text-anchor="middle">Osc 1</text><text x="87" y="139" text-anchor="middle" class="sub">input box · 1–7 copies</text>
+  <rect x="12" y="180" width="150" height="44" rx="6" class="box"/><text x="87" y="198" text-anchor="middle">Osc 2</text><text x="87" y="215" text-anchor="middle" class="sub">input box · 1–7 copies</text>
+  <rect x="12" y="256" width="150" height="44" rx="6" class="box"/><text x="87" y="274" text-anchor="middle">Osc 3</text><text x="87" y="291" text-anchor="middle" class="sub">input box · 1–7 copies</text>
+
+  <rect x="212" y="104" width="130" height="226" rx="6" class="box"/>
+  <text x="277" y="200" text-anchor="middle">Filter route</text>
+  <text x="277" y="218" text-anchor="middle" class="sub">each chain picks</text>
+  <text x="277" y="234" text-anchor="middle" class="sub">1, 2, 3 or Dry;</text>
+  <text x="277" y="250" text-anchor="middle" class="sub">Oscs on one filter</text>
+  <text x="277" y="266" text-anchor="middle" class="sub">are summed</text>
+
+  <rect x="392" y="104" width="170" height="44" rx="6" class="box"/><text x="477" y="122" text-anchor="middle">Filter 1</text><text x="477" y="139" text-anchor="middle" class="sub">input box · drive · SVF</text>
+  <rect x="392" y="180" width="170" height="44" rx="6" class="box"/><text x="477" y="198" text-anchor="middle">Filter 2</text><text x="477" y="215" text-anchor="middle" class="sub">input box · drive · SVF</text>
+  <rect x="392" y="256" width="170" height="44" rx="6" class="box"/><text x="477" y="274" text-anchor="middle">Filter 3</text><text x="477" y="291" text-anchor="middle" class="sub">input box · drive · SVF</text>
+
+  <rect x="612" y="104" width="156" height="226" rx="6" class="box"/>
+  <text x="690" y="208" text-anchor="middle">Output</text>
+  <text x="690" y="226" text-anchor="middle" class="sub">summed over voices,</text>
+  <text x="690" y="242" text-anchor="middle" class="sub">master gain</text>
+
+  <line x1="162" y1="126" x2="211" y2="126" class="key" marker-end="url(#hy-key)"/>
+  <line x1="162" y1="202" x2="211" y2="202" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="162" y1="278" x2="211" y2="278" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="342" y1="126" x2="391" y2="126" class="key" marker-end="url(#hy-key)"/>
+  <line x1="342" y1="202" x2="391" y2="202" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="342" y1="278" x2="391" y2="278" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="562" y1="126" x2="611" y2="126" class="key" marker-end="url(#hy-key)"/>
+  <line x1="562" y1="202" x2="611" y2="202" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="562" y1="278" x2="611" y2="278" class="wire" marker-end="url(#hy-arrow)"/>
+  <line x1="342" y1="318" x2="611" y2="318" class="wire" marker-end="url(#hy-arrow)"/>
+  <text x="477" y="312" text-anchor="middle" class="sub">Dry</text>
+
+  <line x1="12" y1="356" x2="40" y2="356" class="key"/>
+  <text x="48" y="360" class="sub">the init patch: Osc 1 through Filter 1</text>
+</svg>
+<figcaption>One voice. The pitch envelope, LFO and glide act on whole chains and are left out.</figcaption>
+</figure>
+
+<p>Per sample, <code>Synth::render</code> advances the shared controls (every ramp, the unison placement, the shared LFO, and which filters a heard chain plays through), then lets every active voice add its stereo output. Within a voice, <code>Voice::render</code> runs:</p>
+
+<ol>
+  <li>the velocity ramp, the pitch envelope and LFO (<code>voice_modulation</code>, giving each chain a pitch offset, a tremolo gain, an index factor and a cutoff offset for the filter of the same number), and the glide;</li>
+  <li>each Mod that is switched on, phase-modulated by the Mods it stacks, <strong>using their previous sample</strong>;</li>
+  <li>each Osc whose chain is heard or still fading out, driven by the sum of the Mods its box takes, this sample; its stereo output, scaled by the chain's switch fade and tremolo, goes to its filter's bus or to the Dry bus;</li>
+  <li>each filter that a heard chain plays through, fed by its bus and moved by its own box's Mods, this sample; a filter nobody plays through only advances its envelope;</li>
+  <li>the Dry bus and the filters' outputs are added, and the voice counts how long it has been silent (<a href="#voices">how voices end</a>).</li>
+</ol>
+
+<p>Mods run whenever they are switched on, whether or not anything heard takes them; the editor dims the unused ones (<code>Patch::mods_in_use</code>) but the DSP does not skip them. Oscs of chains that are off are skipped, and their envelopes wait.</p>
+
+<h2 id="pitch">Pitch</h2>
+
+<p>Each chain has its own pitch, shared by its Osc and its Mod (<code>voice.rs</code>, <code>controls.rs</code>):</p>
+
+<pre><code>key       = the note's key, or the glide's position while gliding
+note_hz   = 440 · 2^((key − 69) / 12)
+chain_hz  = note_hz · 2^(voice_st / 12) · 2^((12 · octave + interval + fine_cents / 100 + bend) / 12)
+f         = ratio mode: chain_hz · (coarse + fine) · 2^(detune / 1200)
+            fixed mode: fixed_hz · 2^(detune / 1200)</code></pre>
+
+<ul>
+  <li><code>voice_st</code> is the chain's pitch envelope plus LFO vibrato, in semitones, for the chains they select. <code>bend</code> is ±2 semitones. The chain's factor glides over 10&nbsp;ms when the octave, interval, fine tune or bend changes. Coarse 0 means a ratio of 0.5.</li>
+  <li>Fixed mode ignores all of it but detune, so a fixed Mod (0.05&nbsp;Hz to 10&nbsp;kHz) is an LFO or, as a slow square, an envelope.</li>
+  <li>The operators are fm-core's: waveforms and shape, band-limiting, feedback and envelopes work as in <a href="../fm-synth/technical.html#operator">Tumeric FM</a>. Keyboard scaling (Key Lvl, Key Rate) is not used: <code>set_patch</code> sets both to 0.</li>
+</ul>
+
+<h2 id="unison">Oscs and unison</h2>
+
+<p>An Osc is one operator's settings played by up to seven copies (<code>unison.rs</code>), placed by shared controls (<code>controls.rs</code>, <code>UnisonControls</code>):</p>
+
+<pre><code>p_c      = 2c / (n − 1) − 1               copy c = 0 … n − 1; p = 0 for one copy
+f_c      = f · 2^(p_c · spread / 2 / 1200)
+pan_c    = clamp(pan + width · p_c, −1, 1)
+[L, R]_c = [cos θ, sin θ] / √n,  θ = (pan_c + 1) · π/4
+out      = Σ_c W(φ_c + PM_in + fb_c, shape) · envelope · level · velocity_gain · (1 + AM_in) · [L, R]_c</code></pre>
+
+<ul>
+  <li>The copies sit evenly across the spread and, scaled by the width, from left (lowest) to right around the chain's pan. A centred copy is 1/√2 on each side.</li>
+  <li><strong>1/√n:</strong> copies at different frequencies and phases add in power, so <var>n</var> copies at 1/√<var>n</var> each keep about the loudness of one (measured: three and seven detuned saws within 2&nbsp;dB of one).</li>
+  <li>All copies share the envelope and the input box's <code>ModInput</code>, so a Mod drives every copy alike: three undetuned copies under phase modulation at index 2 keep the sidebands' J<sub>1</sub>/J<sub>0</sub> ratio. Each copy keeps its own phase accumulator, its own noise and its own feedback history: <code>fb_c = feedback · (y_c[n−1] + y_c[n−2]) / 2 / 2π</code> cycles, from its enveloped output.</li>
+  <li>A fresh note starts copy 0 at phase 0, like any operator, and the others at random phases between 0 and 1 cycle, drawn from a seed of the note count, so the copies never start in step and flange.</li>
+  <li>Placement is the same for every voice, so it lives in the shared controls: recomputed every sample while the spread, width or pan glide, and when the count changes.</li>
+</ul>
+
+<figure>
+  <img src="../img/hybrid-unison.svg" width="720" height="250" alt="The spectrum around A4 for one, three and seven copies: a single peak; peaks at −30, 0 and +30 cents, each about 5 dB down; and peaks every 10 cents from −30 to +30, each about 8.5 dB down.">
+  <figcaption>Measured through <code>Synth</code> over four seconds: a sine on A4, Spread 60 cents, Width 0. The copies land at <var>p</var> · 30 cents, each at 1/√<var>n</var>: −4.8&nbsp;dB for three, −8.5&nbsp;dB for seven.</figcaption>
+</figure>
+
+<h2 id="input-boxes">Input boxes</h2>
+
+<p>An Osc's box sums the outputs of the Mods it takes, this sample, and turns the sum into offsets for the Osc through fm-core's <code>ModDepths::drive</code>:</p>
+
+<pre><code>m       = Σ outputs of the Mods the box takes
+phase  += Phase · m / 2π          cycles
+inc    *= 1 + Freq · m
+gain   *= 1 + Amp · m
+shape  += Shape · m               clamped to 0–1</code></pre>
+
+<p>A Mod's output is its wave × envelope × level × velocity gain, so a full-level Mod swings <code>m</code> between −1 and 1 and the box's depths are the indices. <code>m = 0</code> means no effect. Phase is the primary target and the init patch's: Tumeric FM's page explains <a href="../fm-synth/technical.html#pm-and-fm">why phase modulation comes first and how it differs from true FM</a>. Unlike Tumeric FM's boxes there is no balance or series mode: a box only adds, and series modulation happens between the Mods.</p>
+
+<h3 id="stacks">Stacks between Mods</h3>
+
+<pre><code>phase_j += Depth_j · Σ m_k[n−1] / 2π      cycles, over the Mods k stacked into Mod j, k ≠ j</code></pre>
+
+<ul>
+  <li>The stacked Mods' <strong>previous sample</strong> is used, so the order the Mods run in does not matter and loops (Mod 1 into Mod 2 into Mod 1) are well defined. The stack is one sample late, about 21&nbsp;µs at 48&nbsp;kHz.</li>
+  <li>A Mod's own entry is ignored; that is its operator's feedback. Depth 0 is bit-identical to no stack.</li>
+  <li>Mod 2 into Mod 1 into Osc 1 is a three-operator stack: at Depth 2 it adds more than four partials above −40&nbsp;dB to the two-operator spectrum (measured).</li>
+</ul>
+
+<p>The <a href="#lfo">LFO's Index</a> scales a chain's box offsets and its Mod's stack input, not the filters' boxes.</p>
+
+<h2 id="filters">Filters</h2>
+
+<p>Each voice has three filters, each with its own envelope, and a saturator and a state-variable filter per channel (<code>filter.rs</code>).</p>
+
+<h3 id="cutoff">Cutoff in octaves</h3>
+
+<p>The cutoff is worked out in octaves (log<sub>2</sub>&nbsp;Hz) every sample, for a voice at <code>key</code> and velocity <code>v</code>:</p>
+
+<pre><code>base    = ratio mode: log2(note_hz · bend) + log2(ratio)
+          fixed mode: log2(cutoff_hz) + key_tracking · (key − 60) / 12
+octaves = base
+        + env_octaves · envelope · (1 − velocity_amount · (1 − v))
+        + lfo_cutoff · swing                   when the LFO's Chains include this filter's number
+        + cutoff_depth · m_filter
+fc      = 2^clamp(octaves, log2(10 Hz), log2(0.45 · fs))
+res     = clamp(resonance + resonance_depth · m_filter, 0, 1)</code></pre>
+
+<ul>
+  <li><code>note_hz · bend</code> is the played key's frequency, gliding, times the pitch bend, which glides over 10&nbsp;ms like the chains' pitch. It leaves out the chains' octave, interval and fine tune, the pitch envelope and vibrato: the ratio is to the note played, whichever chains play through the filter. In ratio mode every harmonic of a note keeps its place relative to the cutoff on every key, up to the bilinear transform's frequency warping (about 1&nbsp;dB at 4&nbsp;kHz).</li>
+  <li>Fixed mode pivots on C4 (key 60); key tracking follows the glide's position.</li>
+  <li>The envelope is fm-core's ADSR with its own rates (<a href="../fm-synth/technical.html#envelopes">Tumeric FM's envelopes</a>). A fresh voice starts it from zero; a retrigger restarts it from its level; a Legato move leaves it alone; releasing the note releases it.</li>
+  <li><code>m_filter</code> is the sum of the Mods the filter's box takes, this sample. With a Mod at audio rate this is <strong>filter FM</strong>: the cutoff moves <code>cutoff_depth</code> octaves either way per unit of the Mod, inside each cycle. A Mod at a whole-number ratio to the note makes the cutoff's motion repeat with the note, so the output stays periodic and every partial is a harmonic: measured, under 0.1% of the energy lies off the harmonics, against over 1% with the Mod at 1.41.</li>
+</ul>
+
+<figure>
+  <img src="../img/hybrid-filter-fm.svg" width="720" height="250" alt="Stem plot of harmonics 1 to 32 of a saw on A2. With the cutoff still they are below −50 dB from the 5th; with filter FM they stay within about 16 dB of the strongest up to the 16th and fall below −50 dB only around the 24th.">
+  <figcaption>Measured through <code>Synth</code> on A2: a saw through a 24&nbsp;dB low-pass at 2× with resonance 60%, still, and with Mod 1 (a full-level sine at 1×) on the cutoff at 3 octaves, which swings it between a quarter of the note and 16 times it once per cycle.</figcaption>
+</figure>
+
+<h3 id="drive">Drive</h3>
+
+<p>Before the filter, each channel of the filter's bus passes a saturator:</p>
+
+<pre><code>g   = 1 + 23 · drive
+sat = tanh(g · x) / tanh(g)          with antiderivative anti-aliasing
+x̃   = (x[n] + x[n−1]) / 2              the clean signal, half a sample late like sat
+x'  = x̃ + drive · (sat − x̃)</code></pre>
+
+<ul>
+  <li>Dividing by <code>tanh(g)</code> keeps a full-scale input at full scale at any drive. Blending by the drive amount makes a little drive a little saturation. At 0 the stage is skipped, so it is exactly clean (measured: a sine's third harmonic below 10<sup>−3</sup> of its fundamental at 0, above 0.05 at 60%).</li>
+  <li>For small signals tanh is linear, so the stage also has gain: <code>1 + drive · (g / tanh(g) − 1)</code>, about 1.3 at 12%, 8 at 55% and 24 at 100%.</li>
+  <li>The curve is fx-core's <code>Curve::Soft</code> through a <code>Shaper</code> per channel: first-order antiderivative anti-aliasing, the mean of tanh over the straight line from the previous input to this one (Tumeric Effects' page <a href="../effects/technical.html#drive">explains the method</a>). Here it runs at the sample rate, without the Effects Drive's oversampling.</li>
+  <li>The averaging delays <code>sat</code> by half a sample, so the clean signal it is blended with is delayed the same way (<code>x̃</code>). Blended undelayed, the two would partly cancel near Nyquist at partial drive.</li>
+  <li>The saturator acts on the bus, so Oscs that share a filter are driven together, as one signal.</li>
+</ul>
+
+<h3 id="svf">The state-variable filter</h3>
+
+<p>The filter is fx-core's <code>MultiFilter</code>: the trapezoidal state-variable filter after Simper and Zavalishin, which stays stable while its cutoff moves every sample. One stage gives 12&nbsp;dB per octave, two in series 24. Its equations, and the resonance mapping, are on <a href="../effects/technical.html#filter">Tumeric Effects' page</a>; in short, resonance 0–1 maps to <code>Q = base · (24 / base)^resonance</code>:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Type</th><th>12 dB/octave</th><th>24 dB/octave</th></tr></thead>
+  <tbody>
+    <tr><td>LP, HP</td><td>one stage, base Q 0.707: Butterworth, −3&nbsp;dB at the cutoff at resonance 0, +27.6&nbsp;dB at 1</td><td>a 4th-order Butterworth: Q 0.541, then the resonance on the second stage from base 1.307</td></tr>
+    <tr><td>BP, Notch</td><td>one stage, base Q 0.707</td><td>both stages at the resonant Q</td></tr>
+  </tbody>
+</table></div>
+
+<p>Band-pass is <code>k · band</code>, at full level at the cutoff; notch is <code>low + high</code>.</p>
+
+<ul>
+  <li><strong>Coefficients</strong> are cached per voice and filter with the type, slope, cutoff and resonance they were made for, and recomputed only when one of the four changes: every sample while the envelope, a glide, the LFO or the box moves the filter, and not at all once a note has settled.</li>
+  <li>While the slope is 12&nbsp;dB the second stage idles with stale state, so switching to 24&nbsp;dB clears it first. The type and slope otherwise switch at once, with no crossfade.</li>
+  <li><code>response_db(&amp;filter, key, hz, sample_rate)</code> gives the filter's gain with the envelope and modulation at rest, from the same coefficients: the analog prototype at the prewarped frequency, which the trapezoidal filter matches. Measured harmonic gains match it within 0.5&nbsp;dB in both cutoff modes, for 24&nbsp;dB low-pass, 12&nbsp;dB band-pass and 12&nbsp;dB high-pass on A2 and A4. The editor draws it at C4 and 48&nbsp;kHz.</li>
+</ul>
+
+<h3 id="bypass">Switching a filter off</h3>
+
+<p>The switch is a 10&nbsp;ms crossfade between the undriven, unfiltered bus and the driven, filtered one: <code>out = x + mix · (y − x)</code>. Fully off, the drive and the filter are skipped and the bus passes unchanged: bit-identical to the same chains going Dry, even with Drive at 50%. The filter's state is then cleared, so switching it back on starts from silence. The envelope keeps running while the filter is off, and while no heard chain plays through it, so a filter switched on or routed to mid-note finds its envelope where it would have been.</p>
+
+<p>When the last heard chain stops playing through a filter (switched off, or routed elsewhere), the filter keeps running on silence until its output has stayed below 10<sup>−5</sup> (|L| + |R|) for 512 samples, so a resonance rings out instead of being cut; then it clears its state and waits.</p>
+
+<h2 id="voices">Voices and how they end</h2>
+
+<p>16 voices (<code>synth.rs</code>, <code>voice.rs</code>), with fm-core's allocation, held-key stack and glide. In Poly a new note takes, in order, the voice already playing that key, a free voice, the quietest released voice (by its loudest Osc envelope), or the oldest held voice, as in <a href="../fm-synth/technical.html#voices">Tumeric FM</a>; Mono and Legato work as in <a href="../fm-synth/technical.html#mono">its mono modes</a>.</p>
+
+<ul>
+  <li>A <strong>fresh</strong> voice starts every Mod and Osc copy at its start phase with its envelope from zero, clears the filters, their saturators and caches, and seeds the noise, the copies' start phases and its LFO from the note count.</li>
+  <li>A <strong>retrigger</strong> (stealing, Mono) restarts every envelope, the filters' included, from its current level, keeps the oscillators and filters running, glides the velocity over 3&nbsp;ms and restarts the pitch envelope and LFO, so it does not click. A <strong>Legato</strong> move changes only the key and the glide.</li>
+  <li>A released voice <strong>ends</strong> once it is no longer held by its key or the sustain pedal, every heard Osc's envelope has finished, and its output has stayed below 10<sup>−5</sup> (|L| + |R|) for 512 samples in a row, 10.7&nbsp;ms at 48&nbsp;kHz. That lets a resonant filter ring out after the oscillators stop. It is checked at the end of each render call.</li>
+</ul>
+
+<h2 id="lfo">Pitch envelope and LFO</h2>
+
+<p>Both are fm-core's (<a href="../fm-synth/technical.html#pitch-envelope">pitch envelope</a>, <a href="../fm-synth/technical.html#lfo">LFO</a>): the pitch envelope is a linear rise and an exponential fall that lands on zero at the decay time, restarted by a voice's start and retrigger but not by a Legato move; the LFO runs per voice with Retrig on, or as one free-running LFO in the shared controls with it off, its delay and fade counted from the voice's (re)start. The tempo is clamped to 20–400&nbsp;BPM, 120 until a host sends one. Per sample, for each chain <var>i</var> the LFO's Chains select:</p>
+
+<pre><code>fade          = 0 during the delay, then rising linearly to 1 over the fade time
+swing         = lfo · fade
+voice_st_i   += pitch_cents · swing / 100
+osc_gain_i   *= 1 + amp · fade · (lfo − 1) / 2
+box_i        *= 1 + index · swing          the Osc box's four offsets and the Mod's stack input
+cutoff_i     += cutoff_octaves · swing     in octaves, for Filter i, whichever chains play through it</code></pre>
+
+<p>The pitch envelope adds <code>amount · level</code> semitones to <code>voice_st</code> of the chains it selects. With every depth at 0 the LFO does nothing, and so do a pitch envelope at Amount 0 and a filter box that takes no Mod: changing their other settings leaves the output bit-identical.</p>
+
+<h2 id="harmony">The harmony helpers</h2>
+
+<p><code>harmony.rs</code> holds the musical helpers the editor uses; none of them is a parameter.</p>
+
+<p><strong>Intervals.</strong> An <code>Interval</code> is one of twelve named ones, 0 to 11 semitones. <code>split_semitones</code> turns semitones into an octave, rounded down, and the interval within it, so −5 is octave −1, 5th.</p>
+
+<p><strong>Chords.</strong> A <code>Chord</code> is two offsets in semitones, Osc 2's and Osc 3's above Osc 1 (the table is in the <a href="user-guide.html#harmony">user guide</a>). Applying one takes Osc 1's <code>12 · octave + interval</code> (its fine tune aside), adds each offset and keeps the result within the chain's range by whole octaves:</p>
+
+<pre><code>s = root + offset
+while s > 12 · 3 + 11:  s −= 12
+while s < −12 · 3:      s += 12
+octave, interval = split_semitones(s)</code></pre>
+
+<p>Recognition (<code>Chord::of</code>) compares the pitches' offsets from Osc 1 with each chord's, either way round between Osc 2 and Osc 3. Folding can change what the list reads back: Open major from Osc 1 at +3 octaves puts Osc 3 an octave lower, a close Major chord, and the list then shows Major.</p>
+
+<p><strong>What a ratio does to the harmonics.</strong> An Osc at <var>c</var> times the note, phase-modulated by a Mod at <var>m</var> times the note, has partials at <var>c</var> ± <var>n</var>·<var>m</var> times the note, the negative ones folding back to their size. <code>fm_partials</code> looks for the smallest denominator <var>d</var> from 1 to 8 that makes both ratios whole, <var>c</var> = <var>p</var>/<var>d</var> and <var>m</var> = <var>q</var>/<var>d</var> with <var>p</var>, <var>q</var> ≥ 1, each within 0.002. With <var>g</var> = gcd(<var>p</var>, <var>q</var>):</p>
+
+<pre><code>fundamental = g / d                  times the note
+carrier     N = p / g                the Osc is this harmonic of the fundamental
+spacing     M = q / g
+harmonic k is present when  k ≡ ±N (mod M)</code></pre>
+
+<p>Every sideband (<var>N</var> ± <var>n</var>·<var>M</var>)·<var>f</var><sub>0</sub> is then a harmonic of the fundamental, and the folded ones land on harmonics too; at low depths the carrier is the strongest. If no denominator up to 8 fits, or the common fundamental lies more than two octaves below the note (1 : 1.4 is 5 : 7, with one at a fifth of the note), the pair is <code>Inharmonic</code>: so low a fundamental is not heard as one. <code>Partials::describe</code> turns the result into the editor's readout: where the fundamental sits (<em>At the note</em>, <em>An octave below</em>, <em>Two octaves below</em>, <em>An octave and a 5th below</em>, <em>An octave above</em>, <em>An octave and a 5th above</em>, else <em>At 1/N of the note</em> or <em>At N× the note</em>), which harmonics are present (<em>all harmonics</em> or <em>odd harmonics</em> when the first twelve say so, otherwise the first five present, however far up), and <em>peak at N</em> when <var>N</var> &gt; 1. For the Harmony list's entries:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Osc : Mod</th><th>d, f<sub>0</sub>, N, M</th><th>Readout</th></tr></thead>
+  <tbody>
+    <tr><td>1 : 1</td><td>1, 1, 1, 1</td><td>At the note · all harmonics</td></tr>
+    <tr><td>1 : 2</td><td>1, 1, 1, 2</td><td>At the note · odd harmonics</td></tr>
+    <tr><td>1 : 3</td><td>1, 1, 1, 3</td><td>At the note · harmonics 1 2 4 5 7…</td></tr>
+    <tr><td>2 : 1, 3 : 1, 5 : 1</td><td>1, 1, N, 1</td><td>At the note · all harmonics, peak at 2 (3, 5)</td></tr>
+    <tr><td>1 : ½</td><td>2, ½, 2, 1</td><td>An octave below · all harmonics, peak at 2</td></tr>
+    <tr><td>1 : 3.5</td><td>2, ½, 2, 7</td><td>An octave below · harmonics 2 5 9 12 16…, peak at 2</td></tr>
+    <tr><td>1 : 1.41</td><td>none</td><td>Inharmonic · bell and metal partials</td></tr>
+    <tr><td>1 : 14</td><td>1, 1, 1, 14</td><td>At the note · harmonics 1 13 15 27 29…</td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/hybrid-fm-harmonics.svg" width="720" height="250" alt="Stem plots of the first twelve harmonics at three ratios: 1:1 has every harmonic, 1:2 only the odd ones and 1:3 all but every third. Each measured stem stands on a mark the readout predicts.">
+  <figcaption>A sine Osc on A2 phase-modulated at index 1.5 by its Mod at 1×, 2× and 3×, measured through <code>Synth</code> with a Hann-windowed DFT at each harmonic (stems, in dB below the strongest), against the harmonics <code>Partials::harmonics</code> lists (marks).</figcaption>
+</figure>
+
+<p><strong>Ratio names.</strong> <code>ratio_name</code> names a ratio to the note within 0.2%: two octaves and an octave down, a 4th down, the just intervals within the octave (9/8, 6/5, 5/4, 4/3, 3/2, 8/5, 5/3, 7/4), and the harmonics up to the 16th except the 13th. The editor uses it in the hints of the Osc's, the Mod's and the filter's Ratio knobs.</p>
+
+<p><strong>FM harmonies.</strong> <code>FmHarmony</code> lists ten Osc and Mod ratio pairs by what they sound like, for the editor's Harmony list, which writes one as the two operators' coarse and fine ratios. <code>FmHarmony::of</code> recognises a pair within 0.001.</p>
+
+<h2 id="smoothing">Smoothing and real-time safety</h2>
+
+<ul>
+  <li><code>Synth::set_patch</code> runs every process call and clamps every value into <code>limits.rs</code> (NaN becomes the minimum); the octave stays within ±3 and the unison count within 1–7.</li>
+  <li>Every continuous value but the times and rates glides linearly over 10&nbsp;ms, per sample, the filters' ratio and cutoff in octaves. A chain's and a filter's switch are fades of the same length.</li>
+  <li>Times and rates apply at once: every envelope's times, glide, and the LFO's rate, delay and fade. So do choices and the other switches: waveforms, pitch modes, the unison count, a Mod's switch, the boxes' and stacks' sources, the filter routes, the filters' type, slope and cutoff mode, the voice mode (which releases every note), and the LFO's wave, sync, division, retrigger and chains. The first patch after construction or <code>reset</code> does not glide.</li>
+  <li>Rates and coefficients derive from the sample rate.</li>
+  <li>The synth holds fixed-size arrays only: 16 voices, each with three chains of up to seven copies and three filters, so rendering allocates nothing.</li>
+  <li>Extreme settings stay bounded: every feedback, depth, stack, unison, drive, resonance, filter FM and LFO depth at its maximum on four notes up to key 127 stays finite and below 250 (tested).</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p>nih-plug, CLAP (<code>tumeric-quest.hybrid</code>; the <code>vst3</code> feature also exports VST3, for <code>just vst3</code>), stereo out, parameters in the CLAP modules <code>Chain N</code>, <code>Chain N/Osc</code>, <code>Chain N/Mod</code>, <code>Stacks</code>, <code>Filter N</code>, <code>Voice</code>, <code>Pitch Envelope</code>, <code>LFO</code> and <code>Output</code>. Buffers are split at note events, so notes start on their exact sample, and sample-accurate automation splits them at parameter changes. The plugin handles note on and off, choke (as note-off), pitch bend, CC 64 (sustain pedal, down from 64), CC 123 (all notes off, those the pedal holds too) and CC 120 (all sound off), passes the host's tempo on every process call, and reports <code>KeepAlive</code> while any voice sounds. Its state holds the parameters and the loaded preset's name and file.</p>
+
+</main>
+</body>
+</html>

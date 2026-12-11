@@ -1,0 +1,15 @@
+// Warms up a bright or thin part: +2.5 dB below 180 Hz, a gentle dip around 2.8 kHz and the top
+// eased off by 3 dB from 7 kHz.
+(
+    format: 1,
+    name: "Warm Up",
+    params: {
+        "low_hz": 180,
+        "low_db": 2.5,
+        "mid_hz": 2800,
+        "mid_db": -2,
+        "mid_q": 0.8,
+        "high_hz": 7000,
+        "high_db": -3,
+    },
+)

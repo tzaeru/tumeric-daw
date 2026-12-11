@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric LA code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric LA pages">
+    <span class="component">Tumeric LA</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric LA: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The algorithms are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/la-core</code></td><td>All DSP, plain Rust with no plugin or GUI dependencies. Uses fx-core's state-variable and one-pole filters, smoother and random numbers, and fm-core's portamento (<code>Glide</code>) and Legato key stack (<code>KeyStack</code>) from <code>fm_core::parts</code>. Tested offline with <code>crates/analysis</code>.</td></tr>
+    <tr><td><code>crates/la-synth</code></td><td>The nih-plug CLAP wrapper (<code>tumeric-quest.la</code>), its parameters, egui editor and factory presets (<code>presets/</code>). Maps parameters to a <code>la_core::Patch</code> and note events to <code>Synth</code> calls.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Theme, sections, knobs and the preset system shared with the other plugins, and their common glue: the editor window and header, <code>EditorState</code>, the <code>Controls</code> helper, value texts and rendering between note events (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen</code></td><td>The charts and editor screenshots on these pages (<code>src/la_synth.rs</code>).</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="overview">How the parts fit</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 396" role="img" aria-label="Module overview. In la-synth, presets.rs's LIBRARY feeds the editor's PresetBar, the editor sets LaParams, and TumericLa's process builds a Patch from them each block and passes it to the Synth with the notes, the host tempo and the buffers to render. In la-core, the Synth holds the shared PcmSet, the Controls (glides, envelope rates, the LFO's turn), sixteen Voices with the allocator and fm-core's Legato key stack, the stereo bus with the master volume, and Vintage. Each voice runs four PartialVoices, each a synth wave or a PCM player, a Tvf and its TVA envelope, then combines the pairs by their structure and declicks retriggers.">
+  <defs>
+    <marker id="laa-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+    <marker id="laa-wire" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+
+  <text x="8" y="16" class="sub">la-synth</text>
+  <rect x="8" y="26" width="140" height="52" rx="6" class="box"/>
+  <text x="78" y="48" text-anchor="middle">presets.rs</text>
+  <text x="78" y="66" text-anchor="middle" class="sub">LIBRARY · RON files</text>
+  <rect x="200" y="26" width="140" height="52" rx="6" class="box"/>
+  <text x="270" y="48" text-anchor="middle">editor.rs</text>
+  <text x="270" y="66" text-anchor="middle" class="sub">knobs · PresetBar</text>
+  <rect x="392" y="26" width="160" height="52" rx="6" class="box"/>
+  <text x="472" y="48" text-anchor="middle">LaParams</text>
+  <text x="472" y="66" text-anchor="middle" class="sub">params.rs · ids, ranges</text>
+  <rect x="604" y="26" width="168" height="52" rx="6" class="box"/>
+  <text x="688" y="48" text-anchor="middle">TumericLa</text>
+  <text x="688" y="66" text-anchor="middle" class="sub">lib.rs · process</text>
+  <line x1="148" y1="52" x2="199" y2="52" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="174" y="44" text-anchor="middle" class="sub">load</text>
+  <line x1="340" y1="52" x2="391" y2="52" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="366" y="44" text-anchor="middle" class="sub">set</text>
+  <line x1="552" y1="52" x2="603" y2="52" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="578" y="44" text-anchor="middle" class="sub">patch()</text>
+
+  <line x1="688" y1="78" x2="688" y2="121" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="680" y="104" text-anchor="end" class="sub">Patch each block · notes · tempo · render</text>
+
+  <text x="8" y="112" class="sub">la-core</text>
+  <rect x="8" y="122" width="764" height="104" rx="8" class="lane"/>
+  <text x="20" y="142">Synth <tspan class="sub">synth.rs: notes, voice modes, the render loop</tspan></text>
+  <rect x="20" y="154" width="140" height="56" rx="6" class="box"/>
+  <text x="90" y="177" text-anchor="middle">PcmSet</text>
+  <text x="90" y="195" text-anchor="middle" class="sub">pcm/ · made once</text>
+  <rect x="180" y="154" width="150" height="56" rx="6" class="box"/>
+  <text x="255" y="177" text-anchor="middle">Controls</text>
+  <text x="255" y="195" text-anchor="middle" class="sub">glides, rates, LFO</text>
+  <rect x="350" y="154" width="170" height="56" rx="6" class="box"/>
+  <text x="435" y="177" text-anchor="middle">Voice × 16</text>
+  <text x="435" y="195" text-anchor="middle" class="sub">allocator · fm-core KeyStack</text>
+  <rect x="540" y="154" width="96" height="56" rx="6" class="box"/>
+  <text x="588" y="177" text-anchor="middle">Σ × volume</text>
+  <text x="588" y="195" text-anchor="middle" class="sub">stereo bus</text>
+  <rect x="656" y="154" width="104" height="56" rx="6" class="box"/>
+  <text x="708" y="177" text-anchor="middle">Vintage</text>
+  <text x="708" y="195" text-anchor="middle" class="sub">vintage.rs</text>
+  <line x1="330" y1="182" x2="349" y2="182" class="wire" marker-end="url(#laa-wire)"/>
+  <line x1="520" y1="182" x2="539" y2="182" class="key" marker-end="url(#laa-key)"/>
+  <line x1="636" y1="182" x2="655" y2="182" class="key" marker-end="url(#laa-key)"/>
+
+  <line x1="90" y1="210" x2="90" y2="293" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="98" y="244" class="sub">tables</text>
+  <line x1="435" y1="210" x2="435" y2="261" class="wire" marker-end="url(#laa-wire)"/>
+  <text x="443" y="244" class="sub">each voice</text>
+
+  <rect x="8" y="262" width="764" height="124" rx="8" class="lane"/>
+  <text x="760" y="282" text-anchor="end">Voice <tspan class="sub">voice.rs: glide, LFO, pairs, declicker</tspan></text>
+  <rect x="20" y="294" width="150" height="56" rx="6" class="box"/>
+  <text x="95" y="317" text-anchor="middle">waveform.rs</text>
+  <text x="95" y="335" text-anchor="middle" class="sub">or PcmPlayer (pcm/)</text>
+  <rect x="190" y="294" width="110" height="56" rx="6" class="box"/>
+  <text x="245" y="317" text-anchor="middle">Tvf</text>
+  <text x="245" y="335" text-anchor="middle" class="sub">tvf.rs</text>
+  <rect x="320" y="294" width="130" height="56" rx="6" class="box"/>
+  <text x="385" y="317" text-anchor="middle">× TVA level</text>
+  <text x="385" y="335" text-anchor="middle" class="sub">envelope.rs</text>
+  <rect x="480" y="294" width="160" height="56" rx="6" class="box"/>
+  <text x="560" y="317" text-anchor="middle">pair structure</text>
+  <text x="560" y="335" text-anchor="middle" class="sub">Mix · Ring · Ring + dry</text>
+  <rect x="660" y="294" width="100" height="56" rx="6" class="box"/>
+  <text x="710" y="317" text-anchor="middle">declicker</text>
+  <text x="710" y="335" text-anchor="middle" class="sub">on retrigger</text>
+  <line x1="170" y1="322" x2="189" y2="322" class="key" marker-end="url(#laa-key)"/>
+  <line x1="300" y1="322" x2="319" y2="322" class="key" marker-end="url(#laa-key)"/>
+  <line x1="450" y1="322" x2="479" y2="322" class="key" marker-end="url(#laa-key)"/>
+  <line x1="640" y1="322" x2="659" y2="322" class="key" marker-end="url(#laa-key)"/>
+  <path d="M20,358 V364 H450 V358" class="wire"/>
+  <text x="235" y="378" text-anchor="middle" class="sub">PartialVoice × 4 · partial.rs: pitch, three envelopes, crossfades</text>
+</svg>
+<figcaption>Who owns what; accent arrows are audio. The plugin turns its parameters into a <code>Patch</code> each block; everything in la-core runs per sample. <a href="technical.html#signal-flow">How it works</a> shows one voice's signal path in detail.</figcaption>
+</figure>
+
+<h2 id="api">la-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);  // init patch; makes the shared PCM set on first use
+synth.set_patch(&amp;patch);                  // every block; values glide, choices crossfade
+synth.set_tempo(bpm);                     // the host's tempo, for a synced LFO
+synth.note_on(key, velocity);             // key 0..127, velocity 0..1 (0 = note-off)
+synth.note_off(key);
+synth.sustain_pedal(down);                // MIDI CC 64, in both voice modes
+synth.release_all();
+synth.pitch_bend(amount);                 // -1..1 = ±2 semitones
+synth.render(&amp;mut left, &amp;mut right);      // overwrites; split blocks at event times
+synth.reset();                            // silence now, next patch without gliding
+synth.active_voices();
+Vintage::latency(sample_rate);            // samples the output runs behind, at every amount
+PcmSet::shared().samples(PcmWave::Pluck); // the generated waves, for drawing</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor:</p>
+
+<ul>
+  <li><code>partials: [PartialPatch; 4]</code>, each <code>enabled</code> plus <code>wave: WavePatch</code> (<code>Source</code>, <code>Wave</code>, <code>PcmWave</code>, pulse width and its velocity and LFO depths), <code>pitch: PitchPatch</code> (coarse, fine, key follow, vibrato, a <code>PitchEnvelopePatch</code>), <code>tvf: TvfPatch</code> (cutoff, resonance, key follow, velocity, envelope depth in octaves, an <code>AdsrPatch</code>) and <code>tva: TvaPatch</code> (level, velocity, pan, a <code>TvaEnvelopePatch</code>, time key follow);</li>
+  <li><code>structures: [Structure; 2]</code> (<code>Mix</code>, <code>Ring</code>, <code>RingDry</code>);</li>
+  <li><code>common: CommonPatch</code>: LFO rate, sync, beats per cycle and delay, <code>VoiceMode</code>, portamento, volume, tune, vintage.</li>
+</ul>
+
+<p>Units are SI: seconds, hertz, cents, linear gain. <code>limits</code> holds every range; <code>set_patch</code> clamps into them, and the plugin builds its parameter ranges from the same constants. <code>Patch::default()</code> is the init patch.</p>
+
+<h2 id="modules">Modules</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>patch.rs</code></td><td>The plain-data patch, its enums, the init patch (<code>Default</code>), sanitising</td></tr>
+    <tr><td><code>limits.rs</code></td><td>Parameter ranges and fixed constants: bend range, key centre, the filter's Q range and cutoff limits, Vintage's rate, bits and cutoff at full amount</td></tr>
+    <tr><td><code>controls.rs</code></td><td>The patch as voices see it, shared by every voice: a 10&nbsp;ms <code>Smoother</code> per continuous value, stepped only while one of a partial's moves (<code>settle</code> lands them all while idle); envelope rates computed once per change, with a <code>rates_version</code> so voices know when to rescale theirs; pan gains; the LFO's rotation (at the host tempo when synced); the cutoff limits in octaves</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: owns the PCM set, controls, voices and Vintage; note handling for Poly and Legato with the sustain pedal, the keys held in Legato in fm-core's <code>KeyStack</code> (those only the pedal holds marked); the per-sample render loop, skipped while no voice is active and Vintage is at rest</td></tr>
+    <tr><td><code>allocator.rs</code></td><td>Voice stealing in Poly, a pure function over the voice array</td></tr>
+    <tr><td><code>voice.rs</code></td><td>One note: key, velocity, held and active state, glide (fm-core's <code>Glide</code>), LFO, the four <code>PartialVoice</code>s, the pair structures with their crossfade and pan, and the declicker; <code>start</code>, <code>retrigger</code> and <code>legato</code>; a fast path when every partial is off</td></tr>
+    <tr><td><code>partial.rs</code></td><td><code>PartialVoice</code>: one partial in one voice. Dormant while switched off and faded out, started afresh when switched on during a held note. Its three envelopes (TVA and TVF rates rescaled for the key), the pitch with its cached frequency and PCM step, the synth phase and <code>PcmPlayer</code>s with the crossfade between sounds, the <code>Tvf</code>, and the amplifier</td></tr>
+    <tr><td><code>waveform.rs</code></td><td>The band-limited square and saw as pure functions of <code>(t, dt, width)</code>, with PolyBLEP and PolyBLAMP</td></tr>
+    <tr><td><code>pcm/mod.rs</code></td><td><code>PcmSet</code> (the tables, their roots, <code>shared()</code>) and <code>PcmPlayer</code> (position in full-rate samples, <code>sample</code> and <code>advance</code> apart, the mipmap level following the pitch with a crossfade, transients ending, loops wrapping)</td></tr>
+    <tr><td><code>pcm/generate.rs</code></td><td>The synthesis of each PCM wave</td></tr>
+    <tr><td><code>pcm/mipmap.rs</code></td><td>The octave-down copies and the choice of copy for a step, with hysteresis</td></tr>
+    <tr><td><code>interpolation.rs</code></td><td>The 16-tap windowed-sinc reader shared by the PCM player and Vintage, a process-wide static</td></tr>
+    <tr><td><code>envelope.rs</code></td><td>The multi-stage envelope used for the TVA, TVF and pitch, and <code>EnvelopeRates</code> with <code>scaled</code> for time key follow</td></tr>
+    <tr><td><code>tvf.rs</code></td><td><code>Tvf</code>: fx-core's SVF low-pass with coefficients and the resonance's gain compensation cached until the cutoff moves a cent or Q changes, and the denormal flush; <code>q_for</code></td></tr>
+    <tr><td><code>lfo.rs</code></td><td>The per-voice sine LFO with its fade-in</td></tr>
+    <tr><td><code>vintage.rs</code></td><td><code>Vintage</code> (with its rest after silence) and its public stages <code>InternalRate</code>, <code>Quantizer</code> and <code>ReconstructionFilter</code></td></tr>
+    <tr><td><code>fast_math.rs</code></td><td>A polynomial <code>2^x</code> for pitch and cutoff</td></tr>
+  </tbody>
+</table></div>
+
+<p>The render loop is sample-major: each sample advances the smoothers that move, lets every active voice add its stereo frame to the bus, scales the bus by the master volume and runs Vintage. Released voices that have ended are freed after each block. Voices hold no references to the controls or the PCM set; they get them each sample. Nothing allocates after <code>Synth::new</code>.</p>
+
+<h2 id="changing">Changing things</h2>
+
+<p><strong>Add a PCM wave.</strong> Add the variant at the end of <code>PcmWave</code> and <code>PcmWave::ALL</code> (the order is the index), its <code>name</code>, and <code>is_loop</code> if it loops. Write its function in <code>pcm/generate.rs</code>: at <code>RATE</code>, content under <code>TOP_HZ</code>, seeded noise only, and for a loop every component a whole number of cycles in <code>LOOP_SAMPLES</code>; add its arm, with its root, in <code>wave</code>. In the plugin, add a <code>PcmParam</code> variant with a new stable <code>#[id]</code> at the end and its name to <code>same_variants!</code>. <code>docs-gen</code> draws it in <code>la-pcm-set.svg</code>.</p>
+
+<p><strong>Add a synth wave.</strong> Add a <code>Wave</code> variant and a pure function in <code>waveform.rs</code>: zero-mean, band-limited with the residuals there, width mapped so that 0 is the plain wave. Then a <code>WaveParam</code> variant with a new id.</p>
+
+<p><strong>Add a structure.</strong> Add the <code>Structure</code> variant and its arm in <code>combine</code> (<code>voice.rs</code>); a <code>StructureParam</code> variant with a new id; and its description in the editor's <code>pair_box</code>.</p>
+
+<p><strong>Add a modulation target.</strong> A per-partial depth goes into the partial's patch struct, a range in <code>limits.rs</code> and its clamping in <code>PartialPatch::sanitize</code>, a <code>Smoother</code> in <code>PartialControls</code> (listed in <code>smoothers</code>, so it glides, settles and wakes the others), and its use in <code>PartialVoice::render</code>. In the plugin: a parameter in the group's params struct with a new short id, the id in <code>expected_ids</code>, and a knob in the editor's group; the editor test checks every parameter has exactly one control.</p>
+
+<p><strong>Change the filter.</strong> <code>Tvf</code> takes a cutoff in octaves and a Q; anything that moves the cutoff goes into the sum in <code>PartialVoice::render</code> before the clamp. A different response (24&nbsp;dB, band-pass) is a choice in <code>Tvf::process</code> and a parameter.</p>
+
+<p><strong>Change voice stealing or the voice modes.</strong> <code>allocator::allocate</code> alone decides in Poly; <code>Synth::note_on</code>, <code>note_off</code> and <code>follow_held_keys</code> handle Legato. <code>Voice::start</code> (fresh), <code>Voice::retrigger</code> (soft restart, declicked) and <code>Voice::legato</code> (pitch only) are the three ways a voice takes a note.</p>
+
+<p><strong>Change Vintage.</strong> The amount's mapping is in <code>Vintage::rate_hz</code>, <code>bits</code> and <code>cutoff_hz</code>, its limits in <code>limits.rs</code>. A change to how far <code>InternalRate</code> reads ahead changes <code>Vintage::latency</code>, which the plugin reports to the host.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>The tests in <code>crates/la-core/tests/synth/</code> are one binary, a module per topic; they render through the public API. <code>common.rs</code> has the render helpers and <code>solo()</code> (partial 1 alone with an open filter and a flat envelope, at unity volume).</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>robustness</code></td><td>Extremes and nonsense values stay finite, bounded and free of denormals</td></tr>
+    <tr><td><code>realtime</code></td><td>A counting global allocator sees no allocation from notes, patches, rendering and reset</td></tr>
+  </tbody>
+</table></div>
+
+<p>The plugin crate's unit tests check that its parameter ids match a list spelled out independently of the structs, with CLAP hash collisions checked, and that every value text round-trips through a host; that every parameter has exactly one control in each of several editor layouts, and that the editor fills its window without overflowing it, with each factory preset loaded and named in the bar. The presets module checks that every factory preset uses only known ids and values (<code>LIBRARY.problems</code>) and that it, and Init, plays a loud chord with headroom and silence after the release. <code>LA_SYNTH_SNAPSHOTS=DIR cargo test -p la-synth fits_the_window</code> writes each tested layout and factory preset as a PPM image.</p>
+
+<h2 id="plugin">Plugin</h2>
+
+<p><code>params.rs</code> mirrors <code>Patch</code> as nested nih-plug <code>Params</code>: <code>LaParams { partial1..partial4: PartialParams, structures, lfo, voice, master }</code>, each <code>PartialParams</code> a switch and the groups <code>WaveParams</code>, <code>PitchParams</code>, <code>TvfParams</code> and <code>TvaParams</code>. <code>LaParams::with_defaults(&amp;patch)</code> makes a parameter set whose defaults are any patch, which is how tests and <code>docs-gen</code> render other layouts; <code>LaParams::patch()</code> builds the <code>Patch</code>. The choice enums convert to and from la-core's through plugin-ui's <code>same_variants!</code>, times show as plugin-ui's millisecond texts, and the persisted editor state is plugin-ui's <code>EditorState</code>, at the fixed <code>SIZE</code> in <code>editor.rs</code>.</p>
+
+<p class="note">Parameter ids are <code>pN_{group}_{param}</code> (such as <code>p1_tvf_cut</code>), <code>pN_on</code>, <code>st_12</code> and <code>st_34</code>, and <code>lfo_</code>, <code>vc_</code> and <code>mst_</code> for the common section; the <a href="user-guide.html#ids">user guide</a> lists them. Songs store automation by id: never rename one; add new ones instead.</p>
+
+<p><code>presets.rs</code> declares the <code>LIBRARY</code>: the factory presets in <code>crates/la-synth/presets/*.ron</code>, compiled in, and the user folder (<code>$TUMERIC_LA_PRESETS</code>, else <code>tumeric-daw/la-synth/presets</code> under the data folder). The format, the files and the preset bar are plugin-ui's (<a href="../plugin-ui.html#presets">presets</a>); <code>LaParams</code> nests their <code>PresetState</code>, persisted with the plugin, and implements <code>PresetParams</code>. <code>PresetPatch::patch</code> builds an <code>la_core::Patch</code> straight from a preset, converting units as <code>LaParams::patch</code> does, so tests and docs-gen play presets without a host. To add a factory preset, put its <code>.ron</code> file in <code>presets/</code> with an opening comment on how it is built, and list it in <code>LIBRARY</code> in display order; the presets test then checks its ids, values and headroom.</p>
+
+<p><code>lib.rs</code> is the <code>Plugin</code> impl. Creating the plugin makes the shared PCM set if this process has none yet; <code>initialize</code> creates the <code>Synth</code> at the host's sample rate and reports Vintage's delay as latency; <code>process</code> sets the patch and the host's tempo, then plugin-ui's <code>events::render_between_events</code> alternates between handling the events due at the current sample (with plugin-ui's CC constants) and rendering up to the next event.</p>
+
+<h3 id="editor">Editor</h3>
+
+<p><code>editor.rs</code> builds on <a href="../plugin-ui.html">plugin-ui</a> at a fixed 1562 × 710 (<code>SIZE</code>): plugin-ui's <code>editor::header</code> with the preset bar (the plugin's editor, opened through <code>editor::create</code>, rereads the user folder each time it opens, while <code>draw</code> uses the factory presets only and touches no files), the two pair boxes over the four partial strips, and the common column (LFO, Voice, Master, Vintage) stretched to the strips' height.</p>
+
+<ul>
+  <li>Each strip is a section with the partial's switch and four groups (Wave, Pitch, Filter, Amp) of knobs in six fixed slots, so knobs line up across strips; selectors and envelope drawings take two slots. The source selector shows the wave selector for Synth and the PCM drop-down for PCM.</li>
+  <li>Dimming shows what does nothing (listed in the <a href="user-guide.html#layout">user guide</a>), and a pair box whose ring partner is off says so in place of its description.</li>
+  <li>All widgets go through plugin-ui's <code>Controls</code>, which records the parameter each control binds; <code>draw</code> returns that list for the coverage test in LA's own <code>Drawn</code>, which adds the <code>body</code> under the header for the test that the layout fills the window. The envelope outlines (pitch, TVF, and the TVA's two decays with its break level) are drawn here rather than with plugin-ui's envelope preview.</li>
+</ul>
+
+<p><code>cargo run -p docs-gen -- la-synth</code> renders the editor with two factory presets loaded into <code>docs/img/</code> and regenerates the charts on these pages from <code>la-core</code>.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric FM works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric FM pages">
+    <span class="component">Tumeric FM</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric FM works</h1>
+
+<p class="lede">All DSP lives in <code>crates/fm-core</code>; <code>crates/fm-synth</code> maps parameters and note events and draws the editor. This page gives the algorithms and the reasons behind them; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Every note plays six operators in two chains: Carrier 1, A1, B1 and Carrier 2, A2, B2. The carriers are heard; B's drive A's and A's drive carriers. Every A and every carrier has an <strong>input box</strong> that picks its sources from either chain, so there are eight possible routes; by default each box takes only its own chain. A source never processes the output of the operator it drives: its signal <code>m</code> moves that operator's phase, phase increment, gain and shape.</p>
+
+<p>Each carrier's output passes the voice's <a href="#filter">filter</a>, when it is on, into its chain's mono bus, summed over voices. Each bus is EQ'd, scaled and panned; the two are summed and scaled by the master gain. Each voice also has a <a href="#pitch-envelope">pitch envelope</a>, an <a href="#lfo">LFO</a> and <a href="#mono">glide</a>, which act on whole chains.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 286" role="img" aria-label="Routing in one voice. B1 and B2 feed the input boxes of A1 and A2; A1 and A2 feed the input boxes of Carrier 1 and Carrier 2. Own-chain routes are on by default, cross-chain routes off. Each input box drives its operator; both carriers go to the mixer.">
+  <defs>
+    <marker id="rt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="rt-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <text x="47" y="40" text-anchor="middle" class="sub">B</text>
+  <text x="201" y="40" text-anchor="middle" class="sub">input boxes</text>
+  <text x="308" y="40" text-anchor="middle" class="sub">A</text>
+  <text x="459" y="40" text-anchor="middle" class="sub">input boxes</text>
+  <text x="574" y="40" text-anchor="middle" class="sub">carriers</text>
+
+  <rect x="12" y="64" width="70" height="44" rx="6" class="box"/><text x="47" y="91" text-anchor="middle">B1</text>
+  <rect x="12" y="184" width="70" height="44" rx="6" class="box"/><text x="47" y="211" text-anchor="middle">B2</text>
+  <rect x="146" y="64" width="110" height="44" rx="6" class="box"/><text x="201" y="82" text-anchor="middle">A1 input</text><text x="201" y="99" text-anchor="middle" class="sub">B1, B2 · depths</text>
+  <rect x="146" y="184" width="110" height="44" rx="6" class="box"/><text x="201" y="202" text-anchor="middle">A2 input</text><text x="201" y="219" text-anchor="middle" class="sub">B1, B2 · depths</text>
+  <rect x="276" y="64" width="64" height="44" rx="6" class="box"/><text x="308" y="91" text-anchor="middle">A1</text>
+  <rect x="276" y="184" width="64" height="44" rx="6" class="box"/><text x="308" y="211" text-anchor="middle">A2</text>
+  <rect x="404" y="64" width="110" height="44" rx="6" class="box"/><text x="459" y="82" text-anchor="middle">Carrier 1 input</text><text x="459" y="99" text-anchor="middle" class="sub">A1, A2 · depths</text>
+  <rect x="404" y="184" width="110" height="44" rx="6" class="box"/><text x="459" y="202" text-anchor="middle">Carrier 2 input</text><text x="459" y="219" text-anchor="middle" class="sub">A1, A2 · depths</text>
+  <rect x="534" y="64" width="80" height="44" rx="6" class="box"/><text x="574" y="91" text-anchor="middle">Carrier 1</text>
+  <rect x="534" y="184" width="80" height="44" rx="6" class="box"/><text x="574" y="211" text-anchor="middle">Carrier 2</text>
+  <rect x="648" y="64" width="124" height="164" rx="6" class="box"/>
+  <text x="710" y="132" text-anchor="middle">Mixer</text>
+  <text x="710" y="150" text-anchor="middle" class="sub">EQ, level, pan</text>
+  <text x="710" y="166" text-anchor="middle" class="sub">per chain; master</text>
+
+  <path d="M82,94 C114,94 114,198 145,198" class="wire" marker-end="url(#rt-arrow)"/>
+  <path d="M82,198 C114,198 114,94 145,94" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="82" y1="80" x2="145" y2="80" class="key" marker-end="url(#rt-key)"/>
+  <line x1="82" y1="212" x2="145" y2="212" class="key" marker-end="url(#rt-key)"/>
+  <line x1="256" y1="86" x2="275" y2="86" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="256" y1="206" x2="275" y2="206" class="wire" marker-end="url(#rt-arrow)"/>
+  <path d="M340,94 C372,94 372,198 403,198" class="wire" marker-end="url(#rt-arrow)"/>
+  <path d="M340,198 C372,198 372,94 403,94" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="340" y1="80" x2="403" y2="80" class="key" marker-end="url(#rt-key)"/>
+  <line x1="340" y1="212" x2="403" y2="212" class="key" marker-end="url(#rt-key)"/>
+  <line x1="514" y1="86" x2="533" y2="86" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="514" y1="206" x2="533" y2="206" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="614" y1="86" x2="647" y2="86" class="wire" marker-end="url(#rt-arrow)"/>
+  <line x1="614" y1="206" x2="647" y2="206" class="wire" marker-end="url(#rt-arrow)"/>
+
+  <line x1="12" y1="262" x2="40" y2="262" class="key"/>
+  <text x="48" y="266" class="sub">own-chain routes, on by default</text>
+  <line x1="260" y1="262" x2="288" y2="262" class="wire"/>
+  <text x="296" y="266" class="sub">cross-chain routes, off by default</text>
+</svg>
+<figcaption>One voice. Each input box combines the sources it takes and drives its operator through its own depths; the editor draws these routes right to left. Between the carriers and the mixer sits the voice filter, left out here.</figcaption>
+</figure>
+
+<p>Per sample a voice runs both B's, then both A's, then both carriers, then its filter (<code>voice.rs</code>). Only operators that reach a heard carrier run; <code>Routing::reach</code> works that out from the switches and sources every sample. The rest are skipped, and their envelopes wait where they are. A carrier counts as heard while its chain is on or still fading out.</p>
+
+<ul>
+  <li><strong>Chain switch:</strong> fades that chain's carrier output over 10&nbsp;ms. Its A and B keep running if a heard carrier still reaches them. The chain's transpose and fine tune set the pitch of all three of its operators, wherever their output goes.</li>
+  <li><strong>A disabled A</strong> passes its input box's combined signal on, before the depths, to every carrier box that takes it: a B can then drive a carrier directly, through the carrier box's depths. <strong>A disabled B</strong> outputs nothing.</li>
+</ul>
+
+<h2 id="operator">Operator</h2>
+
+<p>All six operators run the same code (<code>operator.rs</code>). Per sample:</p>
+
+<pre><code>note_hz = 440 · 2^((key − 69) / 12) · 2^(voice_st / 12) · chain_pitch
+f       = ratio mode: note_hz · (coarse + fine) · 2^(detune / 1200)
+          fixed mode: fixed_hz · 2^(detune / 1200)
+inc     = f / sample_rate · (1 + FM_in)                    cycles per sample
+lookup  = phase + PM_in + feedback · (y[n-1] + y[n-2]) / 2 / 2π
+shape   = clamp(shape + shape_in, 0, 1)
+y       = W(lookup, Δlookup, shape) · envelope             kept for feedback
+out     = y · level · velocity_gain · (1 + AM_in) · 2^(key_level · octaves)
+phase  += inc</code></pre>
+
+<ul>
+  <li><code>key</code> is the note's key, or the glide's position while gliding; <code>voice_st</code> is that chain's pitch envelope plus LFO vibrato, in semitones; <code>chain_pitch = 2^((transpose + fine_tune / 100 + bend) / 12)</code>. All of them reach ratio-mode operators only. Coarse 0 means a ratio of 0.5.</li>
+  <li><strong>Keyboard scaling</strong> uses <code>octaves = clamp((key − 60) / 12, −4, 4)</code> from the note's key, not the glide position. Key level multiplies the output, and the gain a series box reads. Key rate runs the envelope <code>2^(key_rate · octaves)</code> times faster: the attack step is multiplied by that speed and the decay and release coefficients raised to it, so every time divides by it. Each operator caches its scaled rates until the envelope, the key rate or the note changes.</li>
+  <li>Fixed mode spans 0.05&nbsp;Hz to 10&nbsp;kHz, so a modulator can be an LFO. The phase accumulator is f64 so that slow rates still advance evenly.</li>
+  <li><code>velocity_gain = 1 − sensitivity · (1 − velocity)</code>.</li>
+  <li><strong>Feedback</strong> is DX7-style self phase modulation by the average of the last two enveloped outputs, as an index in radians (0–2). It is taken before the level, so a carrier's level does not change its timbre. On a sine, about 1 gives a saw-like spectrum; above 1.5 more than a tenth of the energy is noise (measured: 1% at 1, 10% at 1.5, 30% at 2).</li>
+</ul>
+
+<h2 id="pm-and-fm">Phase modulation first, true FM second</h2>
+
+<p>An input box's depths turn its combined signal <code>m</code> into offsets for its own operator (<code>modulation.rs</code>), all four at once. <code>m = 0</code> always means no effect.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Target</th><th>Effect on the fed operator</th><th>Depth unit, range</th></tr></thead>
+  <tbody>
+    <tr><td>Phase (PM)</td><td><code>lookup += d · m / 2π</code> cycles</td><td>modulation index β in radians, 0–10</td></tr>
+    <tr><td>Frequency (FM)</td><td><code>inc *= 1 + d · m</code></td><td>fraction of the fed operator's own frequency, 0–4</td></tr>
+    <tr><td>Amplitude (AM)</td><td><code>out *= 1 + d · m</code></td><td>0–1; 1 is 100% AM</td></tr>
+    <tr><td>Shape</td><td><code>shape += d · m</code>, clamped</td><td>0–1</td></tr>
+  </tbody>
+</table></div>
+
+<p><strong>Phase is the primary target</strong>, and the init patch's Carrier 1 box drives it from A1 at β = 1. It is what the DX7 does, and what most synths sold as "FM" actually do: the modulator moves where the carrier reads its waveform, not how fast its phase advances. In continuous time, with carrier frequency <var>f<sub>c</sub></var>:</p>
+
+<pre><code>phase modulation:      y(t) = sin(2π f_c t + β · m(t))
+frequency modulation:  y(t) = sin(2π ∫ f_c (1 + d · m(t)) dt)</code></pre>
+
+<p>For a sine modulator <code>m = sin(2π f_m t)</code> the two are the same sound: sidebands at <var>f<sub>c</sub></var> ± <var>n</var>·<var>f<sub>m</sub></var> with amplitudes |J<sub>n</sub>(β)|, where PM's β is its depth and FM's is <code>β = d · f_c / f_m</code>. A full-level sine modulator at β ≈ 2.405 nulls the carrier; larger β spreads the energy wider.</p>
+
+<figure>
+  <img src="../img/fm-pm-bessel.svg" width="720" height="262" alt="Four stem plots of sideband magnitude against sideband number from −6 to 6, at β 0.5, 1, 2.405 and 4. The measured stems reach the Bessel marks in every case; at β 2.405 the centre stem is zero.">
+  <figcaption>Carrier at 8× the note, sine modulator at 1×, measured through <code>Synth</code>: the sidebands match |J<sub>n</sub>(β)|.</figcaption>
+</figure>
+
+<p>When the ratio is low, lower sidebands land on negative frequencies and fold back onto positive ones, with their sign. At 1:1, harmonic <var>k</var> gets J<sub>k−1</sub>(β) + (−1)<sup>k</sup>J<sub>k+1</sub>(β):</p>
+
+<figure>
+  <img src="../img/fm-pm-folding.svg" width="720" height="236" alt="Stem plot of harmonics 1 to 10 at a 1:1 ratio and index 1.5. Measured stems match the folded Bessel marks; the upper-sidebands-only rings are clearly off at harmonics 1 and 2.">
+  <figcaption>At 1:1 the measured harmonics only match theory once the folded lower sidebands are added.</figcaption>
+</figure>
+
+<p>Why phase is the default:</p>
+
+<ul>
+  <li><strong>PM never detunes.</strong> A constant <code>m</code> only offsets the phase. FM integrates <code>m</code>, so any part of it that does not average to zero over a cycle shifts the pitch: a slow modulator, noise, or an envelope that changes within a cycle. All waveforms are zero-mean per cycle (the pulse and synced saw have their DC removed for exactly this reason), but those cases remain. With <code>m</code> held at +1, PM leaves a 440&nbsp;Hz carrier at 440&nbsp;Hz, while FM depth 0.25 moves it to 550&nbsp;Hz (the FM shift is tested).</li>
+  <li><strong>PM's index is its depth.</strong> It does not depend on the modulator's frequency or the carrier's. FM's index is <code>d · f_c / f_m</code>; scaling the depth to the fed operator's own frequency keeps it the same on every key (equal ratios give β = d), but it still changes with the ratio.</li>
+  <li><strong>FM can stall.</strong> Above d = 1 the instantaneous frequency passes through zero.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-pm-vs-fm.svg" width="720" height="372" alt="Two plots of carrier pitch over 1.5 seconds. With phase depth 2 the pitch sits at 440 Hz with brief blips every eighth of a second. With frequency depth 0.05 the pitch jumps between levels from about 420 to 460 Hz.">
+  <figcaption>A modulator that holds a random value for ⅛&nbsp;s at a time (noise at shape 1, fixed 8&nbsp;Hz), measured pitch of a 440&nbsp;Hz carrier. Through Phase the pitch only blips where the phase jumps; through Freq it follows the modulator.</figcaption>
+</figure>
+
+<p><strong>Amplitude</strong> modulation by a sine gives sidebands at <var>f<sub>c</sub></var> ± <var>f<sub>m</sub></var>, each <code>d / 2</code> of the carrier; peak gain can reach 2. <strong>Shape</strong> adds <code>d · m</code> to the fed operator's shape, so a slow modulator on a square is pulse-width modulation.</p>
+
+<h2 id="input-boxes">Input boxes</h2>
+
+<p>With one source connected, a box passes that source's signal on. With two (<code>input.rs</code>):</p>
+
+<pre><code>parallel:     m = w1 · m1 + w2 · m2
+              w1 = min(1, 1 − balance),  w2 = min(1, 1 + balance)
+1 into 2:     m = g2 · W2(φ2 + stack · m1 / 2π, shape2)
+2 into 1:     the same with the sources swapped</code></pre>
+
+<p>φ2 (in cycles), g2 and shape2 are source 2's lookup phase, gain (envelope · level · velocity gain · AM) and shape this sample, and W2 its waveform. Balance runs −1 to 1 and Stack, a phase-modulation index in radians, 0 to 10.</p>
+
+<figure>
+  <img src="../img/fm-balance.svg" width="720" height="236" alt="Two weight curves against balance from −1 to 1. The first source's weight is 1 up to the centre and falls to 0 at +1; the second rises from 0 at −1 to 1 at the centre and stays there.">
+  <figcaption>Parallel weights from <code>balance_weights</code>: the centre gives both sources full weight, and turning toward one end fades the other source out.</figcaption>
+</figure>
+
+<ul>
+  <li>A series box re-evaluates source 2's latest sample with source 1 added to its phase, inside the box only. Source 2's own state, and what it sends other boxes, are untouched: a carrier taking A2 alone hears no difference whether another box stacks A2 or adds it.</li>
+  <li>The result is a real operator stack: A1 ▶ A2 at Stack 1.5 into a carrier matches an operator chain with A2 phase-modulated by A1 at depth 1.5, to within 10<sup>−5</sup> (measured). The box measures how fast the stacked phase moves, so band-limiting still works.</li>
+  <li>Noise as source 2 has no phase to move: the box passes it unchanged. A disabled source 2 has no oscillator either: the box adds the two signals, as in parallel at the centre.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-input-modes.svg" width="720" height="344" alt="Three spectra of Carrier 1 driven by A1 at 1× and A2 at 3×. Added, the partials run to about the tenth harmonic. Stacked A1 into A2 and A2 into A1, the spectra differ and spread further, to the 13th and 15th harmonics.">
+  <figcaption>The same two sources added and stacked either way, measured through <code>Synth</code>. A stack spreads energy wider than the sum, and the order changes which partials it lands on.</figcaption>
+</figure>
+
+<h2 id="waveforms">Waveforms and shape</h2>
+
+<p>At shape 0 each waveform is the textbook wave, zero-mean, with its fundamental in phase with the sine (<code>waveform.rs</code>, <code>noise.rs</code>). Shape sweeps exponentially, so each quarter of its range changes brightness, measured as the log of the spectral centroid, by a similar amount (12–40% of the whole change at middle C, for all five waves).</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Waveform</th><th>Shape 0 → 1</th></tr></thead>
+  <tbody>
+    <tr><td>Sine</td><td>Phase distortion (Casio CZ): the rising half-cycle narrows from 50% to 2% of the period. Bright and saw-like, with no jumps or corners.</td></tr>
+    <tr><td>Triangle</td><td>Skew: the falling part narrows from 50% to 2%, triangle to ramp. Adds even harmonics.</td></tr>
+    <tr><td>Saw</td><td>Hard sync to the operator's own cycle at 1× to 8×, an octave per third of the range. Between whole ratios the pitch stays and a formant moves; at whole ratios it is a plain saw at that multiple.</td></tr>
+    <tr><td>Square</td><td>Pulse width 50% to 1%. AC-coupled, so a narrow pulse is a tall positive spike.</td></tr>
+    <tr><td>Noise</td><td>Sample-and-hold white noise clocked at <code>2^(8 · (1 − shape))</code> × the operator frequency: 256× (white for most notes) down to 1× (one random step per cycle). The clock follows the note, NES style; in fixed mode it is a sample-and-hold LFO.</td></tr>
+  </tbody>
+</table></div>
+
+<p>The <a href="user-guide.html#operator">user guide</a> shows every wave at five shapes.</p>
+
+<h3 id="band-limiting">Band-limiting</h3>
+
+<p>Steps in the saw, square and noise get PolyBLEP corrections; the triangle's corners get PolyBLAMP (<code>blep.rs</code>). The corrections need the phase advance per sample, which the oscillator measures from one lookup to the next so FM, PM and feedback all count: exact unmodulated, approximate under heavy modulation. Sine, triangle and pulse segments never narrow below two samples, so extreme shapes lose brightness on high notes instead of aliasing; at 523&nbsp;Hz (C5) the pulse stops narrowing above shape 0.8. The synced saw has no such limit.</p>
+
+<figure>
+  <img src="../img/fm-band-limiting.svg" width="720" height="372" alt="Two spectra of a 2793 Hz saw from 0 to 24 kHz. The naive saw has a floor of aliases around −50 dB between its harmonics. The PolyBLEP saw's harmonics stand out over scattered aliases mostly below −60 dB.">
+  <figcaption>A 2793&nbsp;Hz saw at 48&nbsp;kHz. Measured off-harmonic energy is 15&nbsp;dB below a naive saw's; 14&nbsp;dB for the square and 11&nbsp;dB for the triangle.</figcaption>
+</figure>
+
+<h2 id="envelopes">Envelopes</h2>
+
+<p>Attack is linear (<code>envelope.rs</code>); every stage runs from 0 to 30&nbsp;s. Decay and release are exponentials aimed 0.1% of the segment's height past their target, so they reach the target exactly at their set time: a 200&nbsp;ms release is 30&nbsp;dB down at 100&nbsp;ms and silent at 200&nbsp;ms. Every stage starts from the current level, so retriggering never jumps.</p>
+
+<p>The level and the per-sample rates are <code>f64</code>: a 30&nbsp;s stage at 192&nbsp;kHz, or one Key Rate slows down further, moves the level by a millionth of itself per sample or less, which <code>f32</code> would round off, stalling decays short of the sustain level and bending long attacks.</p>
+
+<figure>
+  <img src="../img/fm-envelope.svg" width="720" height="410" alt="An envelope plotted linearly and in decibels: a straight 50 ms rise, a 400 ms decay to 25 percent, a sustain, and a 400 ms release. In decibels the release is a nearly straight line that plunges to silence at exactly 400 ms.">
+  <figcaption>Measured on a held note released at 0.7&nbsp;s. In decibels the curves are nearly straight, then plunge onto their target: the release ends in exact zeros at 1.1&nbsp;s.</figcaption>
+</figure>
+
+<h2 id="voices">Voices</h2>
+
+<p>16 voices (<code>voices.rs</code>, <code>allocator.rs</code>, <code>voice.rs</code>). In Poly a new note takes, in order:</p>
+
+<ol>
+  <li>the voice already playing that key, held or releasing;</li>
+  <li>a free voice, started fresh: phases at 0, envelopes from 0, a deterministic noise seed;</li>
+  <li>the quietest released voice;</li>
+  <li>the oldest held voice.</li>
+</ol>
+
+<p>A reused voice keeps its oscillators running, restarts its envelopes from their current level and glides its velocity over 3&nbsp;ms, so stealing does not click. A released voice ends when every audible chain's carrier envelope has finished. Velocity 0 is a note-off, and MIDI channels are merged. In Poly, with the sustain pedal down, a key going up marks its voice instead of releasing it; lifting the pedal releases the marked voices.</p>
+
+<h3 id="mono">Mono, legato and glide</h3>
+
+<p>Both modes play voice 0 only and keep the held keys on a stack, oldest first. A note-on pushes its key, then:</p>
+
+<ul>
+  <li>if the voice is silent, starts it fresh at the key;</li>
+  <li>in Legato, if the voice is held, moves it to the key: only the pitch and the keyboard-scaling position change;</li>
+  <li>otherwise retriggers it as stealing does, and restarts its pitch envelope and LFO.</li>
+</ul>
+
+<p>When the sounding key goes up, the newest key still held takes over (Mono retriggers at the last velocity, Legato moves), or the voice releases if none is left. Keys lifted while the pedal is down stay on the stack until it comes up. Changing the voice mode releases every note and clears the stack.</p>
+
+<p><strong>Glide</strong> applies to moves and retriggers in Mono and Legato: a straight line in semitones from wherever the pitch is, mid-glide included, to the new key in the glide time, whatever the interval. A fresh voice starts at its key.</p>
+
+<h2 id="pitch-envelope">Pitch envelope</h2>
+
+<p>One per voice (<code>pitch_envelope.rs</code>). It rises linearly from 0 to 1 over the attack (at once for 0), then falls with the operator envelopes' exponential, aimed 0.1% of its height below zero so that it lands on zero exactly at the decay time, and stops. Each selected chain gets <code>amount · level</code> semitones. A voice's start or retrigger restarts it; a legato move does not.</p>
+
+<h2 id="lfo">LFO</h2>
+
+<p><code>lfo.rs</code> keeps a phase in cycles (f64). Sine and triangle start at 0 and rise, the square is +1 for the first half cycle, and S&amp;H takes a new random value every cycle; all run −1 to 1. The phase advances by <code>rate / sample_rate</code>, or in sync by <code>tempo / 60 / beats / sample_rate</code>, where <code>beats</code> is the division in quarter notes, 4 for 1/1 down to 0.125 for 1/32. The plugin passes the host's tempo every process call (<code>Synth::set_tempo</code>, clamped to 20–400&nbsp;BPM, 120 until a host sends one). Sync sets the rate only; the phase is not aligned to the host's position.</p>
+
+<p>With retrigger on, each voice has its own LFO, which its start and retrigger reset to phase 0 with a fresh S&amp;H value. With it off, every voice reads one LFO in the shared controls, which runs whether or not notes play. Either way the delay and fade count from the voice's note start. Per sample, for each selected chain:</p>
+
+<pre><code>fade      = 0 during the delay, then rising linearly to 1 over the fade time
+swing     = lfo · fade
+voice_st += pitch_cents · swing / 100
+carrier  *= 1 + amp · fade · (lfo − 1) / 2
+drive    *= 1 + index · swing</code></pre>
+
+<p>Tremolo scales the carrier's output from 1 at the top of the cycle to 1 − amp at the bottom. The index factor scales all four depths of the chain's A box and carrier box. With all three depths at 0 the LFO does nothing. Its output is not smoothed, so the square and S&amp;H step, and deep Amp on them clicks. The <a href="user-guide.html#voice-row">user guide</a> shows the pitch envelope, the LFO's onset and a glide, measured.</p>
+
+<h2 id="filter">Voice filter</h2>
+
+<p>Each voice has one filter envelope and two filters, one per chain, sharing one cutoff (<code>voice_filter.rs</code>, <code>filter.rs</code>). The filters are the trapezoidal state-variable filter (Simper, after Zavalishin), which stays stable while its cutoff moves every sample. With <code>g = tan(π · fc / fs)</code> and damping <code>k = 1/Q</code>:</p>
+
+<pre><code>a1 = 1 / (1 + g · (g + k)),  a2 = g · a1,  a3 = g · a2
+v3 = x − ic2
+v1 = a1 · ic1 + a2 · v3
+v2 = ic2 + a2 · ic1 + a3 · v3
+ic1 = 2 · v1 − ic1,  ic2 = 2 · v2 − ic2
+low-pass = v2,  band-pass = k · v1,  high-pass = x − k · v1 − v2</code></pre>
+
+<ul>
+  <li><strong>Resonance</strong> 0–1 maps to <code>Q = 0.5 · 40^resonance</code>: 0.5 at 0 (6&nbsp;dB down at the cutoff), Butterworth's 0.707 near 0.09, 3.2 at 0.5 and 20 at 1. The low-pass gain at the cutoff is Q: −6, +10 and +26&nbsp;dB.</li>
+  <li><strong>24&nbsp;dB/octave</strong> adds a second stage with Butterworth damping (<code>k = √2</code>) after the resonant one, so the slope doubles and the peak comes out 3&nbsp;dB lower. While the slope is 12&nbsp;dB the second stage is held at rest, so switching to 24 starts it clean.</li>
+</ul>
+
+<p>Per sample, for a voice at <code>key</code> (the glide's position while gliding) and velocity <code>v</code>:</p>
+
+<pre><code>depth   = env_octaves · (1 − vel_amount · (1 − v))
+octaves = log2(cutoff) + key_tracking · (key − 60) / 12 + depth · envelope
+fc      = 2^clamp(octaves, log2(10 Hz), log2(0.45 · fs))</code></pre>
+
+<ul>
+  <li>The envelope is the operators' ADSR type with its own rates. A fresh voice starts it from zero and clears both filters; a retrigger (Mono, stealing) restarts it from its level and keeps the filters ringing, so neither clicks; a Legato move leaves it alone. Releasing the note releases it. The voice still ends when its carriers' envelopes finish.</li>
+  <li>Key tracking follows the key and glide only: the pitch envelope, LFO vibrato, pitch bend and the chains' tuning do not move the cutoff.</li>
+  <li>Coefficients are recomputed only when the cutoff or the damping changes, so a note whose envelope has settled costs only the filtering itself.</li>
+  <li>The switch is a 10&nbsp;ms crossfade between the unfiltered and filtered carrier output. Fully off, voices skip the filtering, and the output is bit-identical to a patch without it. They still run the filter envelope, so switching the filter on mid-note finds the cutoff where the envelope has got to, and they keep both filters at rest, so the crossfade starts from silence. A chain that is not heard keeps its filter at rest.</li>
+  <li>Filter states below 10<sup>−20</sup> are flushed to zero.</li>
+  <li>The filters are linear and the mixer after them is too, so filtering each voice's carriers sounds the same as filtering each voice's stereo mix, without an EQ per voice.</li>
+</ul>
+
+<figure>
+  <img src="../img/fm-filter.svg" width="720" height="318" alt="Three plots: low-pass, high-pass and band-pass curves at 1 kHz; the low-pass at four resonances with peaks from −6 to +26 dB; and the measured brightness of a note rising and falling as the envelope sweeps the cutoff, higher at full velocity than at half.">
+  <figcaption>Curves from <code>FilterPatch::response_db</code>, the analog response at the prewarped frequency, which the trapezoidal filter matches exactly; the editor draws its curve with it. Right: measured through <code>Synth</code>, eight notes averaged.</figcaption>
+</figure>
+
+<h2 id="mixer">Mixer and EQ</h2>
+
+<p>Each chain's bus runs through RBJ biquads in transposed direct form II, in f64 (<code>eq.rs</code>): a low shelf at 250&nbsp;Hz and a high shelf at 4&nbsp;kHz (slope 1), and a peaking band with Q&nbsp;1 from 100&nbsp;Hz to 10&nbsp;kHz, each ±12&nbsp;dB. At 0&nbsp;dB a band is an exact identity. States are flushed to zero once both fall below 10<sup>−25</sup>, so silence ends in exact zeros. <code>EqPatch::response_db</code> computes the curve from the same coefficients; the editor draws it.</p>
+
+<figure>
+  <img src="../img/fm-eq.svg" width="720" height="300" alt="EQ curves: each band at plus and minus 12 dB, and the mid band at plus 12 dB at four frequencies.">
+  <figcaption>From <code>EqPatch::response_db</code> at 48&nbsp;kHz.</figcaption>
+</figure>
+
+<p>Pan is constant power: <code>left = level · sin((1 − pan) · π/4)</code>, <code>right = level · sin((1 + pan) · π/4)</code>, so the centre is −3&nbsp;dB per side.</p>
+
+<h2 id="smoothing">Smoothing and real-time safety</h2>
+
+<ul>
+  <li><code>Synth::set_patch</code> runs every process call and clamps every value into <code>limits.rs</code>; NaN becomes the minimum.</li>
+  <li>Continuous values glide linearly over 10&nbsp;ms, per sample, including ratio and fixed-frequency changes, velocity sensitivity, key level, the input boxes' balance, stack and depths, the pitch envelope's amount, the LFO's depths and the voice filter's cutoff (in octaves), resonance, key tracking, depth, velocity and sustain. The EQ recomputes its coefficients every 16 samples while gliding. A chain's switch fades it, and the filter's switch fades the filter in or out.</li>
+  <li>Choices and switches apply at once: waveform, pitch mode, a modulator's switch, an input box's sources and mode (all of which can click mid-note), the voice mode, the LFO's wave, sync, division, retrigger and chains, and the filter's type and slope. So do times and rates: envelope, filter envelope and pitch envelope times (to the stage in progress), key rate, glide, and the LFO's rate, delay and fade. The first patch after construction or <code>reset</code> does not glide.</li>
+  <li>Rates and coefficients derive from the sample rate, so pitch, spectra and envelope times match at 44.1 and 96&nbsp;kHz (the PM spectra are tested at both).</li>
+  <li>The render path does not allocate, lock or panic.</li>
+  <li>Measured on one machine, 16 voices with all six operators running take about 11% of one core at 48&nbsp;kHz in a release build, about 18% with all eight routes connected, and 20–25% with the pitch envelope, all three LFO depths and keyboard scaling on top. Operators that reach no heard carrier cost nothing.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p>nih-plug, CLAP (<code>tumeric-quest.fm-synth</code>; the <code>vst3</code> feature <a href="../plugin-ui.html#vst3">also exports VST3</a>), stereo out, parameters in the CLAP modules <code>Chain N</code>, <code>Chain N/Carrier</code>, <code>Chain N/A</code>, <code>Chain N/B</code>, <code>Carrier N Input</code>, <code>AN Input</code>, <code>Mixer</code>, <code>Mixer/Chain N</code>, <code>Filter</code>, <code>Voice</code>, <code>Pitch Envelope</code> and <code>LFO</code>. Buffers are split at note events, so notes start on their exact sample, and sample-accurate automation splits them at parameter changes. The plugin handles note on and off, choke (as note-off), pitch bend, CC 64 (sustain pedal, down from 64), CC 123 (all notes off) and CC 120 (all sound off), and reports <code>KeepAlive</code> while any voice sounds. Its state holds the parameters and the loaded preset's name and file. The editor has one fixed size, so a size a song saved is not restored.</p>
+
+</main>
+</body>
+</html>

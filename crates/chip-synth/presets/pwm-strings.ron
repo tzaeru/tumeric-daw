@@ -1,0 +1,39 @@
+// A slow string pad in the manner of Rob Hubbard's and Martin Galway's C64 tunes: the pulse
+// width sweeping up and down under held chords. Two pulses an octave apart (three cents off, so
+// they drift slowly against each other) bounce their widths by a quarter of the range every four
+// seconds, so the harmonics wax and wane: the 3rd, which only the lower pulse has, swings over
+// 25 dB. They swell in over a quarter of a second through the 6581's gentle low-pass and ring
+// on for one and a half seconds after the keys are up; a light vibrato blooms after half a
+// second. Velocity shades the level a little.
+(
+    format: 1,
+    name: "PWM Strings",
+    params: {
+        "o1_pw": 0.45,
+        "o1_atk": 9,
+        "o1_dec": 9,
+        "o1_sus": 12,
+        "o1_rel": 10,
+        "o1_flt": true,
+        "o2_on": true,
+        "o2_pw": 0.35,
+        "o2_crs": 12,
+        "o2_fine": 3,
+        "o2_lvl": 0.5,
+        "o2_atk": 9,
+        "o2_dec": 9,
+        "o2_sus": 12,
+        "o2_rel": 10,
+        "o2_flt": true,
+        "flt_model": "6581",
+        "flt_cut": 1150,
+        "flt_res": 3,
+        "pws_mode": "bounce",
+        "pws_rate": 0.25,
+        "pws_depth": 0.25,
+        "vib_depth": 12,
+        "vib_rate": 5,
+        "vib_delay": 500,
+        "out_vel": 0.3,
+    },
+)

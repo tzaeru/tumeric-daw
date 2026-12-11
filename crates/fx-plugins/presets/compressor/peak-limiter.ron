@@ -1,0 +1,13 @@
+// A safety limiter for the end of the master bus: holds peaks at -1 dBFS (infinity to one, 0.1 ms
+// attack, 50 ms release) and leaves everything below alone, so an export never clips.
+(
+    format: 1,
+    name: "Peak Limiter",
+    params: {
+        "threshold": -1,
+        "ratio": 20,
+        "attack": 0.1,
+        "release": 50,
+        "knee": 0,
+    },
+)

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="236" viewBox="0 0 720 236" role="img">
+<title>Phase modulation at a 1:1 ratio and index 1.5: measured harmonics match the Bessel series once the folded lower sidebands are added</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="236" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">measured</text>
+<line x1="158" y1="18" x2="176" y2="18" class="line input"/>
+<text x="182" y="22" class="" text-anchor="start">Bessel, folded sidebands added</text>
+<circle cx="423" cy="18" r="4" class="hollow ref"/>
+<text x="438" y="22" class="" text-anchor="start">Bessel, upper sidebands only</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="136"/></clipPath>
+<line x1="94.1" y1="58" x2="94.1" y2="186" class="grid"/>
+<text x="94.1" y="201" class="muted small" text-anchor="middle">1</text>
+<line x1="157.6" y1="58" x2="157.6" y2="186" class="grid"/>
+<text x="157.6" y="201" class="muted small" text-anchor="middle">2</text>
+<line x1="221.2" y1="58" x2="221.2" y2="186" class="grid"/>
+<text x="221.2" y="201" class="muted small" text-anchor="middle">3</text>
+<line x1="284.7" y1="58" x2="284.7" y2="186" class="grid"/>
+<text x="284.7" y="201" class="muted small" text-anchor="middle">4</text>
+<line x1="348.2" y1="58" x2="348.2" y2="186" class="grid"/>
+<text x="348.2" y="201" class="muted small" text-anchor="middle">5</text>
+<line x1="411.8" y1="58" x2="411.8" y2="186" class="grid"/>
+<text x="411.8" y="201" class="muted small" text-anchor="middle">6</text>
+<line x1="475.3" y1="58" x2="475.3" y2="186" class="grid"/>
+<text x="475.3" y="201" class="muted small" text-anchor="middle">7</text>
+<line x1="538.8" y1="58" x2="538.8" y2="186" class="grid"/>
+<text x="538.8" y="201" class="muted small" text-anchor="middle">8</text>
+<line x1="602.4" y1="58" x2="602.4" y2="186" class="grid"/>
+<text x="602.4" y="201" class="muted small" text-anchor="middle">9</text>
+<line x1="665.9" y1="58" x2="665.9" y2="186" class="grid"/>
+<text x="665.9" y="201" class="muted small" text-anchor="middle">10</text>
+<line x1="56" y1="186" x2="704" y2="186" class="grid"/>
+<text x="50" y="190" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="122" x2="704" y2="122" class="grid"/>
+<text x="50" y="126" class="muted small" text-anchor="end">0.4</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">0.8</text>
+<text x="380" y="218" class="muted small" text-anchor="middle">harmonic of the note (carrier and modulator at 1×, β = 1.5)</text>
+<line x1="94.1" y1="186" x2="94.1" y2="141.2" class="line output" clip-path="url(#clip0)"/>
+<line x1="157.6" y1="186" x2="157.6" y2="87" class="line output" clip-path="url(#clip0)"/>
+<line x1="221.2" y1="186" x2="221.2" y2="150.7" class="line output" clip-path="url(#clip0)"/>
+<line x1="284.7" y1="186" x2="284.7" y2="176" class="line output" clip-path="url(#clip0)"/>
+<line x1="348.2" y1="186" x2="348.2" y2="184.2" class="line output" clip-path="url(#clip0)"/>
+<line x1="411.8" y1="186" x2="411.8" y2="185.7" class="line output" clip-path="url(#clip0)"/>
+<line x1="475.3" y1="186" x2="475.3" y2="186" class="line output" clip-path="url(#clip0)"/>
+<line x1="538.8" y1="186" x2="538.8" y2="186" class="line output" clip-path="url(#clip0)"/>
+<line x1="602.4" y1="186" x2="602.4" y2="186" class="line output" clip-path="url(#clip0)"/>
+<line x1="665.9" y1="186" x2="665.9" y2="186" class="line output" clip-path="url(#clip0)"/>
+<circle cx="94.1" cy="141.2" r="3" class="output-fill ring"/>
+<circle cx="157.6" cy="87" r="3" class="output-fill ring"/>
+<circle cx="221.2" cy="150.7" r="3" class="output-fill ring"/>
+<circle cx="284.7" cy="176" r="3" class="output-fill ring"/>
+<circle cx="348.2" cy="184.2" r="3" class="output-fill ring"/>
+<circle cx="411.8" cy="185.7" r="3" class="output-fill ring"/>
+<circle cx="475.3" cy="186" r="3" class="output-fill ring"/>
+<circle cx="538.8" cy="186" r="3" class="output-fill ring"/>
+<circle cx="602.4" cy="186" r="3" class="output-fill ring"/>
+<circle cx="665.9" cy="186" r="3" class="output-fill ring"/>
+<line x1="85.1" y1="141.2" x2="103.1" y2="141.2" class="line input"/>
+<line x1="148.6" y1="87" x2="166.6" y2="87" class="line input"/>
+<line x1="212.2" y1="150.7" x2="230.2" y2="150.7" class="line input"/>
+<line x1="275.7" y1="176" x2="293.7" y2="176" class="line input"/>
+<line x1="339.2" y1="184.2" x2="357.2" y2="184.2" class="line input"/>
+<line x1="402.8" y1="185.7" x2="420.8" y2="185.7" class="line input"/>
+<line x1="466.3" y1="186" x2="484.3" y2="186" class="line input"/>
+<line x1="529.8" y1="186" x2="547.8" y2="186" class="line input"/>
+<line x1="593.4" y1="186" x2="611.4" y2="186" class="line input"/>
+<line x1="656.9" y1="186" x2="674.9" y2="186" class="line input"/>
+<circle cx="94.1" cy="104.1" r="4" class="hollow ref"/>
+<circle cx="157.6" cy="96.7" r="4" class="hollow ref"/>
+<circle cx="221.2" cy="148.9" r="4" class="hollow ref"/>
+<circle cx="284.7" cy="176.2" r="4" class="hollow ref"/>
+<circle cx="348.2" cy="184.1" r="4" class="hollow ref"/>
+<circle cx="411.8" cy="185.7" r="4" class="hollow ref"/>
+<circle cx="475.3" cy="186" r="4" class="hollow ref"/>
+<circle cx="538.8" cy="186" r="4" class="hollow ref"/>
+<circle cx="602.4" cy="186" r="4" class="hollow ref"/>
+<circle cx="665.9" cy="186" r="4" class="hollow ref"/>
+</svg>

@@ -1,0 +1,11 @@
+// A heavier, more masculine voice that keeps its pitch, so a sung line stays in key. The vowels'
+// resonances move down about 2 semitones (as from a longer throat), with a little more chest and
+// firmer upper harmonics. Tuning is off.
+(
+    format: 1,
+    name: "More Masculine",
+    params: {
+        "gender": -0.7,
+        "amount": 0,
+    },
+)

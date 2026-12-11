@@ -1,0 +1,14 @@
+// A castle's great hall: a large space (3.2 s), 25 ms of predelay so the dry sound stays clear,
+// the highs dying sooner (damping at 4.5 kHz) and the bass kept out.
+(
+    format: 1,
+    name: "Great Hall",
+    params: {
+        "decay": 3.2,
+        "size": 0.85,
+        "predelay": 25,
+        "damp": 4500,
+        "lowcut": 150,
+        "mix": 0.25,
+    },
+)

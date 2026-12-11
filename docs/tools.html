@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools · Tumeric DAW</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="index.html">Tumeric DAW</a>
+  <nav aria-label="Tools pages">
+    <span class="component">Tools</span>
+    <a href="#mm-try">mm-try</a>
+    <a href="#mm-render">mm-render</a>
+    <a href="#audio-out">audio-out</a>
+    <a href="#settings">Settings</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tools</h1>
+
+<p class="lede">Two small programs for checking plugins without composing a song, the audio output mm-try shares with Music Maker, and the settings for folders of your own and for other hosts.</p>
+
+<h2 id="mm-try">mm-try</h2>
+
+<p>A small window for trying one plugin by ear (<code>crates/standalone</code>, binary <code>mm-try</code>): it plays a note into the plugin through the default sound device and opens the plugin's editor.</p>
+
+<pre><code>just try fm                                                  # Tumeric FM
+just try bit                                                 # Tumeric FM into Bit SFX
+just try path/to/bundle.clap                                 # any bundle
+cargo run -p standalone --release -- path/to/bundle.clap plugin-id   # one plugin of several</code></pre>
+
+<p><code>just try</code> bundles the plugins first; plain <code>cargo run</code> expects them already in <code>target/bundled</code>.</p>
+
+<ul>
+  <li><code>fm</code> and <code>bit</code> look for the bundles in <code>target/bundled</code>. Any other bundle works by path; with several plugins in it, the first is used unless you name one.</li>
+  <li>An effect gets Tumeric FM's default patch as its source, or a sine if Tumeric FM is not bundled.</li>
+  <li><strong>Mode:</strong> <em>Off</em>; <em>Continuous</em> holds one note until the mode or the note changes; <em>16th on every beat</em> loops a bar with a sixteenth-note at the start of each beat, at the <em>BPM</em> slider's tempo (40–240).</li>
+  <li><strong>Note</strong> steps by a semitone or an octave; <em>Velocity</em>, <em>Volume</em> and a master meter follow. A button per plugin reopens its editor.</li>
+  <li>The bottom line shows the <a href="#audio-out">audio status</a>, with a <em>restart audio</em> button. Plugin errors show in red. A plugin that asks to be restarted is restarted.</li>
+</ul>
+
+<h2 id="mm-render">mm-render</h2>
+
+<p>A command-line renderer (<code>crates/render</code>, binary <code>mm-render</code>) for songs and single plugins, faster than real time and without a sound device. Every command that writes audio prints one line with the length, peak, RMS and detected pitch, so scripts can check it.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>render</code></td><td>A song to WAV, Ogg Vorbis or MP3, from the start to the end of the last clip, plus the tail; or, with <code>--loop loop</code> or <code>--loop intro-loop</code>, a seamless loop of its loop region (without one, of the whole song rounded up to a bar) for Godot. With <code>--layers</code> the output is a <code>.tres</code> inside a Godot project and each track layer goes beside it as <code>&lt;name&gt;-&lt;layer&gt;.ogg</code>, or in the <code>--format</code> given (<a href="player/user-guide.html#layers">layers</a>)</td></tr>
+    <tr><td><code>probe</code></td><td>A bundle's plugins, ports, latency and parameters with ids and ranges</td></tr>
+    <tr><td><code>note</code></td><td>One note through an instrument</td></tr>
+    <tr><td><code>effect</code></td><td>A test signal through an effect</td></tr>
+    <tr><td><code>gui</code></td><td>A plugin's editor in a window, kept open</td></tr>
+  </tbody>
+</table></div>
+
+<pre><code>cargo xtask bundle test-plugins
+alias mm-render='cargo run -q -p render --release --'
+B=target/bundled/tumeric-test-plugins.clap
+
+just render town.ron town.wav    # bundles the plugins, then renders with them
+mm-render render docs/host-engine/c-major-scale.ron -o scale.wav \
+    --plugin-path target/bundled
+mm-render render imported/witch4.ron -o witch4.wav       # an imported song
+mm-render render town.ron -o town.wav --loop intro-loop --pcm16   # for a game
+mm-render render town.ron -o town.ogg --loop intro-loop           # smaller, Vorbis quality 6
+mm-render render town.ron -o town.mp3 --quality 0                 # MP3 at V0
+mm-render render town.ron -o game/music/town.tres --layers --loop loop   # a file per layer
+mm-render probe $B
+mm-render note $B --key 69 --velocity 0.8 --seconds 1 --set level=0.25 -o note.wav
+mm-render effect $B --plugin-id tumeric.test.gain --input sweep:20:20000 --seconds 2 --set gain=2x -o fx.wav
+mm-render gui $B --plugin-id tumeric.test.gain --seconds 30</code></pre>
+
+<ul>
+  <li><strong>Plugins and samples.</strong> <code>render</code> looks for plugins in the <code>--plugin-path</code> folders (repeatable), then <code>$CLAP_PATH</code> and the standard CLAP paths. Relative bundle and sample paths resolve against the song's folder as in Music Maker, and a missing sample is also looked for in <code>samples/</code> beside the song (see the <a href="host-engine/song-format.html#slot">song format</a>). So a song folder, such as an <a href="import/user-guide.html#files">imported</a> one, renders wherever it is moved.</li>
+  <li><strong>Format.</strong> <code>--format</code> is <code>wav</code> (32-bit float, the default), <code>wav16</code> (16-bit PCM, also <code>--pcm16</code>), <code>ogg</code> or <code>mp3</code>; without it, an output name ending in <code>.ogg</code> or <code>.mp3</code> picks that format. <code>--quality</code> is the Vorbis quality, 0 to 10 (default 6, about 190&nbsp;kbit/s), or LAME's VBR level, V0 (best) to V9 (default V2, about 190&nbsp;kbit/s). MP3 takes only MPEG sample rates (8000 to 48000&nbsp;Hz). The file is written as <code>&lt;name&gt;.part</code> and renamed when complete, so a failed render leaves an earlier file of that name untouched.</li>
+  <li>With <code>--loop</code>, no tail is rendered (<code>--max-tail</code> only bounds the warm-up passes), and the summary line ends with the loop and what to set in Godot: <code>loop 84096..168184 samples; in Godot, Loop on and Offset 1.752 s (84096 samples)</code>. A WAV carries its loop points (<em>Loop Mode: Detect From WAV</em>); Godot reads no loop from Ogg Vorbis or MP3 files, so those need Loop switched on and that Offset in the import dock. An Ogg Vorbis or MP3 file written into a Godot project gets them in its <code>.import</code> file, as in Music Maker, and the line ends <code>Godot will loop it from 1.752 s (84096 samples), set in town.ogg.import</code>. See <a href="player/user-guide.html#loop-formats">loops in Ogg Vorbis and MP3</a>.</li>
+  <li><code>--input</code> takes <code>sine[:HZ]</code>, <code>sweep[:FROM:TO]</code>, <code>noise</code>, <code>impulse[:PER_SECOND]</code> or the path of an audio file (WAV, FLAC, MP3, Ogg Vorbis or AIFF); <code>--amplitude</code> sets its peak (default 0.5).</li>
+  <li><code>--set</code> takes a parameter name or id and a plain value in range or the plugin's display text (<code>"-6 dB"</code>, <code>"2x"</code>); repeatable.</li>
+  <li><code>note</code> and <code>effect</code> use the bundle's only instrument or effect unless <code>--plugin-id</code> names one, and write 32-bit float WAV.</li>
+  <li><code>render</code> makes up for plugin latency: the file starts on the song's first frame and the tracks are in step (<a href="host-engine/architecture.html#latency">latency compensation</a>). <code>note</code> and <code>effect</code> show the plugin as it is, as late as it reports.</li>
+  <li>The tail renders while a plugin reports one (CLAP tail extension: echoes, reverb, releasing notes), then on until the output has stayed below <code>--tail-threshold-db</code> (−90&nbsp;dBFS) for 2&nbsp;s, at most <code>--max-tail</code> seconds (30) in all; the silence at the end is then trimmed to 0.1&nbsp;s. <code>--no-tail</code> stops exactly at the end of the music or input. This is the same tail as Music Maker's <a href="player/user-guide.html#files">Export</a>. <code>--sample-rate</code> defaults to 48000.</li>
+  <li><code>gui</code> prints <code>window 0x&lt;id&gt; …</code> for screenshots (<code>import -window 0x&lt;id&gt; shot.png</code>) and every parameter the editor changes. It needs an X server.</li>
+</ul>
+
+<h2 id="audio-out">audio-out</h2>
+
+<p><code>crates/audio-out</code> runs the engine on the default sound device for Music Maker and mm-try. The device is chosen before the engine exists, because it fixes the sample rate; the output asks for 512-frame buffers, takes the device default if refused, and asks rtkit for real-time priority. It applies the master gain and a hard clip at full scale, and turns NaN and infinite samples into silence, so a misbehaving plugin cannot blast the speakers. In Music Maker, with no device (or <code>--null-audio</code>), the engine runs on a timer thread at 48&nbsp;kHz and the audio is discarded; mm-try needs a device.</p>
+
+<p>A driver error does not stop playback:</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 214" role="img" aria-label="Audio output states. Running goes to Recovering after a stream error or a restart. Recovering returns to Running when the device reopens, and stays recovering after a failed reopen, retrying after 0.2 seconds, doubling up to 5. Either state goes to Lost if the audio thread does not hand the engine back within 2 seconds.">
+  <defs>
+    <marker id="ao-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="ao-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="40" y="70" width="150" height="56" rx="28" class="box"/>
+  <text x="115" y="94" text-anchor="middle">Running</text>
+  <text x="115" y="112" text-anchor="middle" class="sub">"audio ok"</text>
+  <rect x="330" y="70" width="170" height="56" rx="28" class="box"/>
+  <text x="415" y="94" text-anchor="middle">Recovering</text>
+  <text x="415" y="112" text-anchor="middle" class="sub">engine on a silent timer</text>
+  <rect x="620" y="70" width="140" height="56" rx="28" class="box"/>
+  <text x="690" y="94" text-anchor="middle">Lost</text>
+  <text x="690" y="112" text-anchor="middle" class="sub">"audio stopped"</text>
+
+  <path d="M190,86 H329" class="key" marker-end="url(#ao-key)"/>
+  <text x="260" y="66" text-anchor="middle" class="sub">stream error,</text>
+  <text x="260" y="80" text-anchor="middle" class="sub">or restart</text>
+  <path d="M330,110 H191" class="wire" marker-end="url(#ao-arrow)"/>
+  <text x="260" y="128" text-anchor="middle" class="sub">device reopens</text>
+  <path d="M390,126 C390,176 440,176 440,127" class="wire" marker-end="url(#ao-arrow)"/>
+  <text x="415" y="192" text-anchor="middle" class="sub">reopen fails: retry in 0.2 s, doubling to 5 s</text>
+  <path d="M500,98 H619" class="wire" marker-end="url(#ao-arrow)"/>
+  <text x="560" y="66" text-anchor="middle" class="sub">engine not handed</text>
+  <text x="560" y="80" text-anchor="middle" class="sub">back within 2 s</text>
+  <text x="40" y="40" class="sub">starts Running, or Recovering if the device will not open</text>
+</svg>
+<figcaption>Underruns that the driver recovers from itself only count as xruns.</figcaption>
+</figure>
+
+<ul>
+  <li>After a stream error (or a <em>restart</em>), the next <code>poll</code> takes the engine back from the stopped stream and keeps it running on a silent timer thread, so commands, meters and plugins carry on, then reopens the default device.</li>
+  <li>The status line reads <em>audio ok</em>, <em>audio recovered after an error ×N</em>, <em>audio interrupted, reopening</em> or <em>audio stopped</em>, followed by the xrun count and the last error when there is one.</li>
+  <li>Lost happens only if the audio thread never returns the engine; nothing plays again until the program restarts.</li>
+  <li><strong>Real-time limit.</strong> rtkit's real-time priority comes with a kernel limit on running without blocking (<code>RLIMIT_RTTIME</code>): past the soft limit the process gets SIGXCPU, at the hard limit SIGKILL. cpal sets the soft limit to a single buffer, so on its first callback the output raises it to the hard limit (rtkit's cap, 200&nbsp;ms) and a late callback is only an underrun. Once the thread has run for half the hard limit without blocking, it plays silence until it has blocked again (<code>rt_guard.rs</code>); those callbacks show as <em>overloads</em> after the xrun count.</li>
+</ul>
+
+<h2 id="platforms">Platforms</h2>
+
+<p>Tumeric DAW is developed and tested on Linux. The same code builds for Windows and macOS, and every push builds all three (<code>.github/workflows/build.yml</code>), but those two have seen little use. A downloaded build holds the programs with the plugins in a <code>plugins</code> folder beside them, which is one of the places the programs look; <code>cargo xtask package</code> lays out the same folder from a release build, in <code>target/package/tumeric-daw</code>. The <code>just</code> recipes are written for Linux.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>Linux</th><th>Windows</th><th>macOS</th></tr></thead>
+  <tbody>
+    <tr><td>CLAP folders</td><td><code>~/.clap</code>, <code>/usr/local/lib/clap</code>, <code>/usr/lib/clap</code></td><td><code>%COMMONPROGRAMFILES%\CLAP</code>, <code>%LOCALAPPDATA%\Programs\Common\CLAP</code></td><td><code>~/Library/Audio/Plug-Ins/CLAP</code>, <code>/Library/Audio/Plug-Ins/CLAP</code></td></tr>
+    <tr><td>Settings, in <code>tumeric-daw/</code></td><td><code>$XDG_CONFIG_HOME</code>, else <code>~/.config</code></td><td><code>%APPDATA%</code></td><td><code>~/.config</code></td></tr>
+    <tr><td>User presets, in <code>tumeric-daw/&lt;plugin&gt;/presets</code></td><td><code>$XDG_DATA_HOME</code>, else <code>~/.local/share</code></td><td><code>%APPDATA%</code></td><td><code>~/.local/share</code></td></tr>
+    <tr><td>Plugin editor windows</td><td>X11 (XWayland on a Wayland desktop)</td><td>Win32</td><td>Cocoa</td></tr>
+    <tr><td>Real-time audio thread</td><td>rtkit, with the limit below</td><td colspan="2">as cpal sets it up</td></tr>
+  </tbody>
+</table></div>
+
+<p>The macOS build is not signed: after unpacking a download, <code>xattr -dr com.apple.quarantine .</code> in its folder lets it run.</p>
+
+<h2 id="settings">Local settings and other hosts</h2>
+
+<p>Folders of your own are environment variables. The justfile also reads them from a file named <code>tumeric-daw.env</code>: the first one it finds in the repository's folder or in a folder above it, so a project that holds this repository as a subfolder can keep its settings beside it. Tools started by hand read only the environment.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>CLAP_PATH</code></td><td>More folders to search for CLAP plugins, before the <code>plugins</code> folder beside the program and the <a href="#platforms">standard CLAP folders</a></td></tr>
+    <tr><td><code>TUMERIC_PLUGIN_DIR</code></td><td>Where <code>just install</code> copies the plugins, instead of <code>~/.clap</code>. When it is set, <code>just bundle</code> (so <code>just run</code> too) and <code>just vst3</code> copy their builds there as well</td></tr>
+    <tr><td><code>TUMERIC_STAND_INS</code></td><td>The importer's <a href="import/user-guide.html#stand-ins">stand-in library</a></td></tr>
+    <tr><td><code>TUMERIC_&hellip;_PRESETS</code></td><td>A plugin's <a href="plugin-ui.html#presets">user preset folder</a></td></tr>
+    <tr><td><code>TUMERIC_ALS_SETS</code></td><td>The folder of Live sets the importer's tests read; they skip without it</td></tr>
+  </tbody>
+</table></div>
+
+<pre><code># tumeric-daw.env
+CLAP_PATH=${HOME}/Music/plugins
+TUMERIC_PLUGIN_DIR=${HOME}/Music/plugins</code></pre>
+
+<p><strong>Other CLAP hosts</strong> find the plugins in <code>~/.clap</code> after <code>just install</code>. On Linux the editors open in X11 windows, so on Wayland the host needs XWayland.</p>
+
+<p><strong>Hosts without CLAP</strong>, such as Ableton Live under Wine: <code>just vst3</code> builds the synths, Bit SFX and the effects (not the sampler) as Windows VST3 plugins into <code>target/windows/bundled/</code>. It needs the Rust target <code>x86_64-pc-windows-gnu</code> and MinGW (<code>mingw64-gcc</code> and <code>mingw64-winpthreads-static</code> on Fedora). Link each bundle into the Wine prefix's <code>Program Files/Common Files/VST3</code> once; later builds land behind the same links. Link the prefix's <code>AppData/Roaming/tumeric-daw</code> to <code>~/.local/share/tumeric-daw</code>, and a preset saved in either host shows up in the other. These builds contain nih-plug's VST3 bindings, which are GPLv3; the CLAP builds leave them out.</p>
+
+</main>
+</body>
+</html>

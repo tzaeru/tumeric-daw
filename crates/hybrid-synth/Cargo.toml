@@ -1,0 +1,26 @@
+[package]
+name = "hybrid-synth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tumeric Hybrid: a three-oscillator subtractive and FM CLAP synth (nih-plug wrapper and egui editor for hybrid-core)"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# Also export the plugin as VST3, for `just vst3`. nih-plug's VST3 bindings are GPLv3.
+vst3 = ["nih_plug/vst3"]
+
+[dependencies]
+hybrid-core.workspace = true
+fm-core.workspace = true
+fm-params.workspace = true
+nih_plug.workspace = true
+plugin-ui.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+hound.workspace = true
+song.workspace = true

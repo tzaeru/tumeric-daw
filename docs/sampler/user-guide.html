@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Sampler user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sampler pages">
+    <span class="component">Tumeric Sampler</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Sampler: user guide</h1>
+
+<p class="lede">A sample instrument for drum kits, pitched sounds and audio clips. A kit is a list of <strong>zones</strong>; each zone puts one sample on a range of keys with its own start, end, loop, envelope and level. CLAP instrument, stereo out, 32 voices.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/sampler-editor.png"><img src="../img/sampler-editor.png" width="1000" height="640" alt="The Tumeric Sampler editor: on the left the Zones list, one zone in red, above the Output knobs; on the right the selected zone's name and file, its waveform with start, end and loop markers, and five sections of settings; along the bottom a strip of all 128 keys with each zone's range above it."></a>
+  <figcaption>A small kit of test signals. The selected zone loops a pulse between its L markers while the key is held and follows the song tempo; the snare's file is missing, so it shows in red. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<ul>
+  <li><strong>Load kit&hellip;</strong> and <strong>Save kit&hellip;</strong> (top right): a whole kit from or to a <a href="#kit-files">kit file</a>.</li>
+  <li><strong>Zones</strong> (left): every zone by name, keys and file; click one to edit it. Below it, <strong>Output</strong>: <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Tune</em> (±24 semitones on top of every zone's own), the plugin's two automatable parameters.</li>
+  <li><strong>The selected zone</strong> (right): name and file, a waveform with start, end and loop markers, and five sections of settings.</li>
+  <li><strong>The key strip</strong> (bottom): all 128 keys, a bar above them for each zone's range; the selected zone's keys are coloured and its root has a dot. Press a key to hear it, hover to see which zones answer it. Right-click to choose <em>Piano keys</em> or <em>Even semitones</em> (all keys alike, a gap at every C); the choice is shared with Music Maker's piano roll.</li>
+</ul>
+
+<p>Number fields: drag sideways, or click and type. Key fields take note names (<code>C4</code>, <code>f#2</code>, <code>Db3</code>) or key numbers; middle C, key 60, is C4, as everywhere in Music Maker. Hover over a label for a hint.</p>
+
+<h2 id="zones">Zones</h2>
+
+<ul>
+  <li><strong>Add</strong> makes a zone on the key above the kit's highest one (C4 in an empty kit), with default settings and no file.</li>
+  <li><strong>Duplicate</strong> copies the selected zone, file and all, just below it: the quickest way to a velocity layer or a second pitch of a sample.</li>
+  <li><strong>Remove</strong> deletes the selected zone.</li>
+  <li>A zone whose file is missing or unreadable shows in red (hover for the reason) and stays silent; the rest of the kit plays.</li>
+  <li>The <strong>name</strong> is for you and for Music Maker's piano roll, which names drum keys after their zones. Empty, the file's name shows.</li>
+</ul>
+
+<h2 id="samples">Choosing samples</h2>
+
+<p>The <strong>File</strong> field takes wav, flac, mp3, Ogg Vorbis or aiff, mono or stereo, at any sample rate. Type or paste a path and press <kbd>Enter</kbd>; <code>~/</code> is your home folder. <strong>Browse&hellip;</strong> opens a file chooser:</p>
+
+<ul>
+  <li>It opens in the folder of the zone's file, else of the last sample chosen, else <code>~/Music</code>. Only folders and audio files are listed. The field under the list takes a name or a path; <kbd>Enter</kbd> opens it, <kbd>Esc</kbd> cancels.</li>
+  <li><strong>Several files at once:</strong> <kbd>Ctrl</kbd>+click adds or removes a file, <kbd>Shift</kbd>+click picks a run. The first file goes to the selected zone, narrowed to its root key; each further file gets a new zone on the next key up, copying the zone's settings but not its name, start, end, loop or tempo. A folder of drum hits becomes a kit in one go.</li>
+</ul>
+
+<p><strong>Reload</strong> reads the file again after it changed or turned up. <strong>▶ Play</strong> plays the zone's root key while held, at velocity 100. The status line under the waveform gives the file's length, rate and channels, or what is wrong with it. Files are read whole into memory in the background; until one is ready its zone says <em>loading&hellip;</em> and stays silent.</p>
+
+<h2 id="kit-files">Kit files</h2>
+
+<p>A kit file (<code>.tqkit</code>) holds a whole kit: every zone with its sample, keys, root, loop and settings. It is how a multisampled instrument gets into the Sampler at once, and how a kit is kept for another song.</p>
+
+<ul>
+  <li><strong>Load kit&hellip;</strong> <em>replaces</em> the whole kit. The note beside the buttons says what loaded and how many zones it has; a file that is not a kit says why and the chooser stays open.</li>
+  <li><strong>Save kit&hellip;</strong> writes every zone to a kit file; pick one to replace it, or type a new name (<code>.tqkit</code> is added).</li>
+  <li>Samples inside the kit file's folder or below it are stored relative to the kit file, so a folder of samples and kits moves as a whole. A sample missing where the kit says is also looked for by name in a <code>samples/</code> folder beside the kit file.</li>
+  <li>The file is the kit's <a href="#kit-json">JSON</a>, written readably.</li>
+</ul>
+
+<p class="note">Loading a kit copies its zones into the plugin; the song keeps no link to the kit file, so editing the file later does not change songs that loaded it.</p>
+
+<h2 id="waveform">Start, end and loop on the waveform</h2>
+
+<p>The part between <strong>S</strong> (start, green) and <strong>E</strong> (end, red) is what the zone plays; the rest is dimmed. A loop is a shaded span between two <strong>L</strong> markers.</p>
+
+<ul>
+  <li>Drag a marker to move it. With a loop on, the <strong>top half</strong> of the waveform grabs S and E and the <strong>bottom half</strong> the L markers.</li>
+  <li>Markers keep their order, at least 1&nbsp;ms apart, and the loop never reaches past the end: dragging E into the loop takes the loop's end along.</li>
+  <li>E at the right edge means <em>file end</em>: the zone always plays to the end of the file. The <em>End</em> field's <strong>×</strong> sets this too.</li>
+  <li>The Playback fields show the same values in seconds.</li>
+</ul>
+
+<h2 id="settings">Zone settings</h2>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Setting</th><th>Range</th><th>Default</th><th>Kit field</th></tr></thead>
+  <tbody>
+    <tr><td>Keys: Low, High; Root</td><td>C-1 – G9</td><td>the new zone's key</td><td><code>key_lo</code>, <code>key_hi</code>; <code>root</code></td></tr>
+    <tr><td>Velocity (range)</td><td>1–127</td><td>1–127</td><td><code>vel_lo</code>, <code>vel_hi</code></td></tr>
+    <tr><td>Mode</td><td>One-shot, Gate</td><td>One-shot</td><td><code>mode</code></td></tr>
+    <tr><td>Start, End</td><td>seconds in the file</td><td>0, file end</td><td><code>start</code>, <code>end</code></td></tr>
+    <tr><td>Loop</td><td>off, or start and end in seconds</td><td>off</td><td><code>loop</code></td></tr>
+    <tr><td>Tune</td><td class="nowrap">−96 to +96 st</td><td>0 st</td><td><code>tune</code></td></tr>
+    <tr><td>Tempo: Follow song; Sample BPM</td><td>off, or 1–999</td><td>off; 120 when switched on</td><td><code>sample_bpm</code></td></tr>
+    <tr><td>Gain</td><td class="nowrap">−96 to +24 dB</td><td>0 dB</td><td><code>gain_db</code></td></tr>
+    <tr><td>Pan</td><td>100L – C – 100R</td><td>C</td><td><code>pan</code></td></tr>
+    <tr><td>Velocity (amount)</td><td>0–100%</td><td>100%</td><td><code>velocity</code></td></tr>
+    <tr><td>Choke</td><td>off, 1–999</td><td>off</td><td><code>choke</code></td></tr>
+    <tr><td>Attack, Decay, Release</td><td>0–60 s</td><td>0, 0, 5 ms</td><td><code>attack</code>, <code>decay</code>, <code>release</code></td></tr>
+    <tr><td>Sustain</td><td>0–100%</td><td>100%</td><td><code>sustain</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>These are the editor fields' ranges. A kit written by hand or by the importer may hold values outside them; the editor shows them as they are and leaves them alone until you change them.</p>
+
+<h3 id="keys">Keys, root and pitch</h3>
+
+<ul>
+  <li><strong>Low</strong> and <strong>High</strong> are the keys that play the zone: one for a drum hit, a range for a pitched sound.</li>
+  <li><strong>Root</strong> plays the sample at its own pitch; each key above or below plays a semitone higher or lower, by playing faster or slower (two octaves up, four times as fast and a quarter as long).</li>
+  <li><strong>Tune</strong> shifts the zone by semitones, fractions allowed; the Output Tune adds to every zone. A key plays at <code>2^((key − root + tune + global tune) / 12)</code> times the sample's speed.</li>
+  <li>Transposing far up stays clean up to twelve times the sample's speed: partials that would pass the audible range vanish instead of folding back as metallic noise (<a href="technical.html#copies">how</a>).</li>
+</ul>
+
+<h3 id="modes">One-shot and gate</h3>
+
+<ul>
+  <li><strong>One-shot</strong> plays from start to end whatever the note's length, as drums want. Its release field dims: only a choke, voice stealing or <em>All Sound Off</em> cut it short.</li>
+  <li><strong>Gate</strong> plays while the key is held; letting go starts the <strong>release</strong>. It also stops at the end, held or not.</li>
+</ul>
+
+<figure>
+  <img src="../img/sampler-modes.svg" width="720" height="476" alt="Measured level against time for a decaying 440 Hz sample, the time the key is held shaded. A one-shot plays to the sample's end and a gate stops when the key is let go; with a loop both hold their level while the key is held, then the gate fades out and the one-shot plays on to the end of the file.">
+  <figcaption>One sample in four ways, measured. A loop holds the sound while the key is down; what happens after depends on the mode.</figcaption>
+</figure>
+
+<h3 id="loops">Loops</h3>
+
+<p>With <strong>Loop</strong> ticked, playback wraps from the loop's end to its start while the key is held, so a short sample can sustain a pad or a bass note. Ticking it starts with a loop over the whole zone.</p>
+
+<ul>
+  <li><strong>Gate</strong> zones keep looping through the release, so a pad fades out on its loop.</li>
+  <li><strong>One-shot</strong> zones leave the loop when the key is let go and play on to the end (a release in the last few milliseconds of a pass finishes that pass first).</li>
+  <li>Playback runs from the start, so a loop may begin before the start; a loop that ends before the start is never reached. Loops shorter than 8 samples are ignored.</li>
+  <li>A crossfade of up to 10&nbsp;ms hides the wrap, so a loop does not click even when its ends do not line up. A sound whose level or tone changes still pulses once per pass; for a smooth sustain, loop a steady stretch.</li>
+</ul>
+
+<h3 id="tempo">Following the song tempo</h3>
+
+<p><strong>Follow song</strong> keeps a zone in time with the song: set <strong>Sample BPM</strong> to the sample's own tempo, and it plays <code>song BPM / sample BPM</code> times faster without changing its pitch. A drum loop recorded at 100&nbsp;BPM in a 125&nbsp;BPM song takes 0.8 times as long, and its hits land on the song's beats. The tempo is read every block, so notes follow tempo changes.</p>
+
+<figure>
+  <img src="../img/sampler-tempo.svg" width="720" height="364" alt="Measured level against time for four short pings recorded at 100 BPM, at song tempos of 100, 80 and 125 BPM: each ping starts on a line marking the song's beat and rises to the same level.">
+  <figcaption>Four pings recorded at 100&nbsp;BPM, measured at three song tempos. Each lands on its beat, keeps its attack and plays at its own pitch.</figcaption>
+</figure>
+
+<ul>
+  <li>Keys and Tune still set the pitch; tempo following only changes the length.</li>
+  <li>The sound is spliced from short overlapping pieces where the waveform matches, and a fresh piece starts on every hit, so drums keep their attacks and timing. Held tones stay clean; noise and long decays smear a little, more the further the tempos are apart.</li>
+  <li>It works from a quarter to four times the sample's tempo and holds at those limits. With no tempo from the host the zone plays at its own.</li>
+  <li>Switch it off for drum hits and anything that should keep its own length.</li>
+</ul>
+
+<h3 id="level">Level, velocity and choke groups</h3>
+
+<ul>
+  <li><strong>Gain</strong> sets the zone's level, <strong>Pan</strong> its balance (the law of a Music Maker track's pan). Type <code>C</code>, <code>30L</code> or <code>20R</code>.</li>
+  <li><strong>Velocity</strong> in the Level section is how much velocity sets the level: <code>level = gain · (1 − amount · (1 − velocity))</code>. At 100% half velocity plays at half level, at 0% every note plays full.</li>
+  <li><strong>Velocity</strong> in the Keys section is the range of velocities the zone answers: ranges 1–90 and 91–127 on the same keys make a soft and a hard layer.</li>
+  <li><strong>Choke</strong> groups zones that cut each other off, like open and closed hi-hats: a note starting in a group fades out (in 5&nbsp;ms) everything sounding in that group, its own zone's earlier notes included. Zones starting together on one key do not cut each other.</li>
+</ul>
+
+<h3 id="envelope">Envelope</h3>
+
+<ul>
+  <li><strong>Attack</strong> fades in in a straight line.</li>
+  <li><strong>Decay</strong> falls from full towards <strong>Sustain</strong>. A decay of 0 means no decay stage: the level holds at full and Sustain dims. Decaying to a sustain of 0% ends the note.</li>
+  <li><strong>Release</strong> fades a gate zone out after its key is let go.</li>
+  <li>Decay and release are curves that cover 60&nbsp;dB in their set time, so a 400&nbsp;ms release is inaudible well before 400&nbsp;ms. A release of 0 still fades over about a millisecond (<a href="technical.html#envelope">plot</a>).</li>
+</ul>
+
+<p>Besides the envelope, a zone fades in over 1&nbsp;ms when its start is inside the file and out over the last 2&nbsp;ms before its end, so cutting a sample anywhere never clicks.</p>
+
+<h2 id="layers">Layers</h2>
+
+<p>Every zone that answers a key and velocity plays, so overlapping zones sound together: a thicker kick, a noise burst under a snare.</p>
+
+<h2 id="live-edits">Editing while notes sound</h2>
+
+<ul>
+  <li><strong>Gain, pan, velocity amount, tune, root, envelope and choke group</strong> reach notes already sounding; level and pan glide there over about 5&nbsp;ms.</li>
+  <li><strong>Start, end, loop, mode and tempo</strong> apply from the next note.</li>
+  <li>Adding or removing zones lets sounding notes ring on. A note whose sample left the kit fades out over 5&nbsp;ms.</li>
+</ul>
+
+<p>Music Maker is not told about kit edits (the plugin framework has no way to say so), so it compares the Sampler's state itself to know the song changed; see <a href="../player/user-guide.html#files">Files and export</a>.</p>
+
+<h2 id="playing">Playing and output</h2>
+
+<ul>
+  <li><strong>32 voices</strong>, each layer of a key counting as one. A 33rd note fades out the oldest, a releasing one first, in 5&nbsp;ms.</li>
+  <li><strong>Volume</strong> glides over 20&nbsp;ms; <strong>Tune</strong> moves sounding notes too.</li>
+  <li><strong>MIDI:</strong> notes, the host's choke events, <em>All Sound Off</em> (CC&nbsp;120, silence at once) and <em>All Notes Off</em> (CC&nbsp;123, releases every note).</li>
+  <li>While its editor is open the plugin keeps running even when silent, so the key strip and Play always sound.</li>
+</ul>
+
+<p>To try a kit outside a song, load the bundled plugin in <a href="../tools.html#mm-try"><code>mm-try</code></a>:</p>
+
+<pre><code>cargo xtask bundle -p sampler --release
+cargo run -p standalone --release -- "target/bundled/Tumeric Sampler.clap"</code></pre>
+
+<h2 id="problems">Missing, unreadable and long files</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><em>no file chosen</em></td><td>The zone has no file yet.</td></tr>
+    <tr><td><em>file not found</em></td><td>Nothing at that path. Put the file back or choose another, then <em>Reload</em> if needed.</td></tr>
+    <tr><td><em>cannot read: &hellip;</em></td><td>Not a format the decoder understands (Ableton's own compressed aiff is one), or damaged.</td></tr>
+    <tr><td><em>the file has no audio</em></td><td>It decodes to nothing.</td></tr>
+    <tr><td><em>longer than 30 minutes</em></td><td>Files are kept whole in memory; cut it first.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Files with more than two channels play their first two. In a Music Maker song, samples inside the song's folder are stored relative to it, so the folder can be moved; a sample missing where the kit says is also looked for by name in the <code>samples/</code> folder beside the song (<a href="../host-engine/song-format.html#slot">song format</a>). Imported songs keep their samples there (<a href="../import/user-guide.html#continuing">continuing an imported song</a>).</p>
+
+<h2 id="kit-json">Writing kits by hand</h2>
+
+<p>A kit is plain JSON, so a script can write one, as the Ableton importer does. A <a href="#kit-files">kit file</a> is that JSON on its own, the easiest way to hand a kit to the Sampler. A kit with a kick and a looping pad:</p>
+
+<pre><code>{"zones": [
+  {"name": "Kick", "file": "samples/kick.wav",
+   "key_lo": 36, "key_hi": 36, "root": 36},
+  {"name": "Pad", "file": "/home/me/samples/pad.flac",
+   "key_lo": 48, "key_hi": 84, "root": 60,
+   "mode": "gate", "loop": {"start": 0.5, "end": 2.25},
+   "attack": 0.05, "release": 0.8, "gain_db": -6.0}
+]}</code></pre>
+
+<ul>
+  <li>The field names are in the <a href="#settings">settings table</a>. Units: times and positions in seconds (not milliseconds), <code>tune</code> in semitones, <code>gain_db</code> in dB, <code>pan</code> −1 to 1, <code>velocity</code> and <code>sustain</code> 0 to 1, keys 0–127. <code>end</code>, <code>loop</code> and <code>sample_bpm</code> are <code>null</code> when off; <code>mode</code> is <code>"one_shot"</code> or <code>"gate"</code>; <code>choke</code> 0 is none.</li>
+  <li>A missing field takes its default (keys 0–127, root 60, velocities 1–127, sustain 1, release 0.005, velocity amount 1, everything else 0 or off) and unknown fields are ignored, so the kick above is complete.</li>
+  <li>Paths: the plugin opens <code>file</code> as written, so its saved state wants absolute paths. Kit files and Music Maker's songs store paths inside their folder relative to it and resolve them before the plugin sees them.</li>
+  <li>Out-of-range values are clamped when the kit plays; at worst a zone is silent.</li>
+  <li>In the plugin's saved state the kit is the persisted field <code>kit</code>, a JSON string inside nih-plug's state JSON. In a song file that state is base64 inside the track's plugin slot (<a href="../host-engine/song-format.html#slot">song format</a>); <code>crates/als-import/src/plugin_state.rs</code> decodes and encodes it.</li>
+</ul>
+
+<p>The full contract, with every field's default, is the Sampler section of <code>ableton-import.md</code>.</p>
+
+<h2 id="ids">Parameter ids</h2>
+
+<p>Songs and the importer store the two parameters by id: <code>volume</code> (dB) and <code>tune</code> (semitones). They never change. Everything else is in the kit.</p>
+
+</main>
+</body>
+</html>

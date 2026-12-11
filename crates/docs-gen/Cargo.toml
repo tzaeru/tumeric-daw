@@ -1,0 +1,32 @@
+[package]
+name = "docs-gen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Regenerates the charts and editor screenshots in docs/img from the real DSP and editors"
+
+[dependencies]
+analysis.workspace = true
+bit-core.workspace = true
+bit-sfx.workspace = true
+chip-core.workspace = true
+chip-synth = { path = "../chip-synth" }
+fm-core.workspace = true
+fm-synth.workspace = true
+fx-core.workspace = true
+fx-plugins = { path = "../fx-plugins" }
+hound.workspace = true
+hybrid-synth = { path = "../hybrid-synth" }
+la-core.workspace = true
+la-synth = { path = "../la-synth" }
+nih_plug.workspace = true
+plugin-ui.workspace = true
+pluck-synth = { path = "../pluck-synth" }
+png = "0.18"
+sampler = { path = "../sampler" }
+sampler-core.workspace = true
+song.workspace = true
+sub-synth = { path = "../sub-synth" }
+vox-core = { path = "../vox-core" }
+vox-synth = { path = "../vox-synth" }

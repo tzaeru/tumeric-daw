@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Sampler works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sampler pages">
+    <span class="component">Tumeric Sampler</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Sampler works</h1>
+
+<p class="lede">All DSP lives in <code>crates/sampler-core</code>; <code>crates/sampler</code> maps the two parameters, carries the kit and draws the editor. This page gives the algorithms and the reasons for them; the <a href="user-guide.html">user guide</a> covers the controls and <a href="architecture.html">Code architecture</a> the threads and modules.</p>
+
+<h2 id="voice">One voice</h2>
+
+<p>Every zone that answers a note starts a <strong>voice</strong>. Per output sample:</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 124" role="img" aria-label="One voice, per output sample: the playhead gives a position in the file, the reader fetches the sound there, and the result is multiplied by the envelope, the channel gains and the start and choke fades, then added to the output.">
+  <defs>
+    <marker id="sv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="8" y="20" width="130" height="52" rx="6" class="box"/>
+  <text x="73" y="42" text-anchor="middle">playhead</text>
+  <text x="73" y="60" text-anchor="middle" class="sub">speed, or stretcher</text>
+  <rect x="166" y="20" width="176" height="52" rx="6" class="box"/>
+  <text x="254" y="42" text-anchor="middle">reader</text>
+  <text x="254" y="60" text-anchor="middle" class="sub">copy · Hermite · loop seam</text>
+  <rect x="370" y="20" width="100" height="52" rx="6" class="box"/>
+  <text x="420" y="42" text-anchor="middle">× envelope</text>
+  <text x="420" y="60" text-anchor="middle" class="sub">ADSR</text>
+  <rect x="498" y="20" width="146" height="52" rx="6" class="box"/>
+  <text x="571" y="42" text-anchor="middle">× gains</text>
+  <text x="571" y="60" text-anchor="middle" class="sub">level · velocity · pan</text>
+  <rect x="672" y="20" width="100" height="52" rx="6" class="box"/>
+  <text x="722" y="42" text-anchor="middle">× fades</text>
+  <text x="722" y="60" text-anchor="middle" class="sub">start · choke</text>
+  <line x1="138" y1="46" x2="165" y2="46" class="wire" marker-end="url(#sv-arrow)"/>
+  <line x1="342" y1="46" x2="369" y2="46" class="wire" marker-end="url(#sv-arrow)"/>
+  <line x1="470" y1="46" x2="497" y2="46" class="wire" marker-end="url(#sv-arrow)"/>
+  <line x1="644" y1="46" x2="671" y2="46" class="wire" marker-end="url(#sv-arrow)"/>
+  <line x1="722" y1="72" x2="722" y2="97" class="wire" marker-end="url(#sv-arrow)"/>
+  <text x="714" y="114" text-anchor="end" class="sub">added to the output</text>
+  <text x="152" y="14" text-anchor="middle" class="sub">position</text>
+</svg>
+<figcaption>One voice. Gains glide for 5&nbsp;ms after an edit; the end fade is part of the reader.</figcaption>
+</figure>
+
+<ol>
+  <li>The <strong>playhead</strong> moves by <code>speed</code> file frames per output sample, or, for a zone that follows the tempo, is a <a href="#stretch">stretcher</a> of overlapping grains.</li>
+  <li>The <strong>reader</strong> fetches the sound at that fractional position from the file or a <a href="#copies">band-limited copy</a>, wraps round the loop with the <a href="#seam">seam crossfade</a>, and fades out over the region's last 2&nbsp;ms.</li>
+  <li>The result is multiplied by the <a href="#envelope">envelope</a>, the channel gains, the 1&nbsp;ms start ramp and any choke fade, and added to the output.</li>
+</ol>
+
+<pre><code>speed = 2^((key − root + tune + global tune) / 12) · file rate / host rate</code></pre>
+
+<p>So a 44.1&nbsp;kHz file at its root on a 48&nbsp;kHz host reads 0.919 frames per output sample, and the pitch is right at any pair of rates. Mono files stay mono in memory and read as two equal channels.</p>
+
+<h2 id="interpolation">Interpolation</h2>
+
+<p>Positions between frames use 4-point, 3rd-order Hermite (Catmull-Rom) interpolation between frames <code>b</code> and <code>c</code>, with neighbours <code>a</code> and <code>d</code>:</p>
+
+<pre><code>c1 = (c − a) / 2
+c2 = a − 2.5 b + 2 c − d / 2
+c3 = (d − a) / 2 + 1.5 (b − c)
+out = ((c3 t + c2) t + c1) t + b</code></pre>
+
+<p>It passes through every frame and is exact on straight lines. Frames outside the file read as silence; inside a loop, frame indices wrap like positions, so it never reads past the loop's end into sound that will not play.</p>
+
+<h2 id="copies">Band-limited copies</h2>
+
+<p>Reading faster than one frame per output sample pushes partials past the host's Nyquist frequency, where they fold back as metallic aliases. So for samples some zone can play fast, the loader makes <strong>band-limited copies</strong> at a half, a quarter and an eighth of the file's rate (<code>mipmap.rs</code>), and a fast voice reads the copy that brings its speed back down:</p>
+
+<pre><code>level = the smallest k (0 to 3) with speed ≤ 1.5 · 2^k        level 0 is the file itself
+read the copy at position / 2^k, with the same interpolation</code></pre>
+
+<ul>
+  <li>Each copy is the one before through a <strong>half-band low-pass</strong>, keeping every other frame: a Kaiser-windowed sinc (β&nbsp;=&nbsp;8, 24 non-zero taps a side, DC gain exactly 1), flat within 0.01&nbsp;dB to 10&nbsp;kHz at 48&nbsp;kHz and at least 75&nbsp;dB down from 13.5&nbsp;kHz. It is centred, so frame <code>j</code> of a copy lines up with frame <code>2j</code> of the one before.</li>
+  <li>Switching at 1.5 rather than 2 leaves room for the filter's slope: between 1.5 and 2 only the top of a copy's band can fold, and it lands above two thirds of Nyquist.</li>
+  <li>Three copies keep playback clean up to 12 times the file's speed; faster still, the last copy aliases.</li>
+  <li>The copies cost 7/8 of the sample's memory again, so they are made only when a loaded zone's highest key, its tune and the global tune can read the file faster than 1.5. The loader thread makes them while loading and checks every 200&nbsp;ms whether a raised global tune or a new host rate needs more; voices choose their copy every block.</li>
+</ul>
+
+<figure>
+  <img src="../img/sampler-copies.svg" width="720" height="388" alt="Two spectra of a sample with partials at 1.5 and 9 kHz played two octaves up on a 48 kHz host: read from the file alone, peaks at 6 kHz and at 12 kHz, the alias; read from the band-limited copy, only the 6 kHz peak.">
+  <figcaption>Measured: two octaves up, the 9&nbsp;kHz partial lands at 36&nbsp;kHz, past the host's Nyquist frequency. From the file it folds back to 12&nbsp;kHz at full level; from the quarter-rate copy it is gone: the alias stays below −60&nbsp;dB and the wanted partial within 0.5&nbsp;dB.</figcaption>
+</figure>
+
+<h2 id="loops">Regions and loops</h2>
+
+<p>When a kit loads, each zone's start, end and loop become a <strong>region</strong> in whole frames (<code>Region::of</code>), clamped so playback is always defined: start and end inside the file, the end no earlier than the start, the loop ending at the end at the latest. A loop that ends before the start, or is shorter than 8 frames, is dropped; a loop may begin before the start.</p>
+
+<p>A voice reads with the loop on while its key is held, and through the release in gate mode. A one-shot that is let go leaves the loop at the next sample where no read is inside the seam, and plays on to the end.</p>
+
+<h3 id="seam">The seam crossfade</h3>
+
+<p>Unless a loop holds a whole number of cycles, wrapping straight from its end to its start makes the wave jump, which clicks once per pass. Over the last <code>crossfade</code> frames before the loop's end (up to 10&nbsp;ms, at most half the loop) the reader fades from the sound there to the sound that leads up to the loop's start:</p>
+
+<pre><code>weight = (position − (loop end − crossfade)) / crossfade            0 → 1
+out    = read(position) + (read(position − loop end + lead) − read(position)) · weight</code></pre>
+
+<p>At the wrap the output is entirely the sound just before <code>lead</code>, so the wave arrives at the loop's start the way the file itself does.</p>
+
+<figure>
+  <img src="../img/sampler-seam.svg" width="720" height="372" alt="A 400 Hz sine around a loop wrap, twice: wrapping straight back, the wave drops from a peak to zero in one sample; with the crossfade over the last 10 ms it dips a little in level and runs into the loop start without a jump.">
+  <figcaption>A 400&nbsp;Hz loop of 101.25 cycles around its wrap, measured. Without the crossfade the wave jumps from a peak to zero; with it, the shaded 10&nbsp;ms blend into what leads up to the loop start. Where the two sides are out of phase the blend dips in level for a moment, but it never steps.</figcaption>
+</figure>
+
+<p><code>lead</code> is normally the loop start. A loop that begins within one crossfade of the file's first frame has no sound before it, so the loader searches once (<code>seam.rs</code>) for a point within the loop's first second whose following sound best matches what follows the loop start (a weighted squared difference, the frames right after the seam weighing most; 32 points per candidate, then every frame for the best 8). For a steady tone that is a whole number of cycles on; for a drum loop, the next similar hit. A file too short to search keeps <code>lead</code> at the start with a shorter crossfade.</p>
+
+<h2 id="stretch">Tempo following</h2>
+
+<p>A zone with a sample BPM plays <code>tempo / sample BPM</code> times faster (held to 0.25–4) at an unchanged pitch. The voice separates the two with <strong>WSOLA</strong>, waveform-similarity overlap-add (<code>stretch.rs</code>), plus transient handling.</p>
+
+<h3>Grains</h3>
+
+<ul>
+  <li>The output is a chain of 40&nbsp;ms <strong>grains</strong> crossfading over 20&nbsp;ms with sin² and cos² curves, whose weights add to 1. Every grain reads the file at the voice's <code>speed</code>, which sets the pitch.</li>
+  <li>A <strong>nominal position</strong> moves through the file at the tempo's rate, <code>advance = tempo / sample BPM · file rate / host rate</code> frames per output sample: where the next grain should start for the content to keep time.</li>
+  <li>When a grain reaches full weight the next one starts near the nominal position, moved up to 8&nbsp;ms either way to where the file best continues what the fading grain is about to play: normalised cross-correlation over the crossfade's length, coarse on 48 points at every third offset working outward from the nominal position (so silence and steady tones keep it), then fine on 96 points around the best.</li>
+</ul>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 236" role="img" aria-label="Grain weights against output time over 120 ms: 40 ms grains crossfade into each other over 20 ms, back to back, until a takeover grain rises in 3 ms, 1 ms ahead of a transient at 75 ms, plays alone for 20 ms and crossfades into regular grains again.">
+  <line x1="40" y1="176" x2="760" y2="176" class="lane"/>
+  <line x1="40" y1="66" x2="760" y2="66" class="lane"/>
+  <text x="32" y="70" text-anchor="end" class="sub">1</text>
+  <text x="32" y="180" text-anchor="end" class="sub">0</text>
+  <text x="40" y="196" text-anchor="middle" class="sub">0</text>
+  <text x="160" y="196" text-anchor="middle" class="sub">20</text>
+  <text x="280" y="196" text-anchor="middle" class="sub">40</text>
+  <text x="400" y="196" text-anchor="middle" class="sub">60</text>
+  <text x="520" y="196" text-anchor="middle" class="sub">80</text>
+  <text x="640" y="196" text-anchor="middle" class="sub">100</text>
+  <text x="760" y="196" text-anchor="middle" class="sub">120 ms</text>
+  <line x1="490" y1="40" x2="490" y2="176" class="key"/>
+  <text x="496" y="36" class="key-text">transient</text>
+  <path d="M40,66 L46,66 L52,66 L58,66 L64,66 L70,66 L76,66 L82,66 L88,66 L94,66 L100,66 L106,66 L112,66 L118,66 L124,66 L130,66 L136,66 L142,66 L148,66 L154,66 L160,66 L166,66.7 L172,68.7 L178,72 L184,76.5 L190,82.1 L196,88.7 L202,96 L208,104 L214,112.4 L220,121 L226,129.6 L232,138 L238,146 L244,153.3 L250,159.9 L256,165.5 L262,170 L268,173.3 L274,175.3 L280,176.0" class="wire"/>
+  <path d="M160,176 L166,175.3 L172,173.3 L178,170 L184,165.5 L190,159.9 L196,153.3 L202,146 L208,138 L214,129.6 L220,121 L226,112.4 L232,104 L238,96 L244,88.7 L250,82.1 L256,76.5 L262,72 L268,68.7 L274,66.7 L280,66 L286,66.7 L292,68.7 L298,72 L304,76.5 L310,82.1 L316,88.7 L322,96 L328,104 L334,112.4 L340,121 L346,129.6 L352,138 L358,146 L364,153.3 L370,159.9 L376,165.5 L382,170 L388,173.3 L394,175.3 L400,176.0" class="wire"/>
+  <path d="M280,176 L286,175.3 L292,173.3 L298,170 L304,165.5 L310,159.9 L316,153.3 L322,146 L328,138 L334,129.6 L340,121 L346,112.4 L352,104 L358,96 L364,88.7 L370,82.1 L376,76.5 L382,72 L388,68.7 L394,66.7 L400,66 L406,66.7 L412,68.7 L418,72 L424,76.5 L430,82.1 L436,88.7 L442,96 L448,104 L454,112.4 L460,121 L463,125.3 L466,129.6 L469,136.7 L472,147.5 L475,159 L478,168.5 L481,174.2 L484,176.0" class="wire"/>
+  <path d="M400,176 L406,175.3 L412,173.3 L418,170 L424,165.5 L430,159.9 L436,153.3 L442,146 L448,138 L454,129.6 L460,121 L463,116.7 L466,112.4 L469,112.7 L472,122 L475,138 L478,156 L481,170.4 L484,176.0" class="wire"/>
+  <path d="M466,176 L469,168.6 L472,148.5 L475,121 L478,93.5 L481,73.4 L484,66 L487,66 L490,66 L493,66 L499,66 L505,66 L511,66 L517,66 L523,66 L529,66 L535,66 L541,66 L547,66 L553,66 L559,66 L565,66 L571,66 L577,66 L583,66 L589,66 L595,66 L601,66 L607,66.2 L613,67.5 L619,70.2 L625,74.1 L631,79.2 L637,85.3 L643,92.3 L649,100 L655,108.2 L661,116.7 L667,125.3 L673,133.8 L679,142 L685,149.7 L691,156.7 L697,162.8 L703,167.9 L709,171.8 L715,174.5 L721,175.8 L724,176.0" class="key"/>
+  <path d="M604,176 L610,175.3 L616,173.3 L622,170 L628,165.5 L634,159.9 L640,153.3 L646,146 L652,138 L658,129.6 L664,121 L670,112.4 L676,104 L682,96 L688,88.7 L694,82.1 L700,76.5 L706,72 L712,68.7 L718,66.7 L724,66 L730,66.7 L736,68.7 L742,72 L748,76.5 L754,82.1 L760,88.7" class="wire"/>
+  <text x="100" y="56" text-anchor="middle" class="sub">alone at first</text>
+  <text x="280" y="40" text-anchor="middle">40 ms grains, 20 ms crossfades</text>
+  <text x="280" y="56" text-anchor="middle" class="sub">each starts where the file matches best, ±8 ms</text>
+  <text x="604" y="56" text-anchor="middle" class="sub">takeover: in 3 ms, then alone</text>
+  <text x="400" y="222" text-anchor="middle" class="sub">output time; weights of the grains that are mixed</text>
+</svg>
+<figcaption>How the grains are mixed (schematic, at the real times). Every grain reads the file at the note's pitch; where each one starts in the file is what follows the tempo.</figcaption>
+</figure>
+
+<h3 id="transients">Transients</h3>
+
+<p>Plain WSOLA smears drums: slowing down repeats pieces of an attack, speeding up skips into one. So the loader marks where sounds start, once per file (<code>find_transients</code>):</p>
+
+<ul>
+  <li>the mono mix is cut into 2.5&nbsp;ms windows, and each window's energy, of the sound and of its first difference (which finds a hi-hat over a kick's tail), is compared with the 8 windows before it;</li>
+  <li>a window more than 8 times louder, and within 40&nbsp;dB of the file's loudest, starts a sound, at its first sample reaching half the window's peak; starts closer than 30&nbsp;ms count as one.</li>
+</ul>
+
+<p>When the nominal position comes within 4&nbsp;ms of the next transient, a <strong>takeover</strong> grain fades in over 3&nbsp;ms on top of the others, reaching full weight 1&nbsp;ms before the hit. It plays the hit whole and on time, then alone for 20&nbsp;ms before the regular chain resumes. Regular grains may not start inside that attack, nor so late that they would play the next transient before its takeover; where transients are too tight for both, a grain repeats some of the last one's tail rather than play the next hit early.</p>
+
+<figure>
+  <img src="../img/sampler-tempo.svg" width="720" height="364" alt="Three plots of measured level against time for four pings recorded at 100 BPM, played at 100, 80 and 125 BPM. Each ping starts exactly on a thin beat line and reaches the same level; at 80 BPM a small second bump appears in each ping's tail.">
+  <figcaption>Pings recorded at 100&nbsp;BPM, measured at three song tempos. Slowed down to 80&nbsp;BPM, each decay shows a small bump where a piece of it is played twice.</figcaption>
+</figure>
+
+<h3>Loops, tempo changes and limits</h3>
+
+<ul>
+  <li>Inside a loop positions wrap, and the next transient is looked for round the loop.</li>
+  <li><code>advance</code> is computed every block from the host's tempo, so a tempo change takes effect from the next block. With no tempo from the host the ratio is 1.</li>
+  <li>The stretcher is a handful of numbers and three read positions; grains read straight from the sample, so it needs no buffers.</li>
+  <li>Limits: very low notes leave few cycles in a 40&nbsp;ms grain to match, so their splices are rougher; noise and reverb tails have nothing to match and blur slightly; large ratios repeat or skip more of every decay.</li>
+</ul>
+
+<h2 id="envelope">Envelope</h2>
+
+<figure>
+  <img src="../img/sampler-envelope.svg" width="720" height="410" alt="A measured envelope on linear and decibel scales: a straight rise, a curved fall to the sustain level, and from the key's release at 0.7 s a straight line in decibels down to −60 dB a little after 1.04 s, where the output stops.">
+  <figcaption>Attack 50&nbsp;ms, decay 300&nbsp;ms to a 40% sustain, release 400&nbsp;ms, measured on a gate zone held for 0.7&nbsp;s.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Attack</strong> rises in a straight line, <code>1 / (attack · rate)</code> per sample; under one sample, the note starts at full level.</li>
+  <li><strong>Decay</strong> closes in on the sustain level exponentially, the distance shrinking by <code>c = exp(ln(0.001) / (time · rate))</code> per sample: 60&nbsp;dB over the decay time. It holds once within 0.001 of the distance it had to cover. A decay of 0 skips the stage; decaying to a sustain of 0 ends the voice.</li>
+  <li><strong>Release</strong> multiplies the level by its own <code>c</code> each sample, a straight line in decibels, and the voice ends at 0.001 (−60&nbsp;dB). Decay and release last at least 1&nbsp;ms.</li>
+  <li>An edit carries the stage and level on with the new rates; a changed sustain is approached the way the decay approaches it, without a step.</li>
+</ul>
+
+<p>Other fades: a 1&nbsp;ms linear ramp at the start when the region starts inside the file, a linear fade over the region's last 2&nbsp;ms (or half the region) when not looping, 5&nbsp;ms linear fades for choked and stolen voices, and a 5&nbsp;ms one-pole glide for level and pan after an edit.</p>
+
+<h2 id="voices">Voices</h2>
+
+<ul>
+  <li><strong>Note on:</strong> the velocity (0–1) becomes MIDI 1–127 to match zones' velocity ranges. Choke groups are handled first: every voice sounding in the group of any answering zone gets its 5&nbsp;ms fade; then a voice starts for every zone that answers and has a sample, so layers in one group do not cut each other.</li>
+  <li><strong>Gains:</strong> <code>level = 10^(gain/20) · (1 − amount · (1 − velocity))</code>, then the balance pan: left <code>· (1 − max(pan, 0))</code>, right <code>· (1 + min(pan, 0))</code>.</li>
+  <li><strong>Polyphony:</strong> 32 voices sound; a note beyond that fades out the oldest, a releasing one first. Fading voices still need a slot, so there are 64 slots and even 32 new notes at once steal with fades. Only when all 64 are busy is a voice cut at once: the quietest of those already fading or releasing (the oldest on a tie), else the oldest held one.</li>
+  <li><strong>Note off</strong> releases a gate voice and ends a one-shot's looping; host <strong>choke events</strong> fade every voice on their key; <em>All Notes Off</em> releases everything; <em>All Sound Off</em> and <code>reset</code> silence at once.</li>
+</ul>
+
+<h2 id="new-kits">A new kit while notes sound</h2>
+
+<p>Every edit produces a new loaded kit, which the audio thread takes at the start of a block (<a href="architecture.html#data-flow">how</a>). Samples are shared between kits, so a voice finds its sample in the new kit by identity, not by file name:</p>
+
+<ul>
+  <li>its sample is there and the kit has as many zones, with the voice's zone still playing that sample: the voice takes on the zone's level, pan, velocity amount, pitch, envelope and choke group, but keeps its region, mode and tempo following, since changing those would jump inside the sound;</li>
+  <li>its sample is there but the zones changed: it plays on unchanged;</li>
+  <li>its sample is gone: it fades out over 5&nbsp;ms reading from the old kit, which is kept until the last such voice ends (a newer kit waits in the mailbox meanwhile).</li>
+</ul>
+
+<h2 id="decoding">Decoding</h2>
+
+<ul>
+  <li>symphonia decodes whole files off the audio thread: wav, flac, mp3, Ogg Vorbis and aiff, gapless (an mp3's encoder delay and padding are trimmed from its LAME tag; an Ogg stream ends at its last page's sample position). Damaged packets are skipped. A file that cannot be opened or decoded reports why, also when its header makes symphonia panic (a WAV claiming 0&nbsp;Hz), which is caught.</li>
+  <li>Mono stays mono; more channels keep the first two; a file that turns from mono to stereo midway becomes stereo.</li>
+  <li>Files longer than 30 minutes are refused, from the length the header announces and again while decoding, so a huge file never fills memory (<code>decode_file_up_to</code> takes another limit).</li>
+  <li>Decoding also makes the waveform overview (the lowest and highest sample of 2048 slices) and finds the transients.</li>
+  <li>The loader keeps decoded files between loads, recognising a changed file by size and modification time, and drops files no zone uses.</li>
+</ul>
+
+<h2 id="realtime">Real-time safety</h2>
+
+<p>The audio thread never allocates, frees, locks or does I/O:</p>
+
+<ul>
+  <li>Voices live in a fixed array of 64 slots; a voice is plain data, and the splice search keeps its reference points on the stack.</li>
+  <li>Kits arrive through a lock-free mailbox of atomic pointer swaps, and the audio thread hands replaced kits back through it for the loader thread to free. If the hand-back slots are full, it keeps the old kit until a later block.</li>
+  <li>The editor's keys arrive as two 128-bit sets of atomic flags (pressed, released) swapped once per block; the host rate and global tune go to the loader as two atomic stores per block.</li>
+  <li><code>tests/sampler/realtime.rs</code> counts allocations through a global allocator while the sampler plays notes, chokes, loops, tempo following, tempo and tune changes, a kit swap and more notes than slots; nih-plug's <code>assert_process_allocs</code> checks the plugin's whole <code>process</code> in debug builds.</li>
+</ul>
+
+<p>Loading (decoding, copies, transients) is the slow part, on the loader thread: that is why an edit to a large file takes a moment to be heard while playback carries on.</p>
+
+<h2 id="tests">What the tests pin</h2>
+
+<p><code>crates/sampler-core/tests/sampler/</code> decode files and play the sampler. Keep these true:</p>
+
+<ul>
+  <li><strong>decoding:</strong> WAV, AIFF, FLAC, Ogg Vorbis and MP3 at their own rates and pitches, mono kept mono, the compressed ones gapless;</li>
+  <li><strong>real time:</strong> no allocation while playing, swapping kits and stretching.</li>
+</ul>
+
+</main>
+</body>
+</html>

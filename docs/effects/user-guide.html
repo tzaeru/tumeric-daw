@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Effects user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Effects pages">
+    <span class="component">Tumeric Effects</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Effects: user guide</h1>
+
+<p class="lede">Everyday effects in one CLAP bundle, <em>Tumeric Effects</em>. Each is its own plugin, stereo in and out, with few controls in plain units. The Ducker, the Compressor and the Voice can also listen to another track, their <a href="#sidechain-input">sidechain</a>.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Plugin</th><th>For</th><th>CLAP id</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#filter">Filter</a></td><td>Sweeps, wah, thinning a part, a resonant edge</td><td><code>tumeric-quest.fx.filter</code></td></tr>
+    <tr><td><a href="#delay">Delay</a></td><td>Echoes in milliseconds or note steps, ping-pong, tape wobble</td><td><code>tumeric-quest.fx.delay</code></td></tr>
+    <tr><td><a href="#reverb">Reverb</a></td><td>Rooms and halls</td><td><code>tumeric-quest.fx.reverb</code></td></tr>
+    <tr><td><a href="#vintage-reverb">Vintage Reverb</a></td><td>The grainy late-80s digital reverb of the MT-32 era</td><td><code>tumeric-quest.fx.vintage-reverb</code></td></tr>
+    <tr><td><a href="#ambience">Ambience</a></td><td>A warm, wistful wash made of the mids, swelling in slowly</td><td><code>tumeric-quest.fx.ambience</code></td></tr>
+    <tr><td><a href="#chorus">Chorus</a></td><td>Chorus, ensemble, flanging, vibrato</td><td><code>tumeric-quest.fx.chorus</code></td></tr>
+    <tr><td><a href="#tremolo">Tremolo</a></td><td>Tremolo and auto-pan, free or locked to the beat</td><td><code>tumeric-quest.fx.tremolo</code></td></tr>
+    <tr><td><a href="#tape">Tape</a></td><td>Worn tape: wow, flutter, saturation, a dull top, hiss</td><td><code>tumeric-quest.fx.tape</code></td></tr>
+    <tr><td><a href="#drive">Drive</a></td><td>Saturation, distortion, wavefolding, octave-up fuzz</td><td><code>tumeric-quest.fx.drive</code></td></tr>
+    <tr><td><a href="#compressor">Compressor</a></td><td>Evening out levels, punch, parallel squash, limiting, sidechain compression</td><td><code>tumeric-quest.fx.compressor</code></td></tr>
+    <tr><td><a href="#ducker">Ducker</a></td><td>A bass that makes room for the kick, the pumping of dance music</td><td><code>tumeric-quest.fx.ducker</code></td></tr>
+    <tr><td><a href="#eq">EQ</a></td><td>Cuts, shelves and one bell</td><td><code>tumeric-quest.fx.eq</code></td></tr>
+    <tr><td><a href="#utility">Utility</a></td><td>Gain, balance, stereo width</td><td><code>tumeric-quest.fx.utility</code></td></tr>
+    <tr><td><a href="#pitch">Pitch</a></td><td>Harmonies, thickening, echoes that climb or fall in pitch</td><td><code>tumeric-quest.fx.pitch</code></td></tr>
+    <tr><td><a href="#voice">Voice</a></td><td>A recorded voice made more feminine or masculine, deeper, darker or breathier, moved in pitch, and gently tuned to another track's notes</td><td><code>tumeric-quest.fx.voice</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="common">What they share</h2>
+
+<ul>
+  <li id="presets"><strong>Presets:</strong> the preset bar under the title is the one every Tumeric plugin has (<a href="../plugin-ui.html#presets">plugin-ui</a>): <strong>◀ ▶</strong> step through the factory presets and then yours, <strong>Save</strong>, <strong>Save As</strong> and <strong>Init</strong>. Factory presets are starting points: files in <code>crates/fx-plugins/presets/&lt;effect&gt;/</code>, each beginning with a comment on how it is built. User presets are kept per effect, in <code>$TUMERIC_FX_&lt;EFFECT&gt;_PRESETS</code> (<code>$TUMERIC_FX_VINTAGE_REVERB_PRESETS</code>, for example), else <code>$XDG_DATA_HOME/tumeric-daw/fx-&lt;effect&gt;/presets</code> (<code>fx-delay</code>, <code>fx-vintage-reverb</code>…), else the same under <code>~/.local/share</code>. The project remembers which preset is loaded.</li>
+  <li><strong>Knobs:</strong> drag up or down (<kbd>Shift</kbd> for ten times finer steps), double-click or <kbd>Ctrl</kbd>+click to reset, mouse wheel to step, hover for a hint. Selectors and switches sit on the line above the knobs.</li>
+  <li><strong>Knob curves:</strong> frequencies, and times and rates that span decades, turn roughly logarithmically, with the geometric middle of the range at 12 o'clock: 632&nbsp;Hz on a 20&nbsp;Hz – 20&nbsp;kHz knob, 2&nbsp;s on Reverb Decay. Knobs that start at zero or have a middle of their own put a chosen value there, such as 250&nbsp;ms for Delay and Pitch Time, 25&nbsp;ms for the reverbs' Predelay, 400&nbsp;ms for Ambience Bloom and 8&nbsp;ms for Chorus Delay.</li>
+  <li><strong>Every knob glides</strong>, over 20&nbsp;ms unless its section says otherwise, so automation and knob turns never step the sound. Frequencies glide evenly in pitch. Knobs that move a delay (echo times, predelays, Bloom) crossfade to the new delay instead of sliding, which would bend the pitch. Selectors and switches act at once, except those whose sections give a crossfade, and the Sync switches, which move a time as its knob would. <a href="technical.html#smoothing">How it works</a> lists every control.</li>
+  <li><strong>Mix</strong> is a dry/wet crossfade: 0% is the input untouched, 100% only the effect.</li>
+  <li id="sidechain-input"><strong>Sidechain:</strong> the Ducker, the Compressor and the Voice have a second stereo input, <em>Sidechain</em>, for another track's sound to react to. In Music Maker, choose that track on the <em>Sidechain</em> line under the effect's row in the track panel (<a href="../player/user-guide.html#sidechains">Sidechains</a>); the effect then hears it after that track's own effects, and before its fader unless that list says <em>After its fader</em>. With no track picked the sidechain is silent: the Ducker leaves the sound alone, the Compressor with its Sidechain switch on does not compress, and the Voice tuned to the sidechain does not tune.</li>
+  <li><strong>Latency:</strong> four effects delay their whole output, dry signal included: Pitch by 2 samples, Drive by 4, Tape by about 7&nbsp;ms, Voice by 20&nbsp;ms. They report it to the host, and Music Maker makes up for it: every other track waits as long, in the player and in exports, so the tracks stay in step (<a href="../player/user-guide.html#latency">Plugins that take time</a>).</li>
+  <li><strong>Tails:</strong> Delay, the three reverbs, Chorus, Pitch, Tape and Voice tell the host how long they keep sounding after the input stops, so an <a href="../player/user-guide.html#files">export</a> renders their echoes and decay to the end.</li>
+  <li id="sync"><strong>Sync:</strong> where a time or rate is musical, a <em>Sync</em> switch turns its knob into a note value at the host's tempo, tempo changes included:
+    <ul>
+      <li>Filter's LFO and Tremolo's rate: one cycle per division, 8 bars to 1/64 with dotted and triplet values; Chorus's sweep the same from 8 bars to 1/16. While the host plays, the cycle lines up with the song position.</li>
+      <li>Delay's and Pitch's times: whole steps of 1/16, 1/16T, 1/32 or 1/64 (<em>Steps of</em>).</li>
+      <li>The three reverbs' Predelay: none, or 1/64 to 1/8 with triplets. Vintage Reverb has a second Sync for Tap Delay's echo spacing.</li>
+    </ul>
+    Sync is off by default, except the Delay's. Envelopes, the compressor's times, wobble, drift, wow and flutter have none.</li>
+  <li><strong>Broken input</strong> (a NaN or infinite sample from a misbehaving plugin before them) comes out as silence and leaves no trace.</li>
+  <li>Values are shown in their units (dB, Hz, ms, %); type a value into a host's field the same way (<code>2.5 kHz</code>, <code>-6</code>, <code>50%</code>).</li>
+</ul>
+
+<p>To try one by ear, bundle the plugins and start <a href="../tools.html#mm-try"><code>mm-try</code></a> with the bundle and the plugin's id; it plays Tumeric FM into the effect:</p>
+
+<pre><code>cargo xtask bundle -p fm-synth -p fx-plugins --release
+cargo run -p standalone --release -- "target/bundled/Tumeric Effects.clap" tumeric-quest.fx.delay</code></pre>
+
+<h2 id="filter">Filter</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-filter-editor.png" width="601" height="236" alt="The Tumeric Filter editor: Filter, LFO and Output sections under the title and the preset bar.">
+  <figcaption>The editor at its defaults: a gentle 1&nbsp;kHz low-pass, LFO at rest.</figcaption>
+</figure>
+
+<p>A resonant multi-mode filter with soft drive in front and an LFO that swings the cutoff.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Type</td><td>LP, HP, BP, Notch</td><td>LP</td><td><code>type</code></td></tr>
+    <tr><td>Slope</td><td>12, 24 dB/octave</td><td>12</td><td><code>slope</code></td></tr>
+    <tr><td>Cutoff</td><td class="nowrap">20 Hz – 20 kHz</td><td>1 kHz</td><td><code>cutoff</code></td></tr>
+    <tr><td>Resonance</td><td>0–100%</td><td>10%</td><td><code>res</code></td></tr>
+    <tr><td>Drive</td><td>0–24 dB</td><td>0 dB</td><td><code>drive</code></td></tr>
+    <tr><td>LFO Wave</td><td>Sine, Tri, Sqr, S&amp;H</td><td>Sine</td><td><code>lfo_wave</code></td></tr>
+    <tr><td>LFO Sync</td><td>on, off</td><td>off</td><td><code>lfo_sync</code></td></tr>
+    <tr><td>LFO Amount</td><td>0–4 octaves</td><td>0</td><td><code>lfo_amt</code></td></tr>
+    <tr><td>LFO Rate</td><td class="nowrap">0.01–20 Hz</td><td>1 Hz</td><td><code>lfo_rate</code></td></tr>
+    <tr><td>LFO Rate, synced</td><td>8 bars – 1/64</td><td>1/1</td><td><code>lfo_div</code></td></tr>
+    <tr><td>LFO Stereo</td><td>0–180°</td><td>0°</td><td><code>lfo_stereo</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-filter.svg" width="720" height="486" alt="Measured gain against frequency: the four filter types at 1 kHz, each at 12 and 24 dB per octave, and the 12 dB low-pass at four resonances, its peak growing to about +28 dB.">
+  <figcaption>Measured at 48&nbsp;kHz with the cutoff at 1&nbsp;kHz. At resonance 0 the low- and high-pass are 3&nbsp;dB down at the cutoff with no bump.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Type:</strong> low-pass darkens, high-pass thins, band-pass keeps a band around the cutoff (at unity gain), notch removes one. <strong>Slope</strong> 24&nbsp;dB/octave cuts twice as steeply and narrows the band-pass and notch. Switching either crossfades over 15&nbsp;ms.</li>
+  <li><strong>Resonance</strong> raises a peak at the cutoff: about +12&nbsp;dB at 50% and +28&nbsp;dB at 100% (at 24&nbsp;dB/octave up to 5&nbsp;dB less), where it rings but never oscillates on its own. It also narrows the band-pass and notch.</li>
+  <li><strong>Drive</strong> saturates the input (tanh) before the filter, adding harmonics that the filter then shapes. 0&nbsp;dB is exactly clean. The level is not compensated: quiet input comes out louder by up to the drive amount.</li>
+  <li><strong>LFO Amount</strong> swings the cutoff up and down by this many octaves: 1 octave at 1&nbsp;kHz sweeps 500&nbsp;Hz to 2&nbsp;kHz. With <strong>Sync</strong>, a 1/1 cycle starts on every bar.</li>
+  <li><strong>LFO Stereo</strong> offsets the right channel's LFO. At 180° the cutoff opens on one side as it closes on the other.</li>
+  <li><strong>Waves:</strong> sine and triangle sweep smoothly; square jumps between two cutoffs; S&amp;H jumps to a new random cutoff each cycle.</li>
+</ul>
+
+<p><strong>Tips.</strong> Low-pass with 30–60% resonance, LFO synced to 1/8 or 1/16, for a rhythmic wah. A slow sine on a notch at 24&nbsp;dB is a one-notch phaser. Band-pass around 1–2&nbsp;kHz with some drive sounds like a phone or a radio. A 24&nbsp;dB high-pass at 100–200&nbsp;Hz clears the low end of pads and reverbs.</p>
+
+<h2 id="delay">Delay</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-delay-editor.png" width="655" height="236" alt="The Tumeric Delay editor: Time, Echoes and Output sections, the Left and Right knobs showing 3/16.">
+  <figcaption>The defaults: synced echoes every dotted eighth (3/16) on both sides, 40% feedback.</figcaption>
+</figure>
+
+<p>A stereo echo with its times in note steps or milliseconds, filters on the repeats, ping-pong and tape-like wobble.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Sync</td><td>on, off</td><td>on</td><td><code>sync</code></td></tr>
+    <tr><td>Steps of</td><td>1/16, 1/16T, 1/32, 1/64</td><td>1/16</td><td><code>grid</code></td></tr>
+    <tr><td>Left, Right, synced</td><td>1–32 steps</td><td>3 (3/16)</td><td><code>steps_l</code>, <code>steps_r</code></td></tr>
+    <tr><td>Left, Right, in ms</td><td class="nowrap">1–2000 ms</td><td>250 ms</td><td><code>ms_l</code>, <code>ms_r</code></td></tr>
+    <tr><td>Ping-pong</td><td>on, off</td><td>off</td><td><code>pingpong</code></td></tr>
+    <tr><td>Feedback</td><td>0–99%</td><td>40%</td><td><code>feedback</code></td></tr>
+    <tr><td>Low cut</td><td class="nowrap">Off (20 Hz) – 20 kHz</td><td>Off</td><td><code>lowcut</code></td></tr>
+    <tr><td>High cut</td><td class="nowrap">20 Hz – Off (20 kHz)</td><td>Off</td><td><code>highcut</code></td></tr>
+    <tr><td>Wobble</td><td>0–100%</td><td>0%</td><td><code>wobble</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>30%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Sync</strong> on: the times are steps of a note value at the host tempo. In sixteenths, 2/16 is an eighth, 3/16 a dotted eighth, 4/16 a quarter, 16/16 a bar. Echoes stop getting longer at 8&nbsp;s, which only the longest settings reach below 60&nbsp;BPM.</li>
+  <li><strong>Steps of</strong> sets the note value of a step, for both sides, and the knobs show it: <em>1/16T</em> counts sixteenth-note triplets (2/16T is an eighth-note triplet), <em>1/32</em> thirty-seconds (3/32 is a dotted sixteenth), <em>1/64</em> sixty-fourths for very short, comb-like repeats. It is dimmed while Sync is off.</li>
+  <li><strong>Left and Right</strong> have their own times. Slightly different times (3/16 and 4/16, or 240 and 260&nbsp;ms) spread the echoes across the stereo field.</li>
+  <li><strong>Changing a time</strong>, by hand, by automation or by a tempo change, crossfades to the new echo over 40&nbsp;ms.</li>
+  <li><strong>Feedback</strong> is how much of each echo comes back: at 50% each repeat is half as loud as the one before (−6&nbsp;dB).</li>
+  <li><strong>Ping-pong:</strong> the input enters on the left (both channels mixed), and every echo crosses to the other side: left after the Left time, right after the Right time after that, and so on.</li>
+  <li><strong>Low cut and High cut</strong> filter every echo, 12&nbsp;dB/octave, so each repeat comes back thinner and darker than the last. At the ends of their range they read <em>Off</em> and are bypassed, so every echo is an exact copy; moving one away fades it in over 10&nbsp;ms.</li>
+  <li><strong>Wobble</strong> drifts each side's delay time slowly and at random, up to ±3&nbsp;ms at 100%, so the echoes waver in pitch like a worn tape machine.</li>
+</ul>
+
+<p><strong>Tips.</strong> Slapback: 80–120&nbsp;ms, no feedback, Mix 20–30%. Dub: feedback 70–90%, High cut 2–3&nbsp;kHz, Low cut 200–400&nbsp;Hz, a little Wobble, then ride the Feedback. Ping-pong at 3/16 with 30% feedback is the classic bouncing echo. On its own track as a send, set Mix to 100%.</p>
+
+<h2 id="reverb">Reverb</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-reverb-editor.png" width="538" height="236" alt="The Tumeric Reverb editor: Room, Tone and Output sections.">
+  <figcaption>The defaults: a 2&nbsp;s room at 25% mix.</figcaption>
+</figure>
+
+<p>An algorithmic reverb, from a small room to a long hall.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Decay</td><td>0.2–20 s</td><td>2 s</td><td><code>decay</code></td></tr>
+    <tr><td>Size</td><td>0–100%</td><td>50%</td><td><code>size</code></td></tr>
+    <tr><td>Predelay</td><td>0–250 ms</td><td>10 ms</td><td><code>predelay</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>sync</code></td></tr>
+    <tr><td>Predelay, synced</td><td>None, 1/64 – 1/8</td><td>1/64</td><td><code>predelay_div</code></td></tr>
+    <tr><td>Damping</td><td class="nowrap">500 Hz – 20 kHz</td><td>6 kHz</td><td><code>damp</code></td></tr>
+    <tr><td>Low Cut</td><td class="nowrap">20 Hz – 2 kHz</td><td>100 Hz</td><td><code>lowcut</code></td></tr>
+    <tr><td>Width</td><td>0–100%</td><td>100%</td><td><code>width</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>25%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-reverb.svg" width="720" height="300" alt="Energy decay curves for decay settings of 0.5, 2 and 6 seconds: three nearly straight lines in decibels, each crossing −60 dB close to a dot at its setting.">
+  <figcaption>Measured on the impulse response with the damping open: each tail falls 60&nbsp;dB in close to its Decay time (the dots).</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Decay</strong> is the time the tail takes to fall 60&nbsp;dB, whatever the Size.</li>
+  <li><strong>Size</strong> changes the room, not the length: larger rooms have sparser, slower-building reflections and a softer onset. It glides over 100&nbsp;ms; moving it while a tail rings bends that tail's pitch a little.</li>
+  <li><strong>Predelay</strong> is a gap before the reverb starts; 20–40&nbsp;ms keeps a voice or lead clear of its own reverb. A change crossfades to the new gap over 50&nbsp;ms. With <strong>Sync</strong> it is none, 1/64, 1/32T, 1/32, 1/16T, 1/16, 1/8T or 1/8 (1/64 is 31&nbsp;ms at 120&nbsp;BPM, 1/16 125&nbsp;ms), at most 1&nbsp;s.</li>
+  <li><strong>Damping</strong> is where highs start dying sooner than lows, as in a real room. Low settings are dark and woolly; 20&nbsp;kHz is bright and metallic.</li>
+  <li><strong>Low Cut</strong> filters the reverb's input, 12&nbsp;dB/octave, keeping bass out of the tail. The dry signal keeps its bass.</li>
+  <li><strong>Width</strong> narrows the tail: 0% is mono. The dry signal is left alone.</li>
+  <li><strong>Mix:</strong> the reverb alone is about as loud as its input, so 15–30% is a clear room; as a send, 100%.</li>
+</ul>
+
+<p><strong>Tips.</strong> Small room: Size 10–30%, Decay 0.4–0.8&nbsp;s. Hall: Size 70–100%, Decay 2–4&nbsp;s, Damping 4–6&nbsp;kHz. Ambient wash: Decay 8–20&nbsp;s, Mix 40–60%, Low Cut 200–400&nbsp;Hz so it stays clear.</p>
+
+<h2 id="vintage-reverb">Vintage Reverb</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-vintage-reverb-editor.png" width="764" height="236" alt="The Tumeric Vintage Reverb editor: Reverb, Predelay, Era and Output sections, the Sync beside Mode dimmed in Room.">
+  <figcaption>The defaults: the MT-32's Room at 1.5&nbsp;s, 12 bits at 32&nbsp;kHz, 25% mix.</figcaption>
+</figure>
+
+<p>The grainy, slightly metallic digital reverb of late-80s units such as the Roland MT-32. It is not a clean reverb with a bit-crusher after it: the reverb itself runs at a low sample rate with few bits, so its tail is grainy all the way through and ends a little abruptly, as the hardware's did.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Mode</td><td>Room, Hall, Plate, Tap Delay</td><td>Room</td><td><code>mode</code></td></tr>
+    <tr><td>Time</td><td>0.2–10 s</td><td>1.5 s</td><td><code>time</code></td></tr>
+    <tr><td>Echo Sync (Tap Delay)</td><td>on, off</td><td>off</td><td><code>tap_sync</code></td></tr>
+    <tr><td>Echoes, synced (Tap Delay)</td><td>1/32 – 1/4</td><td>1/8</td><td><code>tap_div</code></td></tr>
+    <tr><td>Predelay</td><td>0–250 ms</td><td>0 ms</td><td><code>predelay</code></td></tr>
+    <tr><td>Predelay Sync</td><td>on, off</td><td>off</td><td><code>predelay_sync</code></td></tr>
+    <tr><td>Predelay, synced</td><td>None, 1/64 – 1/8</td><td>None</td><td><code>predelay_div</code></td></tr>
+    <tr><td>Bits</td><td>8–16</td><td>12</td><td><code>bits</code></td></tr>
+    <tr><td>Rate</td><td class="nowrap">10–40 kHz</td><td>32 kHz</td><td><code>rate</code></td></tr>
+    <tr><td>Tone</td><td class="nowrap">1–16 kHz</td><td>8 kHz</td><td><code>tone</code></td></tr>
+    <tr><td>Width</td><td>0–100%</td><td>100%</td><td><code>width</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>25%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-vintage-reverb.svg" width="720" height="520" alt="Top: each mode's response to a short burst, Room, Hall and Plate as grainy falling lines and Tap Delay as separate spikes about 87 ms apart. Bottom: the Room's decay at 8, 12 and 16 bits, where fewer bits end the tail sooner, and the Plate's spectrum at four rates, where a lower rate cuts the treble lower.">
+  <figcaption>Measured. Top: each mode's response to a 2&nbsp;ms burst at 16 bits. Bottom left: what the word length leaves of a full-scale burst's tail. Bottom right: how much of the treble each rate keeps.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Mode</strong> picks the MT-32's four reverbs. <em>Room</em> starts 26&nbsp;ms after the sound and is fairly dark; <em>Hall</em> waits about 70&nbsp;ms and is the darkest; <em>Plate</em> starts almost at once (13&nbsp;ms) and is the brightest, with a plate's metallic sheen; <em>Tap Delay</em> is echoes that bounce left, right, left. Switching hands the sound to the new mode over 50&nbsp;ms while the old mode's tail rings on and fades out over a third of Time (at most 2&nbsp;s).</li>
+  <li><strong>Time</strong> is how long the tail takes to fall 60&nbsp;dB. In Tap Delay it also spaces the echoes, as on the MT-32: they alternate every Time&nbsp;/&nbsp;17 (87&nbsp;ms at 1.5&nbsp;s), each left and right pair about 7&nbsp;dB quieter than the pair before.</li>
+  <li><strong>Bits</strong> is the word length inside the reverb, set against the level of a mix rather than full scale. Fewer bits are grainier and cut the tail shorter, more so the quieter the input, until it stops dead. A mix at −18&nbsp;dBFS RMS keeps nearly the full Time at 12 bits and a shorter, grainy tail at 8 bits; a quiet part at −30&nbsp;dBFS still gets an audible, very grainy tail at 8 bits. At 16 bits level hardly matters.</li>
+  <li><strong>Rate</strong> is the sample rate inside the reverb. Lower is duller, with a little of the era's aliasing: the reverb keeps about 37% of the rate (12&nbsp;kHz at 32&nbsp;kHz), and a trace of what lies above folds back, about 30&nbsp;dB down. Turns within a semitone of where the reverb started glide over 300&nbsp;ms; beyond, a fresh reverb takes over at the new rate while the old tail rings out, as on a mode change.</li>
+  <li><strong>Tone</strong> is a high cut on the reverb, 12&nbsp;dB/octave.</li>
+  <li><strong>Predelay</strong> is a gap before the reverb, on top of each mode's own; a change crossfades over 50&nbsp;ms. Its own <strong>Sync</strong> makes it a note value, as on the <a href="#reverb">Reverb</a>.</li>
+  <li>The <strong>Sync</strong> beside Mode is for Tap Delay (dimmed in the other modes): it turns Time into <strong>Echoes</strong>, the time from one echo to the next at the host tempo: 1/32, 1/16T, 1/16, 1/8T, 1/8, 1/4T, 1/8. or 1/4. Each pair of echoes still comes back about 7&nbsp;dB quieter. Echoes stop spreading at 1.2&nbsp;s apart. The two Sync switches are separate, so synced echoes can keep a predelay in milliseconds.</li>
+  <li><strong>Width</strong> narrows the tail: 0% is mono. The reverb hears left and right mixed, as the MT-32's did.</li>
+  <li><strong>Mix:</strong> the reverb alone is about as loud as its input in the mids. Its input ignores DC and anything below 20&nbsp;Hz.</li>
+</ul>
+
+<p><strong>Tips.</strong> The MT-32 sound: leave Bits at 12 and Rate at 32&nbsp;kHz, pick Room or Hall, Time 1–3&nbsp;s. Cleaner but still period: 16 bits, 40&nbsp;kHz. Lo-fi: 8–10 bits, 10–16&nbsp;kHz; on quiet parts 10 bits keeps more of the tail than 8. Plate on drums or plucks for a bright, metallic splash. Tap Delay with Time 3–4&nbsp;s and Mix 20–30% is the MT-32's bouncing echo; with its Sync on and Echoes at 1/8 or 1/8. it bounces in time.</p>
+
+<h2 id="ambience">Ambience</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-ambience-editor.png" width="742" height="236" alt="The Tumeric Ambience editor: Space, Colour and Output sections.">
+  <figcaption>The defaults: a 4.5&nbsp;s wash of the mids that swells in over 400&nbsp;ms, 30% mix.</figcaption>
+</figure>
+
+<p>A warm, wistful reverb: its tail is made of the mids, swells in, darkens as it fades and drifts slowly, so even a long one never rings metallic.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Size</td><td>0–100%</td><td>60%</td><td><code>size</code></td></tr>
+    <tr><td>Decay</td><td>1–30 s</td><td>4.5 s</td><td><code>decay</code></td></tr>
+    <tr><td>Bloom</td><td class="nowrap">0–2000 ms</td><td>400 ms</td><td><code>bloom</code></td></tr>
+    <tr><td>Predelay</td><td>0–250 ms</td><td>20 ms</td><td><code>predelay</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>sync</code></td></tr>
+    <tr><td>Predelay, synced</td><td>None, 1/64 – 1/8</td><td>1/64</td><td><code>predelay_div</code></td></tr>
+    <tr><td>Low Cut</td><td class="nowrap">50–800 Hz</td><td>180 Hz</td><td><code>lowcut</code></td></tr>
+    <tr><td>High Cut</td><td class="nowrap">1.5–12 kHz</td><td>4 kHz</td><td><code>highcut</code></td></tr>
+    <tr><td>Warmth</td><td>0–100%</td><td>50%</td><td><code>warmth</code></td></tr>
+    <tr><td>Drift</td><td>0–100%</td><td>50%</td><td><code>drift</code></td></tr>
+    <tr><td>Width</td><td>0–100%</td><td>100%</td><td><code>width</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>30%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-ambience.svg" width="720" height="560" alt="Four measured plots: longer blooms rise more slowly to a later, lower peak; the default tail's spectrum is a hump between the cuts that narrows from the top as it fades; warmth shortens the decay of the highs; and drift makes a long tail's spectrum flatter, closer to noise.">
+  <figcaption>Measured at the defaults unless the panel says otherwise. Top right: the shaded band is between the default cuts. Bottom right: spectral flatness, where white noise reads −2.4&nbsp;dB and a ringing tail lower.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Size</strong> is the space, from a large room to a cathedral: larger is more spacious and softer. Turns within a semitone's worth of the space's delays (about 6%) from where it started glide over 300&nbsp;ms. Beyond, a fresh space takes the sound while the old one rings on and fades out over a third of Decay (at most 2&nbsp;s).</li>
+  <li><strong>Decay</strong> is how long the mids take to fall 60&nbsp;dB. Under held notes longer decays build up louder, as in a real space.</li>
+  <li><strong>Bloom</strong> is how long the reverb takes to swell in. At 0 it starts soon after the sound; at 400&nbsp;ms it rises gently and peaks about 400&nbsp;ms later; longer blooms peak later and lower, as the tail is already fading while it swells.</li>
+  <li><strong>Predelay</strong> is a gap before the swell starts; the wet sound begins about 40&nbsp;ms after it, when the space's first paths come back. With <strong>Sync</strong> it is a note value, as on the <a href="#reverb">Reverb</a>.</li>
+  <li><strong>Low Cut</strong> and <strong>High Cut</strong> keep the lows and highs out of the reverb, 24&nbsp;dB/octave: an octave below Low Cut the tail is about 30&nbsp;dB down, an octave above High Cut about 40&nbsp;dB. They glide over 100&nbsp;ms. The dry sound keeps everything.</li>
+  <li><strong>Warmth</strong> makes the highs fade sooner than the mids, so the tail darkens as it fades: at 50%, with Decay 4.5&nbsp;s, the low mids fade in about 4&nbsp;s, 1&nbsp;kHz in 3&nbsp;s and 4&nbsp;kHz in about 1&nbsp;s. At 0% every band fades together.</li>
+  <li><strong>Drift</strong> keeps the tail moving with slow, random wandering, so a long tail stays smooth instead of ringing on a few metallic tones. It also detunes the tail a hair: about 2–3 cents at 50%, 4 at 100%.</li>
+  <li><strong>Width</strong>: 0% is a mono tail. <strong>Mix</strong>: in its band the reverb alone is about as loud as its input, so 20–40% sits it behind the dry sound.</li>
+</ul>
+
+<p><strong>Tips.</strong> For pads and slow melodies, start from the defaults. A distant, dreamy wash: Decay 10–20&nbsp;s, Bloom 1–2&nbsp;s, Mix 40–60%. To keep a lead clear: Predelay 40–80&nbsp;ms and Bloom 500&nbsp;ms or more, so the reverb only answers after the note. On percussion, Bloom 0 and Decay 2–3&nbsp;s. Brighter, airier: High Cut 8–12&nbsp;kHz, Warmth 20%.</p>
+
+<h2 id="chorus">Chorus</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-chorus-editor.png" width="453" height="236" alt="The Tumeric Chorus editor: Chorus and Output sections.">
+  <figcaption>The defaults: one voice per side, sweeping in opposite directions.</figcaption>
+</figure>
+
+<p>Copies of the input, each delayed by a slowly sweeping amount and mixed back in.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Voices</td><td>1, 2, 3</td><td>1</td><td><code>voices</code></td></tr>
+    <tr><td>Rate</td><td class="nowrap">0.01–10 Hz</td><td>0.8 Hz</td><td><code>rate</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>sync</code></td></tr>
+    <tr><td>Rate, synced</td><td>8 bars – 1/16</td><td>1/2</td><td><code>div</code></td></tr>
+    <tr><td>Depth</td><td>0–100%</td><td>50%</td><td><code>depth</code></td></tr>
+    <tr><td>Delay</td><td>1–40 ms</td><td>8 ms</td><td><code>delay</code></td></tr>
+    <tr><td>Feedback</td><td>−95% to 95%</td><td>0%</td><td><code>feedback</code></td></tr>
+    <tr><td>Spread</td><td>0–100%</td><td>100%</td><td><code>spread</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>50%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Voices</strong> per side. Two or three sweep a third of a cycle apart for a thicker ensemble; changing the count fades over 20&nbsp;ms. The level stays close whatever the count (within about 2&nbsp;dB, bass rising and bright, noisy material falling as voices are added).</li>
+  <li><strong>Rate</strong> is the sweep speed; <strong>Depth</strong> how far the delay sweeps, up to 5&nbsp;ms above Delay. Faster and deeper means more pitch wobble. With <strong>Sync</strong>, one sweep per note value, locked to the song: a 1-bar ensemble swells the same way in every bar. A synced sweep faster than 10&nbsp;Hz (1/16 above 150&nbsp;BPM) runs free at 10&nbsp;Hz.</li>
+  <li><strong>Delay</strong> is the shortest delay; it glides over 60&nbsp;ms. 1–5&nbsp;ms with feedback flanges; 10–25&nbsp;ms is chorus and doubling.</li>
+  <li><strong>Feedback</strong> sends the voices back in, for a ringing, flanger-like tone. Negative values give a hollower colour.</li>
+  <li><strong>Spread</strong> offsets the right side's sweep: 100% sweeps the sides in opposite directions, 0% keeps them together, which stays mono-compatible.</li>
+  <li><strong>Mix</strong> 50% is the classic chorus. At 100% only the moving copies remain: vibrato.</li>
+</ul>
+
+<p><strong>Tips.</strong> Ensemble for pads and strings: 3 voices, 0.3–0.6&nbsp;Hz, Depth 50–70%, Delay 15–20&nbsp;ms. Flanger: 1 voice, Delay 1–3&nbsp;ms, 0.1–0.3&nbsp;Hz, Feedback ±60–80%. Vibrato: Mix 100%, 4–6&nbsp;Hz, Depth 20–40%, Spread 0%.</p>
+
+<h2 id="tremolo">Tremolo</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-tremolo-editor.png" width="409" height="236" alt="The Tumeric Tremolo editor: Tremolo, LFO and Output sections.">
+  <figcaption>The defaults: a 4&nbsp;Hz sine tremolo at 50% depth.</figcaption>
+</figure>
+
+<p>A volume tremolo, or an auto-pan that moves the sound from side to side.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Mode</td><td>Tremolo, Auto-pan</td><td>Tremolo</td><td><code>mode</code></td></tr>
+    <tr><td>Depth</td><td>0–100%</td><td>50%</td><td><code>depth</code></td></tr>
+    <tr><td>Stereo</td><td>0–180°</td><td>0°</td><td><code>stereo</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>sync</code></td></tr>
+    <tr><td>Rate</td><td class="nowrap">0.05–20 Hz</td><td>4 Hz</td><td><code>rate</code></td></tr>
+    <tr><td>Rate, synced</td><td>8 bars – 1/64</td><td>1/8</td><td><code>div</code></td></tr>
+    <tr><td>Shape</td><td>0–100%</td><td>0% (sine)</td><td><code>shape</code></td></tr>
+    <tr><td>Output</td><td class="nowrap">−24 to +12 dB</td><td>0 dB</td><td><code>out</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-tremolo.svg" width="720" height="496" alt="Measured gain over time: the sine, triangle and rounded-square shapes at 2 Hz, each cycle starting with its loud half; the square at 20 Hz, its ramps taking about 4 ms; and auto-pan at 1 Hz, the left and right gains swapping while their power stays flat.">
+  <figcaption>Measured on a steady input. Top right: however fast the rate, the square's ramps take at least 4&nbsp;ms. Bottom: panning keeps the power constant.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Mode:</strong> <em>Tremolo</em> swings the level; <em>Auto-pan</em> swings the sound from left to right and back at constant power, so it does not dip or swell as it passes the middle. In the middle the input passes unchanged; at a side the far channel falls silent and the near one comes up 3&nbsp;dB. A stereo input pans as a balance. Switching modes crossfades over 20&nbsp;ms.</li>
+  <li><strong>Depth</strong> is how far the level falls (to silence at 100%) or how far the sound pans (to each side at 100%). There is no Mix: Depth is the amount.</li>
+  <li><strong>Rate</strong> is cycles per second, or with <strong>Sync</strong> one cycle per note value, locked to the song wherever playback starts. Each cycle begins with its loud half (panning, its left half): the rounded square turns loud on the beat, a sine or triangle rises through the middle on the beat. So notes on the grid start loud.</li>
+  <li><strong>Shape</strong> morphs the cycle: 0% a sine, 50% a triangle, 100% a rounded square that holds the full and the low level. A ramp from silence to full always takes at least 4&nbsp;ms (up to a rate of 40&nbsp;Hz), so even a fast square chops without clicking.</li>
+  <li><strong>Stereo</strong>, in Tremolo mode, offsets the right channel's cycle: at 180° one side dips as the other rises, a gentle stereo throb that does not move the sound. Auto-pan ignores it and the knob dims.</li>
+  <li><strong>Output</strong> makes up for the level the tremolo takes: a full-depth sine halves the average level.</li>
+</ul>
+
+<p><strong>Tips.</strong> Vibraphone motor: Tremolo, sine, 4–6&nbsp;Hz, Depth 30–50%, Stereo 90–180°. Electric piano: Auto-pan, 3–5&nbsp;Hz or synced 1/8T, Depth 40–70%, Shape 20–30%. Pulsing organ: Tremolo synced to 1/8 or 1/16, Shape and Depth 60–80%. Harp arpeggios drifting: Auto-pan synced to 1 or 2 bars, sine, Depth 50–80%. Chopped pad: Tremolo synced to 1/16, Shape and Depth 100%.</p>
+
+<h2 id="tape">Tape</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-tape-editor.png" width="538" height="191" alt="The Tumeric Tape editor: Transport, Tape and Output sections.">
+  <figcaption>The defaults: gently worn, with a little wow and flutter, a soft top and no hiss.</figcaption>
+</figure>
+
+<p>A worn tape machine, to make a part sound like a memory.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Wow</td><td>0–100%</td><td>30%</td><td><code>wow</code></td></tr>
+    <tr><td>Flutter</td><td>0–100%</td><td>20%</td><td><code>flutter</code></td></tr>
+    <tr><td>Saturation</td><td>0–100%</td><td>30%</td><td><code>sat</code></td></tr>
+    <tr><td>Tone</td><td class="nowrap">1.5 kHz – Off (20 kHz)</td><td>7 kHz</td><td><code>tone</code></td></tr>
+    <tr><td>Hiss</td><td>0–100%</td><td>0%</td><td><code>hiss</code></td></tr>
+    <tr><td>Output</td><td class="nowrap">−24 to +12 dB</td><td>0 dB</td><td><code>out</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-tape.svg" width="720" height="496" alt="Top: the pitch of a steady tone wandering irregularly at Wow 100%, mostly within 20 cents, and faster at Flutter 100%, mostly within 10 cents. Bottom: gain against frequency at three Tone settings, each lifted about 2.5 dB around 90 Hz.">
+  <figcaption>Measured. Top: the pitch of a 3&nbsp;kHz tone through the tape. Bottom: the tape's frequency response, with the head bump at every Tone.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Wow</strong> is a slow drift of the pitch, wandering at random around 0.3–2&nbsp;Hz, never settling into a regular warble: about 12 cents RMS at 100% (swells now and then reach 30–40 cents), 3.6 cents at the default 30%.</li>
+  <li><strong>Flutter</strong> is a faster, smaller wobble around 6–15&nbsp;Hz: about 6 cents RMS at 100%. Both channels drift together, as from one tape transport, so the stereo image holds. Wow and Flutter glide over half a second, so turning them does not bend the pitch.</li>
+  <li><strong>Saturation</strong> rounds off loud peaks the way tape does, adding odd harmonics, and lifts the rest a little to make up: from −18 to 0&nbsp;dBFS the level stays within about ±1.4&nbsp;dB at the default and ±3&nbsp;dB at 100%, quiet material coming up and the loudest coming down. 0% is clean. It runs at four times the sample rate, so even high notes do not alias.</li>
+  <li><strong>Tone</strong> rolls off the highs above it, 12&nbsp;dB/octave; at the top it reads <em>Off</em>. The <strong>head bump</strong>, a gentle +2.5&nbsp;dB around 90&nbsp;Hz, is always there.</li>
+  <li><strong>Hiss</strong> is tape noise, different on each side and darkened by Tone: about −40&nbsp;dBFS RMS at 100% with Tone open, −52&nbsp;dB at 50%. It fades in when the part plays, keeps going through pauses of up to 2&nbsp;s, then fades out over a second, so a song's tail ends cleanly.</li>
+  <li><strong>Output</strong> sets the tape sound's level; the dry signal keeps its own. <strong>Mix</strong> is 100% by default: below that the drifting copy beats against the steady dry one, more a chorus than a memory.</li>
+  <li><strong>Latency:</strong> the tape needs room to drift both ways, so its sound is about 7.3&nbsp;ms late (350 samples at 48&nbsp;kHz), and the dry signal is delayed by as much, so the two line up at any Mix.</li>
+</ul>
+
+<p><strong>Tips.</strong> A memory or flashback: Wow 50–80%, Flutter 20–30%, Tone 3–5&nbsp;kHz, Hiss 20–40%. Subtle warmth: Wow and Flutter 10%, Saturation 40–60%, Tone open. A broken cassette: Wow 100%, Flutter 60%, Saturation 70%, Tone 2.5&nbsp;kHz, Hiss 50%. Put a reverb after it, so the space stays steady while the part wavers.</p>
+
+<h2 id="drive">Drive</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-drive-editor.png" width="409" height="236" alt="The Tumeric Drive editor: Drive and Output sections.">
+  <figcaption>The defaults: soft saturation at 12&nbsp;dB.</figcaption>
+</figure>
+
+<p>Pushes the signal into a curve that bends its peaks, adding harmonics: from warm saturation to fuzz and folding. The curves run at four times the sample rate with extra anti-aliasing, so even a high note driven hard stays clean.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Curve</td><td>Soft, Hard, Tube, Fold, Rectify</td><td>Soft</td><td><code>curve</code></td></tr>
+    <tr><td>Drive</td><td>0–48 dB</td><td>12 dB</td><td><code>drive</code></td></tr>
+    <tr><td>Tone</td><td>−1 to 1</td><td>0</td><td><code>tone</code></td></tr>
+    <tr><td>Output</td><td class="nowrap">−48 to +12 dB</td><td>0 dB</td><td><code>out</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-drive.svg" width="720" height="420" alt="The five curves from input to output, and the harmonics each adds to a 500 Hz sine: Soft and Hard only odd, Tube odd and even, Fold mostly odd, Rectify only even.">
+  <figcaption>Top: each curve, from the gain-raised input to the output. Bottom: the harmonics each adds to a half-scale 500&nbsp;Hz sine at the default 12&nbsp;dB, measured, relative to the strongest.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Curve:</strong> <em>Soft</em> rounds the peaks smoothly (warm, tape-like, odd harmonics); <em>Hard</em> clips them flat (buzzier, also odd); <em>Tube</em> saturates the negative half at half the level of the positive one, and the lopsided shape adds even harmonics, a fuller, valve-like sound; <em>Fold</em> folds the wave back past the top instead of flattening it, more folds with more drive (bright, metallic, close to FM); <em>Rectify</em> flips the negative half up, so the pitch jumps an octave with only even harmonics (octave-up fuzz). Switching crossfades over 15&nbsp;ms.</li>
+  <li><strong>Drive</strong> is the gain into the curve. More drive bends more of the wave.</li>
+  <li><strong>Tone</strong> tilts the result around 800&nbsp;Hz: −1 is up to 6&nbsp;dB darker at each end, +1 up to 6&nbsp;dB brighter.</li>
+  <li><strong>Output</strong> sets the level of the driven signal. Nothing compensates for the drive: quiet input comes out louder by about the drive amount, loud input stays near full scale. Turn Output down until Mix at 0% and 100% sound equally loud.</li>
+  <li><strong>Mix</strong> below 100% blends in the clean signal (parallel distortion) without any phasing. Output does not touch the clean signal, so 0% is always the input at its own level.</li>
+  <li><strong>Latency:</strong> the whole output, clean signal included, is 4 samples late.</li>
+</ul>
+
+<p><strong>Tips.</strong> Gentle warmth: Soft or Tube at 3–9&nbsp;dB. Bass grit that keeps its weight: Hard at 20–30&nbsp;dB, Mix 30–50%. Fold on a sine or a simple FM patch, Drive automated, gives a moving, synth-like timbre. Rectify on a lead adds an octave above.</p>
+
+<h2 id="compressor">Compressor</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-compressor-editor.png" width="520" height="236" alt="The Tumeric Compressor editor: Compressor and Output sections.">
+  <figcaption>The defaults: 4:1 above −18&nbsp;dB, 10&nbsp;ms attack, 150&nbsp;ms release.</figcaption>
+</figure>
+
+<p>Turns down peaks above a threshold, which evens out levels or, with a slow attack, adds punch. It reacts to the louder channel's peaks and sets one gain for both, so the stereo image stays put.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Threshold</td><td class="nowrap">−60 to 0 dB</td><td>−18 dB</td><td><code>threshold</code></td></tr>
+    <tr><td>Ratio</td><td>1:1 – ∞:1</td><td>4:1</td><td><code>ratio</code></td></tr>
+    <tr><td>Attack</td><td class="nowrap">0.1–200 ms</td><td>10 ms</td><td><code>attack</code></td></tr>
+    <tr><td>Release</td><td class="nowrap">5–2000 ms</td><td>150 ms</td><td><code>release</code></td></tr>
+    <tr><td>Knee</td><td>0–12 dB</td><td>3 dB</td><td><code>knee</code></td></tr>
+    <tr><td>Makeup</td><td>0–24 dB</td><td>0 dB</td><td><code>makeup</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
+    <tr><td>Sidechain</td><td>on, off</td><td>off</td><td><code>sidechain</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-compressor.svg" width="720" height="470" alt="Output against input level for ratios from 2:1 to ∞:1, the 4:1 corner at knees of 0, 6 and 12 dB, and measured gain reduction rising to 9 dB after a level step and falling back over about half a second.">
+  <figcaption>The static curve, and the gain reduction measured as a signal steps from −30 to −6&nbsp;dB and back at the defaults. The dots mark one attack and one release time: 63% of the way.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Threshold:</strong> peaks above it are turned down. Below it (and the knee) the signal passes untouched.</li>
+  <li><strong>Ratio:</strong> above the threshold, every Ratio dB in gives 1&nbsp;dB out. The top of the knob, ∞:1, holds peaks at the threshold: a limiter.</li>
+  <li><strong>Attack</strong> and <strong>Release</strong> are how fast the gain comes down and comes back: in that time it covers about two thirds of the way, and nearly all of it in five times as long.</li>
+  <li><strong>Knee</strong> rounds the corner at the threshold: compression starts half the knee below it and reaches the full ratio half the knee above it.</li>
+  <li><strong>Makeup</strong> raises the level after compression. <strong>Mix</strong> below 100% blends in the uncompressed signal: parallel compression.</li>
+  <li><strong>Sidechain</strong> off, the compressor reacts to the sound it compresses. On, it reacts to the <a href="#sidechain-input">sidechain</a> and turns its own sound down by as much as that track's peaks call for; with no track picked it does not compress. To make room for a kick, the <a href="#ducker">Ducker</a> is simpler.</li>
+</ul>
+
+<p><strong>Tips.</strong> Punchy drums: 4:1, Attack 10–30&nbsp;ms so the hit gets through before the gain drops, Release 80–150&nbsp;ms. Gentle glue on a group: 2:1, Attack 30&nbsp;ms, Release 200–300&nbsp;ms, 1–3&nbsp;dB of reduction. Parallel squash: 8:1 or more, fast Attack, then Mix 30–50%. Limiter: Ratio ∞, Attack 0.1&nbsp;ms, Release about 50&nbsp;ms, Threshold at the ceiling you want; a peak that rises faster than the Attack gets through for a few samples.</p>
+
+<h2 id="ducker">Ducker</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-ducker-editor.png" width="452" height="362" alt="The Tumeric Ducker editor: Sidechain and Dip sections over the live view, where five kicks cross the threshold line and the sound dips at each.">
+  <figcaption>The defaults, with a kick on the sidechain every half second: each kick rises over the threshold line and the sound dips 12&nbsp;dB, then swells back.</figcaption>
+</figure>
+
+<p>Turns its own sound down while another track, its <a href="#sidechain-input">sidechain</a>, plays: a bass that dips under each kick, so the two stop masking each other, or, deeper and slower, the pumping of dance music. Without a sidechain track, or while it stays under the threshold, the sound passes untouched.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Listen</td><td>on, off</td><td>off</td><td><code>listen</code></td></tr>
+    <tr><td>Threshold</td><td class="nowrap">−60 to 0 dB</td><td>−24 dB</td><td><code>threshold</code></td></tr>
+    <tr><td>Key Filter</td><td class="nowrap">20 Hz – 1 kHz, Off</td><td>Off</td><td><code>key_filter</code></td></tr>
+    <tr><td>Depth</td><td>0–48 dB, Silent</td><td>12 dB</td><td><code>depth</code></td></tr>
+    <tr><td>Attack</td><td class="nowrap">0.1–100 ms</td><td>3 ms</td><td><code>attack</code></td></tr>
+    <tr><td>Hold</td><td class="nowrap">0–500 ms</td><td>30 ms</td><td><code>hold</code></td></tr>
+    <tr><td>Release</td><td class="nowrap">10–2000 ms</td><td>250 ms</td><td><code>release</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-ducker.svg" width="720" height="560" alt="Top and middle: one kick's detected level and the dip it causes at the defaults, down 12 dB within milliseconds, held, then curving back. Bottom: kicks with hi-hats between them dip the gain at every hit with the key filter off, and only at the kicks with it at 120 Hz.">
+  <figcaption>Measured on a steady input. Top and middle: one kick at the defaults; the dots mark one attack and one release time, 63% of the way. Bottom: the Key Filter at 120&nbsp;Hz lets the kicks through and ignores the hi-hats.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>The live view</strong> under the knobs scrolls through the last 2.5 seconds, newest on the right. Above, the sidechain's level, brighter where it is over the Threshold line. Below, the dip, hanging from the top: its bottom edge is the full Depth. When the sidechain has stayed silent for the whole view, it says so.</li>
+  <li><strong>Threshold:</strong> when the sidechain's level rises above it, the sound dips. The level is the sidechain's peak over the last 20–25&nbsp;ms, so a low kick's zero crossings never count as silence. Set it a little under the peaks that should trigger a dip. Once dipping, the sidechain must fall 3&nbsp;dB under the threshold before the dip lets go, so a sound hovering at the threshold does not make the dip flutter.</li>
+  <li><strong>Key Filter</strong> lets only the sidechain's lows, below this frequency, trigger a dip: 100–150&nbsp;Hz picks the kick out of a whole drum track, so hi-hats and snares do not duck the sound. It shapes only what the Ducker listens to, not what you hear. At the top it reads Off and listens to everything.</li>
+  <li><strong>Listen</strong> plays the sidechain as the Ducker hears it, through the Key Filter, in place of the output, so you can set Key Filter and Threshold by ear. Switch it off afterwards; it fades over 10&nbsp;ms either way.</li>
+  <li><strong>Depth</strong> is how much quieter the sound gets in a dip: 3–6&nbsp;dB to make room, 12–24&nbsp;dB to hear it pump. The top of the knob, Silent, dips all the way to silence.</li>
+  <li><strong>Attack</strong> is how fast the sound dips, <strong>Release</strong> how fast it comes back: in that time the dip covers about two thirds of the way, and nearly all of it in five times as long. An Attack under a millisecond can click on a low bass; 1–5&nbsp;ms is safe.</li>
+  <li><strong>Hold</strong> keeps the sound down for this long after the sidechain falls under the threshold, before the release starts.</li>
+</ul>
+
+<p><strong>Recipe: duck a bass under the kick.</strong></p>
+<ol>
+  <li>Put a Ducker on the bass track.</li>
+  <li>In Music Maker, on the <em>Sidechain</em> line under the Ducker's row, choose the kick's track, or the drum track (<a href="../player/user-guide.html#sidechains">Sidechains</a>).</li>
+  <li>Play and open the editor; each kick shows in the live view. If the sidechain track holds more than the kick, switch Listen on, turn Key Filter down until only the kick's thump is left (about 100–150&nbsp;Hz), and switch Listen off.</li>
+  <li>Set Threshold so that every kick crosses the line in the live view and nothing between the kicks does.</li>
+  <li>To make room without a pumping sound: Depth 4–8&nbsp;dB, Attack 2–5&nbsp;ms, Hold 20–40&nbsp;ms, Release 80–150&nbsp;ms (the <em>Gentle Bass Duck</em> preset). To pump: Depth 18–24&nbsp;dB, Attack about 1&nbsp;ms, Release near an eighth note, 200–250&nbsp;ms at 120&nbsp;BPM (<em>Pumping Kick Duck</em>), on a bass or a pad.</li>
+</ol>
+
+<h2 id="eq">EQ</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-eq-editor.png" width="760" height="191" alt="The Tumeric EQ editor: Low, Mid, High and Output sections.">
+  <figcaption>The defaults: both cuts off and every band at 0&nbsp;dB, a clean pass-through.</figcaption>
+</figure>
+
+<p>A low cut, a low shelf, one bell, a high shelf and a high cut, in that order.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Low Cut</td><td class="nowrap">Off (20 Hz) – 2 kHz</td><td>Off</td><td><code>lowcut</code></td></tr>
+    <tr><td>Low Freq</td><td class="nowrap">20 Hz – 1 kHz</td><td>120 Hz</td><td><code>low_hz</code></td></tr>
+    <tr><td>Low Gain</td><td class="nowrap">−24 to +24 dB</td><td>0 dB</td><td><code>low_db</code></td></tr>
+    <tr><td>Mid Freq</td><td class="nowrap">100 Hz – 10 kHz</td><td>800 Hz</td><td><code>mid_hz</code></td></tr>
+    <tr><td>Mid Gain</td><td class="nowrap">−24 to +24 dB</td><td>0 dB</td><td><code>mid_db</code></td></tr>
+    <tr><td>Mid Q</td><td>0.2–10</td><td>0.7</td><td><code>mid_q</code></td></tr>
+    <tr><td>High Freq</td><td class="nowrap">1–20 kHz</td><td>6 kHz</td><td><code>high_hz</code></td></tr>
+    <tr><td>High Gain</td><td class="nowrap">−24 to +24 dB</td><td>0 dB</td><td><code>high_db</code></td></tr>
+    <tr><td>High Cut</td><td class="nowrap">1 kHz – Off (20 kHz)</td><td>Off</td><td><code>highcut</code></td></tr>
+    <tr><td>Output</td><td class="nowrap">−24 to +24 dB</td><td>0 dB</td><td><code>out</code></td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/fx-eq.svg" width="720" height="318" alt="Measured gain against frequency: the two shelves and the bell at plus and minus 12 dB, the bell at four Q settings from wide to narrow, and the low and high cuts at two corners each.">
+  <figcaption>Measured at 48&nbsp;kHz. The shelves reach half their gain at Freq; the bell has exactly its gain at Freq.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Low Cut and High Cut</strong> are 12&nbsp;dB/octave filters, 3&nbsp;dB down at the set frequency. At the end of their range they read <em>Off</em> and are bypassed; moving them away fades them in over 10&nbsp;ms.</li>
+  <li><strong>Shelves</strong> lift or cut everything below (Low) or above (High) their frequency, reaching half the gain at Freq and nearly all of it two octaves beyond.</li>
+  <li><strong>The bell</strong> lifts or cuts around Mid Freq. <strong>Q</strong> sets its width: 0.7 is broad and musical, 3–10 narrow enough to find and cut one resonance.</li>
+  <li><strong>Output</strong> scales everything, to match the level after big boosts or cuts.</li>
+</ul>
+
+<p><strong>Tips.</strong> Clear mud: Low Cut 80–150&nbsp;Hz on everything but bass and kick, or a −3&nbsp;dB bell around 250–400&nbsp;Hz. Air: High shelf +3&nbsp;dB at 8–10&nbsp;kHz. Find a harsh ring by sweeping a narrow (Q 6) +12&nbsp;dB bell, then turn it into a cut. Lo-fi: Low Cut 300&nbsp;Hz and High Cut 3&nbsp;kHz.</p>
+
+<h2 id="utility">Utility</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-utility-editor.png" width="373" height="191" alt="The Tumeric Utility editor: one section with Gain, Pan and Width knobs.">
+  <figcaption>The defaults change nothing.</figcaption>
+</figure>
+
+<p>Gain, balance and stereo width: for levelling, automation and narrowing or widening a part.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Gain</td><td class="nowrap">−60 to +24 dB</td><td>0 dB</td><td><code>gain</code></td></tr>
+    <tr><td>Pan</td><td>100L – C – 100R</td><td>C</td><td><code>pan</code></td></tr>
+    <tr><td>Width</td><td>0–200%</td><td>100%</td><td><code>width</code></td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Pan</strong> is a balance with the same law as a <a href="../player/user-guide.html">Music Maker</a> track's pan: centred, both sides pass unchanged; turned right, the left side fades out in a straight line, silent at 100R, and the other way round.</li>
+  <li><strong>Width</strong> scales the difference between the sides: 0% is mono, 100% unchanged, 200% twice as wide. Sound in the middle is not affected.</li>
+  <li>Width applies first, then Pan and Gain.</li>
+</ul>
+
+<h2 id="pitch">Pitch</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-pitch-editor.png" width="673" height="236" alt="The Tumeric Pitch editor: Shift, Grains, Delay and Output sections.">
+  <figcaption>The defaults: no shift yet, 60&nbsp;ms grains, no delay, half wet.</figcaption>
+</figure>
+
+<p>A pitch shifter: the input comes back a fixed interval higher or lower, at the same speed. A delay in front of it and feedback around it turn it into echoes that climb or fall by the interval on every repeat.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Semitones</td><td class="nowrap">−24 to +24 st</td><td>0 st</td><td><code>semitones</code></td></tr>
+    <tr><td>Fine</td><td class="nowrap">−100 to +100 ct</td><td>0 ct</td><td><code>fine</code></td></tr>
+    <tr><td>Grain</td><td class="nowrap">10–200 ms</td><td>60 ms</td><td><code>grain</code></td></tr>
+    <tr><td>Spray</td><td>0–100%</td><td>0%</td><td><code>spray</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>sync</code></td></tr>
+    <tr><td>Steps of</td><td>1/16, 1/16T, 1/32, 1/64</td><td>1/16</td><td><code>grid</code></td></tr>
+    <tr><td>Time, synced</td><td>1–32 steps</td><td>2 (2/16)</td><td><code>steps</code></td></tr>
+    <tr><td>Time, in ms</td><td class="nowrap">0–2000 ms</td><td>0 ms</td><td><code>ms</code></td></tr>
+    <tr><td>Feedback</td><td>0–95%</td><td>0%</td><td><code>feedback</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>50%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>It cuts the sound into short overlapping grains and plays each one faster (up) or slower (down), starting every grain where it lines up with the one before, so a steady tone comes out smooth.</p>
+
+<ul>
+  <li><strong>Semitones</strong> is the interval: +12 an octave up, +7 a fifth, −5 a fourth down. The knob, the wheel and automation move in whole semitones; a song or an imported set may store fractions, which play as stored.</li>
+  <li><strong>Fine</strong> adds cents. A few cents at 50% mix detunes against the dry sound and thickens it.</li>
+  <li><strong>Grain</strong> is the grain length. Longer grains (60–200&nbsp;ms) are smoother on held notes and low sounds; shorter ones (10–30&nbsp;ms) follow drums and fast notes more tightly. A grain needs a few periods of the tone to line up: 10&nbsp;ms grains turn notes below about 200&nbsp;Hz buzzy, 60&nbsp;ms grains handle anything down to about 70&nbsp;Hz.</li>
+  <li><strong>Spray</strong> moves each grain's start time and place at random: 0% is clean, 100% a scattered, grainy texture at the same pitch.</li>
+  <li><strong>Time</strong> is a delay in front of the shifter; 0&nbsp;ms is none. With <strong>Sync</strong> it is in steps of a note value, like the Delay's, up to 8&nbsp;s; Steps of is dimmed while Sync is off. Changing it, or the tempo, takes over grain by grain, so it never clicks.</li>
+  <li><strong>Feedback</strong> sends the shifted sound back into the shifter, so every repeat is shifted again: at +7 a 440&nbsp;Hz note comes back at 659, then 988, then 1480&nbsp;Hz; at −12 it falls an octave each time. Rising repeats fade out as they climb past the top of the range rather than folding back down as noise.</li>
+  <li><strong>Latency and lag:</strong> the dry signal is held back 2 samples, reported to the host as latency, so at no shift and no Time the shifted and dry sounds line up and any Mix is flat. Beyond that the shifted sound trails a little, more for bigger intervals and longer grains: with 60&nbsp;ms grains about 30&nbsp;ms an octave up, 15&nbsp;ms a fifth up or an octave down, under 1&nbsp;ms for a few cents.</li>
+</ul>
+
+<p><strong>Tips.</strong> Harmony: +7, +4 or −5 at Mix 30–50%. Octave-down weight on a bass or lead: −12, 60–100&nbsp;ms grains, Mix 30–50%. Thickening: Semitones 0, Fine +8 to +12, Mix 40–50%. Shimmer: +12, Time 100–200&nbsp;ms, Feedback 50–70%, then a long Reverb. Spiralling echoes: +7 or −5 with a synced Time of 3/16 and Feedback 60–80%. Glitchy textures: Spray 50–100% with 10–30&nbsp;ms grains.</p>
+
+<h2 id="voice">Voice</h2>
+
+<figure class="screenshot">
+  <img src="../img/fx-voice-editor.png" width="964" height="394" alt="The Tumeric Voice editor: Character, Shift, Tune and Output sections over the live view, where six sung notes run as wavy lines on or near the shaded rows of the sidechain's two chords.">
+  <figcaption>The defaults, after a short sung melody over A minor and then D major on the sidechain. The shaded rows are the chord's notes. Each wavy line is a sung note: the faint line as sung, the orange one where the tuning puts it.</figcaption>
+</figure>
+
+<p>Changes a recorded voice, sung or spoken: more feminine or more masculine, deeper or thinner, darker or brighter, breathier, or moved in pitch without the chipmunk sound.</p>
+
+<p>It can also lean the voice toward the notes another track plays, its <a href="#sidechain-input">sidechain</a>. That is a little like a vocoder, but gentler: the voice stays your voice, and only its pitch moves, as far and as fast as you set.</p>
+
+<p><strong>Set it up in Music Maker.</strong></p>
+<ol>
+  <li>Put the voice on a track of its own, for example as an audio clip in Tumeric Sampler.</li>
+  <li>On that track, <em>+ Add effect</em> &gt; <em>Tumeric Voice</em>.</li>
+  <li>To change only the voice's character or pitch, you are done: turn the knobs, or pick a preset.</li>
+  <li>To steer it toward another track's notes: on the <em>Sidechain</em> line under the effect's row, choose that track (<a href="../player/user-guide.html#sidechains">Sidechains</a>). A chord pad, a bass or the melody all work. The sidechain listens before the track's fader, so you can mute a guide track you do not want to hear.</li>
+  <li>Play, and open the editor. The live view shows the voice's pitch and the notes it is steered toward.</li>
+</ol>
+
+<p><code>examples/voice-example.ron</code> is a ready-made song that does this: two spoken samples, a bar each as recorded, more feminine, a giant, a whisper and more masculine, then sung to a chord track on the sidechain. Swap in your own recording in a track's Sampler.</p>
+
+<div class="table-wrap"><table class="params">
+  <thead><tr><th>Control</th><th>Range</th><th>Default</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Gender</td><td class="nowrap">Masc 100% – Fem 100%</td><td>0%</td><td><code>gender</code></td></tr>
+    <tr><td>Body</td><td class="nowrap">Thin 100% – Deep 100%</td><td>0%</td><td><code>body</code></td></tr>
+    <tr><td>Colour</td><td class="nowrap">Dark 100% – Bright 100%</td><td>0%</td><td><code>colour</code></td></tr>
+    <tr><td>Breath</td><td>0–100%</td><td>0%</td><td><code>breath</code></td></tr>
+    <tr><td>Pitch</td><td class="nowrap">−12 to +12 st</td><td>0 st</td><td><code>semitones</code></td></tr>
+    <tr><td>Fine</td><td class="nowrap">−100 to +100 ct</td><td>0 ct</td><td><code>fine</code></td></tr>
+    <tr><td>Formant</td><td class="nowrap">−6 to +6 st</td><td>0 st</td><td><code>formant</code></td></tr>
+    <tr><td>Tune to</td><td>Sidechain, Semitones</td><td>Sidechain</td><td><code>tune_to</code></td></tr>
+    <tr><td>Notes</td><td>1–4</td><td>3</td><td><code>notes</code></td></tr>
+    <tr><td>Amount</td><td>0–100%</td><td>60%</td><td><code>amount</code></td></tr>
+    <tr><td>Reach</td><td class="nowrap">0.25–6 st</td><td>2 st</td><td><code>reach</code></td></tr>
+    <tr><td>Attack</td><td class="nowrap">0–500 ms</td><td>60 ms</td><td><code>attack</code></td></tr>
+    <tr><td>Smooth</td><td class="nowrap">0–500 ms</td><td>100 ms</td><td><code>smooth</code></td></tr>
+    <tr><td>Release</td><td class="nowrap">10–2000 ms</td><td>250 ms</td><td><code>release</code></td></tr>
+    <tr><td>Mix</td><td>0–100%</td><td>100%</td><td><code>mix</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="voice-character">Character</h3>
+
+<ul>
+  <li><strong>Gender:</strong> right is more feminine, left more masculine. It moves the vowels' resonances (the formants): up 3 semitones at Fem 100%. It also takes off a little chest and a little edge and adds a little air; Masc does the opposite. <em>Gender leaves the pitch alone</em>, so a sung melody stays in key. For a higher or lower voice, turn Pitch as well.</li>
+  <li><strong>Body:</strong> right is a deeper, fuller voice, as from a bigger chest. The lows below about 250&nbsp;Hz come up 7&nbsp;dB and the formants move down 1.5 semitones. Left is thinner and smaller: the lows drop 9&nbsp;dB and the formants move up.</li>
+  <li><strong>Colour:</strong> right is brighter, left darker. It lifts or lowers everything above about 2&nbsp;kHz, by up to 9&nbsp;dB.</li>
+  <li><strong>Breath</strong> turns the voice into breath. The breath hisses with the voice's own vowels and consonants, as a whisper does. A little sounds airy; 100% is a whisper with no pitch at all.</li>
+</ul>
+
+<h3 id="voice-shift">Shift</h3>
+
+<figure>
+  <img src="../img/fx-voice-shift.svg" width="720" height="490" alt="Harmonic levels of a sung ah at 110 Hz, in and out. Pitch +7 spaces the harmonics wider under the same three resonance peaks; Formant +4 leaves the harmonics and moves the peaks up.">
+  <figcaption>Measured on a synthetic sung "ah". Pitch moves the notes, Formant moves the vowel, each without the other.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Pitch</strong> moves the voice up or down in semitones: 12 is an octave. The vowels keep their shape, so it still sounds like a person rather than a chipmunk or a giant.</li>
+  <li><strong>Fine</strong> adds cents on top: 100 cents is a semitone.</li>
+  <li><strong>Formant</strong> moves the vowels' resonances and leaves the pitch. Up sounds smaller, down sounds bigger. It adds to what Gender and Body move.</li>
+  <li>Consonants, breaths and silence have no pitch, so Pitch passes them as they are; Formant and the Character knobs still work on them.</li>
+</ul>
+
+<h3 id="voice-tune">Tune</h3>
+
+<figure>
+  <img src="../img/fx-voice-tuning.svg" width="720" height="500" alt="Pitch against time. Top: a voice held off key rises to the sidechain's A within about a tenth of a second and falls back when the A stops; with Follow Gently it moves more slowly and half way. Bottom: a vibrato tuned to the nearest semitone keeps its width at Smooth 100 ms and is flattened at 5 ms.">
+  <figcaption>Measured on the output. Top: Attack lets the pull grow, Release lets it go. Bottom: a long Smooth keeps vibrato, a short one flattens it.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Tune to Sidechain</strong> steers the voice toward the notes the sidechain plays, in any octave. <strong>Tune to Semitones</strong> steers it toward the nearest semitone, whatever plays; it needs no sidechain.</li>
+  <li><strong>Notes</strong> is how many of the sidechain's notes are followed at once, the strongest first. 1 follows only its main note; 3 follows a chord. It is dimmed while Tune to is Semitones.</li>
+  <li><strong>Amount</strong> is how far toward the note the voice moves: 50% goes half way, 100% lands on it. 0% switches tuning off.</li>
+  <li><strong>Reach</strong>: notes further away than this are left alone, so a leap, a slide or a note that is not in the chord is not pulled. It asks where the voice sits, not every wobble of it. A note near the edge of the reach is pulled only part of the way.</li>
+  <li><strong>Attack</strong> is how long the pull takes to grow once there is a note to steer to. A longer attack lets the start of each sung note through as it was: a scoop up into a note stays a scoop.</li>
+  <li><strong>Smooth</strong> is how slowly the pull follows the voice. Short (a few ms) flattens vibrato and every wobble: the hard, stepped sound of pop vocal tuning. Long (100&nbsp;ms and up) moves only where the note sits on average, so vibrato and slides stay.</li>
+  <li><strong>Release</strong> is how long the pull takes to let go once no note is in reach, or the sidechain stops. The voice then drifts back to where it was sung.</li>
+  <li>A voice wobbling half way between two notes is not thrown from one to the other: it keeps the note it is aiming for until another is clearly closer.</li>
+  <li>Attack, Smooth and Release cover about two thirds of the way in their time, and nearly all of it in five times as long.</li>
+</ul>
+
+<h3 id="voice-live-view">The live view</h3>
+
+<p>It scrolls through the last 2.5 seconds, newest on the right. Each faint line is a semitone; the note names on the left are the notes steered toward now, and every C.</p>
+
+<ul>
+  <li>The <strong>faint line</strong> is the voice as sung, after the Pitch knobs.</li>
+  <li>The <strong>orange line</strong> is where the tuning puts it.</li>
+  <li>The <strong>shaded rows</strong> are the notes the tuning steers toward, at the time they played. With Tune to Semitones every line is a target, so no rows are shaded.</li>
+  <li>The lines break where the voice has no pitch: consonants, breaths, silence.</li>
+  <li>When it tunes to the sidechain (Amount above 0) and no notes have come in for the whole view, it says so.</li>
+</ul>
+
+<h3 id="voice-recipes">Recipes</h3>
+
+<p>Each is also the factory preset named in brackets.</p>
+
+<ul>
+  <li><strong>More feminine, keeping the key:</strong> Gender Fem 50–80% (<em>More Feminine</em>). <strong>More masculine:</strong> Gender Masc 50–80% (<em>More Masculine</em>).</li>
+  <li><strong>Deeper:</strong> Body Deep 60–100% (<em>Deeper</em>). <strong>Thinner:</strong> Body Thin 60–100% (<em>Thinner</em>).</li>
+  <li><strong>Darker:</strong> Colour Dark 40–70% (<em>Darker</em>). <strong>Brighter:</strong> Colour Bright 30–60% (<em>Brighter</em>).</li>
+  <li><strong>Breathy:</strong> Breath 25–45% (<em>Breathy</em>). <strong>A whisper:</strong> Breath 100% (<em>Whisper</em>).</li>
+  <li><strong>Speech, a man's voice as a woman's:</strong> Gender Fem 100% and Pitch +8 (<em>Feminine Speech</em>). The other way: Gender Masc 100% and Pitch −8 (<em>Masculine Speech</em>). Speech can move by any interval.</li>
+  <li><strong>Singing, the same:</strong> a sung line must stay in key, so move it by whole octaves: Gender Fem 100% and Pitch +12 (<em>Octave Up Singing</em>), or Gender Masc 100% and Pitch −12 (<em>Octave Down Singing</em>). For a harmony part, a fifth (+7, −5) or another interval that fits the song works too.</li>
+  <li><strong>A giant:</strong> Pitch −7, Formant −5, Body Deep 60%, Colour Dark 30% (<em>Giant</em>). <strong>A small creature:</strong> Pitch +7, Formant +5, Body Thin 60%, Colour Bright 30% (<em>Small Creature</em>).</li>
+  <li><strong>Gentle tuning</strong> that keeps the voice human: Amount 50%, Reach 1.5, Attack 150&nbsp;ms, Smooth 250&nbsp;ms, Release 400&nbsp;ms (<em>Follow Gently</em>).</li>
+  <li><strong>Tight tuning</strong>, on the chord's notes: Amount 100%, Reach 2.5, Attack 20&nbsp;ms, Smooth 50&nbsp;ms (<em>Follow Closely</em>).</li>
+  <li><strong>Hard tuning</strong>, with no sidechain: Tune to Semitones, Amount 100%, Attack 0, Smooth 0 (<em>Snap to Semitones</em>).</li>
+</ul>
+
+<p>The character presets switch tuning off (Amount 0%), and the tuning presets leave the character alone, so you can start from one and add the other.</p>
+
+<h3 id="voice-limits">Limits</h3>
+
+<ul>
+  <li><strong>One voice at a time.</strong> A choir, a chord, or a voice with music in the same recording has no single pitch. Pitch and tuning then leave it at its own pitch; Formant and the Character knobs still work.</li>
+  <li><strong>The pitches it follows</strong> run from about 75&nbsp;Hz to 1400&nbsp;Hz: D2 to F6. A voice below that, such as a bass singer's lowest notes or the creaky end of a low spoken phrase, passes at its own pitch there.</li>
+  <li><strong>20&nbsp;ms late.</strong> The whole output, dry sound included, is 20&nbsp;ms late at any sample rate. Music Maker makes up for it; in a host that does not, the voice plays 20&nbsp;ms late.</li>
+  <li><strong>The guide hears notes, not octaves.</strong> It knows a note's name (A, C sharp…) in any octave, and the voice goes to the nearest one.</li>
+  <li><strong>Low notes are heard slowly.</strong> A new note after a rest is heard within about 50&nbsp;ms, even in the bass. But when a bass note moves on by a step without a rest, the guide takes about 0.4&nbsp;s to hear the change. When the sidechain falls silent, its notes end about 0.1&nbsp;s later, whatever their pitch, and Release starts then. A guide in the middle of the keyboard (a pad, chords, the melody) follows changes faster than a bass line.</li>
+  <li><strong>A whisper is quieter.</strong> At full Breath the sound is about 5&nbsp;dB quieter than the voice it was made from, with peaks about as high as the voice's. Turn the track up if it should carry.</li>
+</ul>
+
+<h3 id="just-voice">Try it on a file</h3>
+
+<p>Without a host, <code>just voice</code> plays a WAV file through Tumeric Voice into another, with the controls as <code>name=value</code>:</p>
+
+<pre><code>just voice in.wav out.wav gender=0.7 pitch=3
+just voice in.wav out.wav guide=chords.wav amount=1 smooth=50</code></pre>
+
+<p>The names are <code>gender</code>, <code>body</code>, <code>colour</code>, <code>breath</code> (−1 to 1, and 0 to 1 for breath), <code>pitch</code> and <code>formant</code> (semitones), <code>cents</code>, <code>guide=FILE.wav</code> (the sidechain, at the same sample rate), <code>to=sidechain</code> or <code>to=semitones</code>, <code>amount</code> and <code>mix</code> (0 to 1), <code>reach</code> (semitones), <code>attack</code>, <code>smooth</code> and <code>release</code> (ms) and <code>notes</code> (1 to 4). Without <code>guide=</code> only <code>to=semitones</code> tunes. The output is as long as the input, with the latency taken off the front.</p>
+
+<h2 id="automation">Automation and ids</h2>
+
+<p>Songs, presets and the Ableton importer store settings and automation by the ids in the tables above, so those never change; a rename only changes the name you see. Choices are stored by id:</p>
+
+<ul>
+  <li>filter types <code>lp</code>, <code>hp</code>, <code>bp</code>, <code>notch</code>; slopes <code>12</code>, <code>24</code>; LFO waves <code>sine</code>, <code>tri</code>, <code>square</code>, <code>sh</code>;</li>
+  <li>divisions <code>8bar</code>, <code>4bar</code>, <code>2bar</code>, <code>1</code>, <code>2</code>, <code>4d</code>, <code>4</code>, <code>4t</code>, <code>8d</code>, <code>8</code>, <code>8t</code>, <code>16</code>, <code>16t</code>, <code>32</code>, <code>32t</code>, <code>64</code> (<code>1</code> is a whole note; d dotted, t triplet). Hosts automate a choice by its place in the list, so new values only ever go at the end. Chorus's synced sweeps take the same ids from <code>8bar</code> to <code>16</code>;</li>
+  <li>delay and pitch steps (<code>grid</code>) <code>16</code>, <code>16t</code>, <code>32</code>, <code>64</code>; synced predelays <code>0</code> (none), <code>64</code>, <code>32t</code>, <code>32</code>, <code>16t</code>, <code>16</code>, <code>8t</code>, <code>8</code>; Tap Delay echoes <code>32</code>, <code>16t</code>, <code>16</code>, <code>8t</code>, <code>8</code>, <code>4t</code>, <code>8d</code>, <code>4</code>;</li>
+  <li>drive curves <code>soft</code>, <code>hard</code>, <code>tube</code>, <code>fold</code>, <code>rectify</code>;</li>
+  <li>vintage reverb modes <code>room</code>, <code>hall</code>, <code>plate</code>, <code>tap</code>; tremolo modes <code>tremolo</code>, <code>pan</code>;</li>
+  <li>the Voice's Tune to <code>sidechain</code>, <code>semitones</code>.</li>
+</ul>
+
+<p>Values are plain: frequencies in Hz (Vintage Reverb's Rate too), times in ms (Reverb Decay, Vintage Reverb Time and Ambience Decay in seconds), gains in dB, percentages as 0–1, Vintage Reverb Bits as a whole number, Delay and Pitch steps as whole steps of their grid, Pitch's and Voice's shift in semitones (fractions allowed) and cents, Voice's Formant and Reach in semitones, its Gender, Body and Colour and Utility's Pan from −1 to 1, the compressor's ∞:1 as 20, the Ducker's Silent Depth as 48. The cuts are off at the ends of their ranges (Delay's at 20&nbsp;Hz and 20&nbsp;kHz, the Ducker's Key Filter at 1&nbsp;kHz).</p>
+
+</main>
+</body>
+</html>

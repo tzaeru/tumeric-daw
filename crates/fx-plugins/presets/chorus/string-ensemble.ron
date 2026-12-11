@@ -1,0 +1,14 @@
+// An ensemble for pads and strings: three voices a side sweeping slowly (0.45 Hz) and fairly deep
+// around 16 ms, the sides in opposite directions. Like any chorus mix, it sits about 3 dB under
+// the dry sound.
+(
+    format: 1,
+    name: "String Ensemble",
+    params: {
+        "voices": 3,
+        "rate": 0.45,
+        "depth": 0.6,
+        "delay": 16,
+        "mix": 0.35,
+    },
+)

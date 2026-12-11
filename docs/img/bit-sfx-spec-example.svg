@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="196" viewBox="0 0 720 196" role="img">
+<title>Peak-keep turns [2, 5, 6, 5, 2] into [2, 2, 6, 2, 2]; at 50% strength [2, 3.5, 6, 3.5, 2]</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="196" rx="6"/>
+<clipPath id="clip0"><rect x="12" y="40" width="192" height="128"/></clipPath>
+<text x="16" y="36" class="title" text-anchor="start">Input</text>
+<line x1="16" y1="164" x2="200" y2="164" class="axis"/>
+<line x1="39.9" y1="164" x2="39.9" y2="129.7" class="line input" clip-path="url(#clip0)"/>
+<line x1="73.9" y1="164" x2="73.9" y2="78.3" class="line input" clip-path="url(#clip0)"/>
+<line x1="108" y1="164" x2="108" y2="61.1" class="line input" clip-path="url(#clip0)"/>
+<line x1="142.1" y1="164" x2="142.1" y2="78.3" class="line input" clip-path="url(#clip0)"/>
+<line x1="176.1" y1="164" x2="176.1" y2="129.7" class="line input" clip-path="url(#clip0)"/>
+<circle cx="39.9" cy="129.7" r="5" class="input-fill ring"/>
+<circle cx="73.9" cy="78.3" r="5" class="input-fill ring"/>
+<circle cx="108" cy="61.1" r="5" class="input-fill ring"/>
+<circle cx="142.1" cy="78.3" r="5" class="input-fill ring"/>
+<circle cx="176.1" cy="129.7" r="5" class="input-fill ring"/>
+<text x="39.9" y="117.7" class="" text-anchor="middle">2</text>
+<text x="73.9" y="66.3" class="" text-anchor="middle">5</text>
+<text x="108" y="49.1" class="" text-anchor="middle">6</text>
+<text x="142.1" y="66.3" class="" text-anchor="middle">5</text>
+<text x="176.1" y="117.7" class="" text-anchor="middle">2</text>
+<clipPath id="clip1"><rect x="264" y="40" width="192" height="128"/></clipPath>
+<text x="268" y="36" class="title" text-anchor="start">Peak-keep, strength 100%</text>
+<line x1="268" y1="164" x2="452" y2="164" class="axis"/>
+<line x1="291.9" y1="164" x2="291.9" y2="129.7" class="line output" clip-path="url(#clip1)"/>
+<line x1="325.9" y1="164" x2="325.9" y2="129.7" class="line output" clip-path="url(#clip1)"/>
+<line x1="360" y1="164" x2="360" y2="61.1" class="line output" clip-path="url(#clip1)"/>
+<line x1="394.1" y1="164" x2="394.1" y2="129.7" class="line output" clip-path="url(#clip1)"/>
+<line x1="428.1" y1="164" x2="428.1" y2="129.7" class="line output" clip-path="url(#clip1)"/>
+<circle cx="291.9" cy="129.7" r="5" class="output-fill ring"/>
+<circle cx="325.9" cy="129.7" r="5" class="output-fill ring"/>
+<circle cx="360" cy="61.1" r="5" class="output-fill ring"/>
+<circle cx="394.1" cy="129.7" r="5" class="output-fill ring"/>
+<circle cx="428.1" cy="129.7" r="5" class="output-fill ring"/>
+<text x="291.9" y="117.7" class="" text-anchor="middle">2</text>
+<text x="325.9" y="117.7" class="" text-anchor="middle">2</text>
+<text x="360" y="49.1" class="" text-anchor="middle">6</text>
+<text x="394.1" y="117.7" class="" text-anchor="middle">2</text>
+<text x="428.1" y="117.7" class="" text-anchor="middle">2</text>
+<text x="234" y="116" class="muted big" text-anchor="middle">→</text>
+<clipPath id="clip2"><rect x="516" y="40" width="192" height="128"/></clipPath>
+<text x="520" y="36" class="title" text-anchor="start">Peak-keep, strength 50%</text>
+<line x1="520" y1="164" x2="704" y2="164" class="axis"/>
+<line x1="543.9" y1="164" x2="543.9" y2="129.7" class="line output" clip-path="url(#clip2)"/>
+<line x1="577.9" y1="164" x2="577.9" y2="104" class="line output" clip-path="url(#clip2)"/>
+<line x1="612" y1="164" x2="612" y2="61.1" class="line output" clip-path="url(#clip2)"/>
+<line x1="646.1" y1="164" x2="646.1" y2="104" class="line output" clip-path="url(#clip2)"/>
+<line x1="680.1" y1="164" x2="680.1" y2="129.7" class="line output" clip-path="url(#clip2)"/>
+<circle cx="543.9" cy="129.7" r="5" class="output-fill ring"/>
+<circle cx="577.9" cy="104" r="5" class="output-fill ring"/>
+<circle cx="612" cy="61.1" r="5" class="output-fill ring"/>
+<circle cx="646.1" cy="104" r="5" class="output-fill ring"/>
+<circle cx="680.1" cy="129.7" r="5" class="output-fill ring"/>
+<text x="543.9" y="117.7" class="" text-anchor="middle">2</text>
+<text x="577.9" y="92" class="" text-anchor="middle">3.5</text>
+<text x="612" y="49.1" class="" text-anchor="middle">6</text>
+<text x="646.1" y="92" class="" text-anchor="middle">3.5</text>
+<text x="680.1" y="117.7" class="" text-anchor="middle">2</text>
+<text x="486" y="116" class="muted big" text-anchor="middle">→</text>
+</svg>

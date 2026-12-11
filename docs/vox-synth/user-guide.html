@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Vox user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Vox pages">
+    <span class="component">Tumeric Vox</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Vox: user guide</h1>
+
+<p class="lede">A synthesized voice that says short things: "oi", "hmm", "uh-oh", "moi!". Made for games without voice acting: a character can say one of these as their line appears on screen. A note says a word. You choose who says it (gender, depth, age) and in what mood. A CLAP instrument with up to six voices; its mono output is on both channels.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/vox-synth-editor.png"><img src="../img/vox-synth-editor.png" width="1000" height="540" alt="The Tumeric Vox editor with the Villager preset saying Moikka: the Say section on top, with the word, its spelling, the speech knobs and the word's preview, and the Character, Voice, Pitch and Output sections below."></a>
+  <figcaption>The Villager preset saying Moikka. Click for full size.</figcaption>
+</figure>
+
+<h2 id="what-for">What it is for</h2>
+
+<ul>
+  <li><strong>For:</strong> barks. A greeting, a hum, a gasp, a laugh, a grumble, a question: a sound of under a second that goes with a line of text.</li>
+  <li><strong>Not for:</strong> sentences. It is not a speech synthesizer. It knows about thirty sounds, at most 32 in one word, and no spelling rules: you write each sound with its own letter.</li>
+  <li><strong>Weakest:</strong> words full of p, t, k, b, d and g. Each of these is only a short silence, a burst of noise 8&nbsp;ms long and, for p, t and k, a puff of breath. Vowels, hums (m, n), h, s and sh are its strong side.</li>
+</ul>
+
+<p>The sound is synthesized as a source and a filter: buzzing vocal folds and breath noise, shaped by the resonances of a mouth (<a href="technical.html">How it works</a>).</p>
+
+<h2 id="quick-start">Quick start</h2>
+
+<ol>
+  <li>Put Tumeric Vox on a track and play middle C. It says "Oi!" in a neutral adult voice.</li>
+  <li>Pick another <strong>Word</strong>, or type your own (<a href="#notation">how to write words</a>).</li>
+  <li>Pick who speaks: a factory preset, or the <strong>Gender</strong>, <strong>Depth</strong> and <strong>Age</strong> sliders.</li>
+  <li>Pick a <strong>Mood</strong>. <strong>Amount</strong> sets how strong it is.</li>
+  <li>Play higher or lower keys for a higher or lower voice. Middle C is the voice's own pitch.</li>
+</ol>
+
+<p><code>examples/vox-example.ron</code> is a ready-made song to start from: ten tracks, each with its own voice and word, then all of them chattering, then a choir holding chords.</p>
+
+<p>To try words without a host, render them to a WAV file with the <a href="#say">say example</a>.</p>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>The <strong>Say</strong> section on top is what is said; the rows below are who says it and how it sounds.</p>
+
+<ul>
+  <li><strong>Say</strong>: the <strong>Word</strong> list, the <strong>Spelling</strong> box, the knobs for <a href="#speech">how it is said</a> and the Hold switch, a three-line reminder of the notation, and the word's preview.</li>
+  <li><strong>Character</strong>: Gender, Depth, Age, the Mood list and its Amount (<a href="#character">who is speaking</a>).</li>
+  <li><strong>Voice</strong>: Pitch, Tension, Breath, Rough, Creak and Nasal (<a href="#voice">the voice</a>).</li>
+  <li><strong>Pitch</strong>: In tune, Bend and the vibrato's depth, Rate and Delay (<a href="#pitch">pitch</a>). <strong>Output</strong>: Level and Solo.</li>
+</ul>
+
+<p>The <strong>Spelling</strong> box shows how the current word is written. Type in it to say your own word: what you type becomes the custom word, and Word switches to Custom. The custom text is saved with the project. Until you type something, Custom says nothing.</p>
+
+<p>The <strong>preview</strong> lays the word out in time as a note would say it now, over at least a second, with a faint line every 100&nbsp;ms. Its line of text gives the voice's pitch on middle C and how long the word's sounds last. Its bands, top to bottom:</p>
+
+<ul>
+  <li><strong>melody</strong>: the pitch around the speaking pitch, bright where the voice sounds;</li>
+  <li><strong>mouth</strong>: the first two formants, the resonances that make the vowels, up to 3&nbsp;kHz;</li>
+  <li><strong>voice</strong>, <strong>breath</strong> and <strong>hiss</strong>: their levels, as filled areas (a whisper shows as breath);</li>
+  <li><strong>sounds</strong>: each sound's letter in the middle of its time, the stressed syllable's in the accent colour.</li>
+</ul>
+
+<ul>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click to reset, wheel to step. Hover for a hint.</li>
+  <li>The sliders and the 0-to-1 knobs show percent: Gender, Depth and Age go from −100 to +100&nbsp;%. Speed shows 40 to 250&nbsp;%.</li>
+  <li>Controls that do nothing in the current setting dim, but stay editable: Amount while the mood is Neutral; Expression, Inflection and Pitch while In tune is on; the vibrato's Rate and Delay at depth 0.</li>
+</ul>
+
+<h2 id="notation">Writing words</h2>
+
+<p>Words are written the way Finnish is spelled: one letter for each sound, and a letter always means the same sound. Capitals and punctuation shape the melody. Anything else (digits, other symbols) is skipped.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Write</th><th>Sound</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><code>a e i o u</code></td><td>Vowels, always as in Finnish (or Italian): <code>i</code> as in "see", <code>u</code> as in "food", <code>e</code> as in "bed", <code>o</code> as in "or"</td><td><code>moi</code></td></tr>
+    <tr><td><code>y ä ö</code></td><td><code>y</code> is French "u" (i with rounded lips), <code>ä</code> the "a" in "cat", <code>ö</code> the German "ö"</td><td><code>hyi</code>, <code>äh</code>, <code>ööö</code></td></tr>
+    <tr><td><code>@</code> (or <code>ə</code>)</td><td>The neutral vowel, the "u" in "cup" and "uh"</td><td><code>h@?</code> (huh?)</td></tr>
+    <tr><td><code>j</code></td><td>English "y" in "yes"</td><td><code>jou</code> (yo)</td></tr>
+    <tr><td><code>w</code>, <code>v</code></td><td>English "w"; a soft Finnish v</td><td><code>wau</code>, <code>voi</code></td></tr>
+    <tr><td><code>l m n</code></td><td>As in English</td><td><code>naa</code></td></tr>
+    <tr><td><code>ng</code> (or <code>ŋ</code>)</td><td>The "ng" in "sing". <code>nk</code> is said "ngk", as in Finnish</td><td></td></tr>
+    <tr><td><code>r</code></td><td>A rolled r: two taps of the tongue, more when doubled</td><td><code>brrr</code></td></tr>
+    <tr><td><code>h</code></td><td>Breath, in the mouth shape of the sound after it</td><td><code>hei</code>, <code>hmmm</code></td></tr>
+    <tr><td><code>s</code>, <code>sh</code> (or <code>š</code>), <code>f</code>, <code>z</code></td><td>Hisses. More h's after <code>sh</code> make it longer</td><td><code>shhh</code>, <code>pssst</code></td></tr>
+    <tr><td><code>p t k</code>, <code>b d g</code></td><td>Plosives. <code>x</code> is <code>ks</code>; <code>c</code> and <code>q</code> are <code>k</code>, and <code>å</code> is <code>o</code></td><td><code>ups!</code>, <code>terve</code></td></tr>
+    <tr><td>A doubled letter, or <code>:</code></td><td>Longer: each repeat adds the sound's usual length, up to six times</td><td><code>jaa</code>, <code>mmm</code>, <code>o:</code></td></tr>
+    <tr><td><code>-</code></td><td>A short break (60&nbsp;ms at normal speed)</td><td><code>ha-ha-ha</code></td></tr>
+    <tr><td>A space</td><td>A longer break (120&nbsp;ms)</td><td><code>no niin</code></td></tr>
+    <tr><td><code>'</code> (or <code>’</code>, <code>ʔ</code>)</td><td>A glottal stop: the catch in the throat in "uh-oh"</td><td><code>@'ou</code></td></tr>
+    <tr><td>A capital letter</td><td>Marks the stressed syllable. Without one, the first syllable is stressed</td><td><code>aHA</code>, <code>jaHA</code></td></tr>
+    <tr><td><code>. ? ! , ~ …</code></td><td>The ending: the melody of the last syllable (<a href="#endings">below</a>). In the middle of a text, a mark is a break too: with a space after it, 180&nbsp;ms</td><td><code>no, niin.</code></td></tr>
+  </tbody>
+</table></div>
+
+<p><code>sh</code> and <code>ng</code> are always one sound. A word without a vowel, such as <code>mmm</code> or <code>pssst</code>, is one syllable carried by its hum or its hiss.</p>
+
+<h3 id="english">English sounds</h3>
+
+<p>Write what you hear, not how English spells it.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>To say</th><th>Write</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>hi</td><td><code>hai</code></td><td>English "i" here is "a" gliding to "i"</td></tr>
+    <tr><td>hey</td><td><code>hei</code></td><td>"e" gliding to "i"</td></tr>
+    <tr><td>oh</td><td><code>ou</code></td><td>"o" gliding to "u"</td></tr>
+    <tr><td>yo</td><td><code>jou</code></td><td>English "y" is <code>j</code></td></tr>
+    <tr><td>uh-oh</td><td><code>@'ou</code></td><td>"uh", a glottal stop, then "oh"</td></tr>
+    <tr><td>wow</td><td><code>wau</code></td><td>"ow" is "a" gliding to "u"</td></tr>
+    <tr><td>yeah</td><td><code>jeä</code></td><td>"e" opening to the "a" of "cat"</td></tr>
+    <tr><td>oops</td><td><code>ups</code></td><td>"oo" is <code>u</code></td></tr>
+    <tr><td>"ch" as in "cheese"</td><td><code>tsh</code></td><td>A t, then sh</td></tr>
+    <tr><td>"th"</td><td><code>t</code>, <code>d</code> or <code>f</code></td><td>There is no "th" sound: pick the nearest</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="endings">Endings and stress</h3>
+
+<p>The stressed syllable is the highest in the melody, 15&nbsp;% longer, and louder: other syllables are at 0.7 of its level. The last syllable is drawn out, and its melody depends on the mark at the end.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Ending</th><th>What the melody does</th></tr></thead>
+  <tbody>
+    <tr><td>none</td><td>A mild fall of 3 semitones from the stressed syllable's level; the voice softens and creaks a little at the end</td></tr>
+    <tr><td><code>.</code></td><td>Falls 5 semitones, with the same soft, creaky end</td></tr>
+    <tr><td><code>?</code></td><td>Starts low and rises to about 6 semitones above the speaking pitch</td></tr>
+    <tr><td><code>!</code></td><td>Emphatic: starts high, falls 7.5 semitones; 15&nbsp;% louder and short</td></tr>
+    <tr><td><code>,</code></td><td>Left hanging: dips, then rises above where it started</td></tr>
+    <tr><td><code>~</code></td><td>Lilts: falls 4 semitones and comes back up</td></tr>
+    <tr><td><code>…</code> or <code>..</code></td><td>Trails off: a low, slow fall, drawn out, into breath and creak</td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/vox-endings.svg" width="720" height="380" alt="Seven small plots of pitch in semitones against time for the word jaa, one per ending: the falls, rises and dips of the table above, the ellipsis lasting longest. Measured circles sit on each line.">
+  <figcaption>The same word with each ending, in the init voice: the melody the synth plans (lines) and the pitch measured from its sound (circles).</figcaption>
+</figure>
+
+<h2 id="words">Built-in words</h2>
+
+<p><strong>Word</strong> picks one of 55 built-in words, or <strong>Custom</strong>, the text you typed. The init word is Oi. A built-in word's spelling is a starting point for your own.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Word</th><th>Spelling</th><th>Word</th><th>Spelling</th><th>Word</th><th>Spelling</th></tr></thead>
+  <tbody>
+    <tr><td>Oi</td><td><code>oi!</code></td><td>Hi</td><td><code>hai</code></td><td>Hey</td><td><code>hei!</code></td></tr>
+    <tr><td>Hello</td><td><code>h@lOu</code></td><td>Yo</td><td><code>jou</code></td><td>Oh</td><td><code>ou</code></td></tr>
+    <tr><td>Oh?</td><td><code>ou?</code></td><td>Ooh</td><td><code>uu~</code></td><td>Ah</td><td><code>aa</code></td></tr>
+    <tr><td>Aha</td><td><code>aHAA!</code></td><td>Hmm</td><td><code>hmmm</code></td><td>Hm?</td><td><code>hm?</code></td></tr>
+    <tr><td>Humm</td><td><code>h@mmm</code></td><td>Mm</td><td><code>mmm</code></td><td>Mm-hm</td><td><code>m-HM,</code></td></tr>
+    <tr><td>Uh-huh</td><td><code>@-H@,</code></td><td>Uh-oh</td><td><code>@'ou.</code></td><td>Huh?</td><td><code>h@?</code></td></tr>
+    <tr><td>Eh?</td><td><code>e?</code></td><td>Uh…</td><td><code>@@…</code></td><td>Um…</td><td><code>@mm…</code></td></tr>
+    <tr><td>Ha!</td><td><code>ha!</code></td><td>Ha ha</td><td><code>ha-ha-ha</code></td><td>Heh</td><td><code>heh</code></td></tr>
+    <tr><td>Wow</td><td><code>wau!</code></td><td>Whoa</td><td><code>wou.</code></td><td>Yay</td><td><code>jei!</code></td></tr>
+    <tr><td>Yeah</td><td><code>jeä</code></td><td>Nah</td><td><code>naa</code></td><td>Ow</td><td><code>au!</code></td></tr>
+    <tr><td>Oops</td><td><code>ups!</code></td><td>Psst</td><td><code>pssst</code></td><td>Shh</td><td><code>shhh</code></td></tr>
+    <tr><td>Brr</td><td><code>brrr</code></td><td>Zzz</td><td><code>zzzz…</code></td><td>Hmph</td><td><code>hmf!</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>And in Finnish, with what each roughly means:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Word</th><th>Spelling</th><th>Means</th></tr></thead>
+  <tbody>
+    <tr><td>Moi</td><td><code>moi!</code></td><td>hi</td></tr>
+    <tr><td>Moikka</td><td><code>moikka</code></td><td>hi, bye</td></tr>
+    <tr><td>Terve</td><td><code>terve</code></td><td>hello</td></tr>
+    <tr><td>No niin</td><td><code>no-niin.</code></td><td>well then, there we go</td></tr>
+    <tr><td>Oho</td><td><code>oHO!</code></td><td>whoa, oh!</td></tr>
+    <tr><td>Jaa</td><td><code>jaa</code></td><td>I see, well</td></tr>
+    <tr><td>Joo</td><td><code>joo</code></td><td>yeah</td></tr>
+    <tr><td>Noh</td><td><code>noh</code></td><td>well</td></tr>
+    <tr><td>Öö…</td><td><code>ööö…</code></td><td>um…</td></tr>
+    <tr><td>Äh</td><td><code>äh!</code></td><td>ugh</td></tr>
+    <tr><td>Hui</td><td><code>hui!</code></td><td>eek, whee</td></tr>
+    <tr><td>Voi</td><td><code>voi…</code></td><td>oh dear</td></tr>
+    <tr><td>Ai</td><td><code>ai!</code></td><td>ouch, oh</td></tr>
+    <tr><td>Aijaa</td><td><code>aijaa</code></td><td>oh, I see</td></tr>
+    <tr><td>Niin</td><td><code>niin</code></td><td>yes, right</td></tr>
+    <tr><td>Hyi</td><td><code>hyi!</code></td><td>yuck</td></tr>
+    <tr><td>Hups</td><td><code>hups!</code></td><td>oops</td></tr>
+    <tr><td>Jaha</td><td><code>jaHA</code></td><td>I see, aha</td></tr>
+    <tr><td>Mitä?</td><td><code>mitä?</code></td><td>what?</td></tr>
+  </tbody>
+</table></div>
+
+<p>In the init voice the built-in words last from 0.16&nbsp;s (Eh?) to 0.71&nbsp;s (No niin) before they let go, 0.39&nbsp;s on average.</p>
+
+<h2 id="presets">Presets</h2>
+
+<p>Presets are voices: no preset holds a word, so loading one, Init included, changes neither the word nor your custom text. The <a href="../plugin-ui.html#preset-use">preset bar</a> in the header steps through, loads and saves them, and the project remembers which one is loaded. User presets are files in <code>$TUMERIC_VOX_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/vox-synth/presets</code> (<code>~/.local/share/tumeric-daw/vox-synth/presets</code> without <code>XDG_DATA_HOME</code>).</p>
+
+<p>The factory presets are voices to start from. Each file in <code>crates/vox-synth/presets/</code> begins with a comment on the voice it is built for. Some raise or lower the Level so that the presets sit level with each other.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Preset</th><th>Built from</th></tr></thead>
+  <tbody>
+    <tr><td>Villager</td><td>A middle voice leaning a little male (Gender −20&nbsp;%), Happy at 40&nbsp;%, Expression 110&nbsp;%, Variation 25&nbsp;%. The voice to start from</td></tr>
+    <tr><td>Warm Voice</td><td>Gender 75&nbsp;% with a slightly fuller mouth (Depth 15&nbsp;%), lax (Tension 40&nbsp;%), some air, a little slower, Happy at 30&nbsp;%</td></tr>
+    <tr><td>Deep Fellow</td><td>Gender −80&nbsp;%, Depth 70&nbsp;%: about 107&nbsp;Hz on middle C; a little rough, slower, a smaller melody</td></tr>
+    <tr><td>Kid</td><td>Age −85&nbsp;%, Excited at 50&nbsp;%, a wider melody, Variation 30&nbsp;%</td></tr>
+    <tr><td>Granny</td><td>Gender 60&nbsp;%, Age 75&nbsp;% (tremor, breath, creak, slower), Happy at 50&nbsp;%</td></tr>
+    <tr><td>Old-Timer</td><td>Gender −60&nbsp;%, Age 85&nbsp;%, rough and a little creaky, Bored at 35&nbsp;%</td></tr>
+    <tr><td>Giant</td><td>Gender −60&nbsp;%, Depth 100&nbsp;%, Pitch −5: about 78&nbsp;Hz on middle C; Speed 70&nbsp;%, a small melody</td></tr>
+    <tr><td>Imp</td><td>Depth −90&nbsp;%, Age −30&nbsp;%, Pitch +3, pressed and nasal (40&nbsp;%), Excited at 60&nbsp;%, Speed 150&nbsp;%, a wide melody, Variation 35&nbsp;%, Level +6&nbsp;dB</td></tr>
+    <tr><td>Grump</td><td>Gender −50&nbsp;%, Grumpy, rough and creaky, a flat melody that ends lower (Inflection −30&nbsp;%)</td></tr>
+    <tr><td>Sleepyhead</td><td>A young voice (Age −15&nbsp;%), Sleepy, ending lower, mumbled, Level +3.5&nbsp;dB</td></tr>
+    <tr><td>Shy One</td><td>Gender 40&nbsp;%, Age −40&nbsp;%, Nervous at 60&nbsp;%, airy (Breath 25&nbsp;%), a held-back melody that ends higher (Inflection +40&nbsp;%), Level −1.9&nbsp;dB</td></tr>
+    <tr><td>Whisper</td><td>Breath 100&nbsp;%: only the whisper, crisp, Level +4.1&nbsp;dB</td></tr>
+    <tr><td>Robot</td><td>A monotone: Expression 0, no mood, no breath, roughness or variation, Tension 70&nbsp;%, Clarity 100&nbsp;%</td></tr>
+    <tr><td>Choir</td><td>In tune, Hold, Solo off, Vibrato 25 cents at 5.2&nbsp;Hz after 300&nbsp;ms, Variation 30&nbsp;%, Level −6&nbsp;dB for chords (<a href="#choir">the choir recipe</a>)</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="character">Who is speaking</h2>
+
+<p>Three sliders each move several things at once, the way they go together in people. The knobs further down come on top of them.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Slider</th><th>−100&nbsp;%</th><th>+100&nbsp;%</th><th>What it moves</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Gender</strong></td><td>masculine</td><td>feminine</td><td>Speaking pitch: 118&nbsp;Hz to 205&nbsp;Hz at middle C (156&nbsp;Hz in the middle). Mouth size: formants 8&nbsp;% lower to 8&nbsp;% higher. Feminine is a little laxer and breathier, and its melody moves 12&nbsp;% more; masculine a little more pressed</td></tr>
+    <tr><td><strong>Depth</strong></td><td>thin</td><td>deep</td><td>Mouth size: formants 17&nbsp;% higher to 15&nbsp;% lower. Pitch: 4 semitones up to 4 down</td></tr>
+    <tr><td><strong>Age</strong></td><td>small child</td><td>very old</td><td>0 is an adult. A child: 9 semitones higher (262&nbsp;Hz at middle C), formants 30&nbsp;% higher, boys and girls nearly alike, a little slower, breathier and less crisp, with a livelier melody. Very old: a tremor of half a semitone, rough, breathy and creaky, 22&nbsp;% slower, a flatter melody, 2&nbsp;dB quieter; men's and women's pitches move closer together</td></tr>
+  </tbody>
+</table></div>
+
+<p>A <em>formant</em> is a resonance of the mouth. Their places make the vowels; a smaller mouth moves all of them up, which is much of what makes a voice sound like a child's.</p>
+
+<figure>
+  <img src="../img/vox-character.svg" width="720" height="440" alt="Six plots: the speaking pitch at middle C (top row) and the formant scale (bottom row) against Gender, Depth and Age. An adult's pitch runs from 118 to 205 Hz across Gender, a child's only from 248 to 276 Hz and a very old voice's from 132 to 183 Hz.">
+  <figcaption>Pitch and mouth size against each slider, with the other sliders at 0 except where the lines say. A child's genders nearly meet; a very old voice's move closer together.</figcaption>
+</figure>
+
+<h3 id="mood">Mood and Amount</h3>
+
+<p><strong>Mood</strong> colours how the word is said: pitch, how far the melody moves, pace, how tense or breathy the voice is, and where the melody starts, peaks and ends. <strong>Amount</strong> is how strong it is: 0 is no mood at all, 100&nbsp;% is as designed, up to 150&nbsp;% for an exaggerated one.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Mood</th><th>What it does (at Amount 100&nbsp;%)</th></tr></thead>
+  <tbody>
+    <tr><td>Neutral</td><td>Nothing: the voice as the sliders and knobs make it</td></tr>
+    <tr><td>Happy</td><td>2.5 semitones higher, a melody 1.5 times as wide, a little faster, a smile (the mouth's upper resonances 5&nbsp;% higher), ends higher, 1.5&nbsp;dB louder</td></tr>
+    <tr><td>Excited</td><td>5 semitones higher, 1.7 times the melody, 25&nbsp;% faster, tense, a quick attack, crisp, 2&nbsp;dB louder</td></tr>
+    <tr><td>Curious</td><td>1.5 semitones higher, a wider melody, a little faster with a slightly longer last syllable, and an ending 4 semitones higher</td></tr>
+    <tr><td>Surprised</td><td>4 semitones higher, twice the melody, a scoop up from well below, a high peak, breathy, the jaw open, 2&nbsp;dB louder</td></tr>
+    <tr><td>Bored</td><td>3 semitones lower, under half the melody, 25&nbsp;% slower and drawled, lax and mumbled, creaks at the end, 3&nbsp;dB quieter</td></tr>
+    <tr><td>Sleepy</td><td>3 semitones lower, a flat melody, much slower (×0.62) and drawled, lax, breathy and creaky, very mumbled, 5&nbsp;dB quieter</td></tr>
+    <tr><td>Sad</td><td>1.5 semitones lower, half the melody, slow, lax, breathy, a slight tremor, falling, 4&nbsp;dB quieter</td></tr>
+    <tr><td>Nervous</td><td>2 semitones higher, 20&nbsp;% faster, breathy and a little rough, a tremor of 0.4 semitones, 3&nbsp;dB quieter</td></tr>
+    <tr><td>Angry</td><td>3 semitones higher, 1.7 times the melody, pressed and rough, the jaw open, a quick attack, a steep fall at the end, crisp, 2.5&nbsp;dB louder</td></tr>
+    <tr><td>Grumpy</td><td>3 semitones lower, a narrow melody, pressed, rough and creaky, falling, 1&nbsp;dB louder</td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/vox-moods.svg" width="720" height="470" alt="Eleven small plots of the pitch of hei in hertz against time, one per mood, each against the neutral melody, which falls from 170 to 147 Hz in about 0.5 s. Excited and Surprised sit highest, near 300 Hz; Bored and Sleepy sit low and flat and last longest, Sleepy nearly 1 s.">
+  <figcaption>"hei" in each mood (lines) against the neutral voice (grey): where the pitch sits, how far it moves and how long the word lasts.</figcaption>
+</figure>
+
+<h2 id="voice">The voice</h2>
+
+<p>These knobs set the sound of the voice itself. The character sliders and the mood add to them.</p>
+
+<ul>
+  <li><strong>Pitch</strong>: semitones added to the speaking pitch, ±24.</li>
+  <li><strong>Tension</strong>: how the vocal folds close. 0 is lax: soft, few overtones. 100&nbsp;% is pressed: bright and buzzy. The init value, 55&nbsp;%, is an ordinary relaxed voice.</li>
+  <li><strong>Breath</strong>: air in the voice. From 80&nbsp;% up (counting what the character and the mood add) the voice turns into a whisper; at 100&nbsp;% only the whisper is left.</li>
+  <li><strong>Rough</strong>: each vibration a little different in length and strength: a hoarse voice.</li>
+  <li><strong>Creak</strong>: every other vibration weaker and later, towards the low rattle of vocal fry. Glottal stops and falling endings add some creak of their own.</li>
+  <li><strong>Nasal</strong>: how much of the voice goes through the nose. m, n and ng are fully nasal whatever this knob says.</li>
+</ul>
+
+<h2 id="speech">How it is said</h2>
+
+<ul>
+  <li><strong>Speed</strong>: 40 to 250&nbsp;% of the normal pace.</li>
+  <li><strong>Expression</strong>: how far the melody moves. 0 is a monotone, 100&nbsp;% natural, 200&nbsp;% theatrical. However high, the melody stays within about 10 semitones of the speaking pitch.</li>
+  <li><strong>Inflection</strong>: moves the end of the melody down (−100&nbsp;%) or up (+100&nbsp;%), by up to 6 semitones, on top of the ending.</li>
+  <li><strong>Clarity</strong>: 0 is mumbled, 100&nbsp;% crisp. A mumbling mouth glides more slowly and its vowels drift towards "uh"; at 0, halfway there.</li>
+  <li><strong>Variation</strong>: how much each note differs from the last: up to 0.8 semitones in pitch, about 10&nbsp;% in pace and 25&nbsp;% in how far the melody moves, so a repeated bark is not an exact copy. It is drawn from how many notes the synth has played, so the same notes played into a fresh synth come out the same.</li>
+  <li><strong>Hold</strong>: off, a word plays through whatever the key does. On, a held key holds the stressed syllable's main sound (the o of <code>moi</code>, the m of <code>hmmm</code>) for as long as it is down, and the rest of the word follows when it goes up.</li>
+</ul>
+
+<h2 id="pitch">Pitch</h2>
+
+<ul>
+  <li><strong>In tune</strong>: the voice sings the key's exact pitch. The melody, the character's and the mood's pitch, the Pitch knob and Variation's pitch are left out. An old, nervous or sad voice's tremor leaves the pitch alone too, though its level still shakes; half the voice's slight natural wobble stays.</li>
+  <li><strong>Bend</strong>: how far the pitch wheel bends, 0 to 12 whole semitones either way.</li>
+  <li><strong>Vibrato</strong>: a wobble of up to 100 cents (a semitone) either way at <strong>Rate</strong>, 3 to 9&nbsp;Hz. It starts <strong>Delay</strong> after the note (up to 1.5&nbsp;s) and fades in over 0.25&nbsp;s, so short words stay straight.</li>
+</ul>
+
+<h2 id="output">Output</h2>
+
+<ul>
+  <li><strong>Level</strong>: the output gain, up to +6&nbsp;dB. It glides over 10&nbsp;ms when moved.</li>
+  <li><strong>Solo</strong> (on in the init patch): one mouth. A new note fades out the word before it in 8&nbsp;ms. Off, up to six words overlap, like a crowd or a choir. The same key played again replaces its own word; a seventh word takes the oldest one's place.</li>
+</ul>
+
+<p>At full velocity the init voice's built-in words peak between −19&nbsp;dBFS (Shh) and −5.5&nbsp;dBFS (Aha), −9.5&nbsp;dBFS for a typical one. Loudness is evened out across pitch: a voice an octave higher is made 2.1&nbsp;dB quieter than it would be, so that a child and a giant sit in one mix. A safety stage at the very end keeps overlapping words from clipping: it does nothing below −6&nbsp;dBFS and bends smoothly towards a ceiling of −0.3&nbsp;dBFS above it.</p>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li><strong>Middle C</strong> (key 60) is the voice's own speaking pitch, 156&nbsp;Hz for a neutral adult. Each key up or down moves it a semitone.</li>
+  <li><strong>Velocity</strong> is loudness: a full-velocity note is 10.5&nbsp;dB louder than the softest. A velocity of zero releases the key, like MIDI.</li>
+  <li>A note says the whole word, unless <a href="#speech">Hold</a> is on. Letting go early does not cut it short.</li>
+  <li>While a word sounds, the voice's colour follows the controls: pitch, the character sliders, tension, breath, roughness, creak, nasal, level, vibrato, bend and In tune. The word itself, its pace, its melody, its clarity and Hold are taken when the note starts.</li>
+  <li><strong>Word</strong> can be automated, so one track can say different things: each note says the word set when it starts.</li>
+  <li>Pitch bend moves every word. A note choked by the host (CLAP's note choke) fades out in 8&nbsp;ms. All notes off (CC 123) releases every key, so held words finish; all sound off (CC 120) silences everything at once.</li>
+  <li>There is no latency: words start on the sample the host sends the note.</li>
+</ul>
+
+<h2 id="recipes">Recipes</h2>
+
+<h3>A bark for a character</h3>
+
+<ol>
+  <li>Pick a voice: a preset, or Gender, Depth and Age. A shopkeeper might be Gender −50&nbsp;%, Depth 30&nbsp;%, Age 40&nbsp;%.</li>
+  <li>Pick a word that fits how they greet: <code>moi!</code>, <code>hei!</code>, <code>noh</code>, <code>hmm?</code>.</li>
+  <li>Pick a mood for the scene, and set Variation to 20 to 40&nbsp;% so that repeats differ.</li>
+  <li>To give one character several barks on one track, automate Word and play one note per bark.</li>
+</ol>
+
+<h3>A held "hmmm"</h3>
+
+<p>Word Hmm (or type <code>hmmm</code>), Hold on. The m lasts as long as the key; when it goes up, the hum falls and fades. For a questioning hum write <code>hm?</code>; <code>hmmm.</code> ends with a fall.</p>
+
+<h3 id="choir">A small choir</h3>
+
+<p>In tune on, Hold on, Solo off. Type a vowel, <code>aa</code>, <code>oo</code> or <code>uu</code>, and play chords: each note is its own mouth, up to six. Add Vibrato around 20 to 40 cents at 5&nbsp;Hz with a 300&nbsp;ms delay. Different Gender and Age settings on two tracks make two sections. The Choir preset starts there.</p>
+
+<h3>A whisper</h3>
+
+<p>Breath 100&nbsp;%, or the Whisper preset. The voice stops and only the breath is left: steady noise, shaped by the same mouth. Words with s, sh and h carry best: <code>pssst</code>, <code>hei</code>, <code>shhh</code>.</p>
+
+<h3>A robot</h3>
+
+<p>Expression 0 for a monotone, Variation 0, Rough 0, Breath 0, Tension near 100&nbsp;% for a buzzy, pressed voice, and Clarity 100&nbsp;%; the Robot preset starts there. In tune on keeps it exactly on the key.</p>
+
+<h2 id="say">Rendering a word without a host</h2>
+
+<p>The <code>say</code> example renders one word to a WAV file, to try spellings and settings quickly:</p>
+
+<pre><code>just say "moi!" moi.wav mood=happy age=-0.8</code></pre>
+
+<p>Without <code>just</code>: <code>cargo run -p vox-core --example say -- "moi!" moi.wav mood=happy age=-0.8</code>. After the text and the file name come any of these, as <code>name=value</code>:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Option</th><th>Sets</th></tr></thead>
+  <tbody>
+    <tr><td><code>key</code></td><td>The key, 60 (middle C) if not given</td></tr>
+    <tr><td><code>gender</code>, <code>depth</code>, <code>age</code></td><td>The character sliders, −1 to 1</td></tr>
+    <tr><td><code>mood</code>, <code>amount</code></td><td>A mood by name (<code>happy</code>, <code>sleepy</code>…) and its amount</td></tr>
+    <tr><td><code>pitch</code>, <code>tension</code>, <code>breath</code>, <code>rough</code>, <code>creak</code>, <code>nasal</code></td><td>The voice knobs</td></tr>
+    <tr><td><code>speed</code>, <code>expression</code>, <code>inflection</code>, <code>clarity</code>, <code>vary</code></td><td>How it is said, as plain numbers (1 for normal speed; Variation is 0 unless <code>vary</code> is given)</td></tr>
+    <tr><td><code>tune</code></td><td>In tune, when above 0</td></tr>
+    <tr><td><code>vibrato</code></td><td>Vibrato depth in cents</td></tr>
+    <tr><td><code>level</code></td><td>Level as a gain, 1 for 0&nbsp;dB</td></tr>
+    <tr><td><code>hold</code></td><td>Hold on, with the key held for that many seconds</td></tr>
+  </tbody>
+</table></div>
+
+<p>It plays one note at velocity 0.8, writes a mono 16-bit WAV at 48&nbsp;kHz (which Godot imports as it is) with 50&nbsp;ms of silence at each end, and prints the length and the peak level.</p>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs refer to parameters by these ids, so they do not change. Choices are stored by the ids in brackets. The editor shows the sliders and most knobs in percent; preset files and songs store the plain values (Gender 0.3 is 30&nbsp;%).</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Character and voice</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Gender</td><td>−100 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>ch_gender</code></td></tr>
+    <tr><td>Depth</td><td>−100 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>ch_depth</code></td></tr>
+    <tr><td>Age</td><td>−100 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>ch_age</code></td></tr>
+    <tr><td>Mood</td><td>Neutral (<code>neutral</code>), Happy (<code>happy</code>), Excited (<code>excited</code>), Curious (<code>curious</code>), Surprised (<code>surprised</code>), Bored (<code>bored</code>), Sleepy (<code>sleepy</code>), Sad (<code>sad</code>), Nervous (<code>nervous</code>), Angry (<code>angry</code>), Grumpy (<code>grumpy</code>)</td><td>Neutral</td><td><code>ch_mood</code></td></tr>
+    <tr><td>Amount</td><td>0 to 150&nbsp;%</td><td>100&nbsp;%</td><td><code>ch_amount</code></td></tr>
+    <tr><td>Pitch</td><td>−24 to 24 semitones</td><td>0</td><td><code>src_pitch</code></td></tr>
+    <tr><td>Tension</td><td>0 to 100&nbsp;%</td><td>55&nbsp;%</td><td><code>src_tension</code></td></tr>
+    <tr><td>Breath</td><td>0 to 100&nbsp;%</td><td>15&nbsp;%</td><td><code>src_breath</code></td></tr>
+    <tr><td>Rough</td><td>0 to 100&nbsp;%</td><td>10&nbsp;%</td><td><code>src_rough</code></td></tr>
+    <tr><td>Creak</td><td>0 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>src_creak</code></td></tr>
+    <tr><td>Nasal</td><td>0 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>src_nasal</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Speech, pitch and output</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Word</td><td>The 55 built-in words, then Custom (<code>custom</code>); ids <a href="#word-ids">below</a></td><td>Oi</td><td><code>sp_word</code></td></tr>
+    <tr><td>Speed</td><td>40 to 250&nbsp;%</td><td>100&nbsp;%</td><td><code>sp_speed</code></td></tr>
+    <tr><td>Expression</td><td>0 to 200&nbsp;%</td><td>100&nbsp;%</td><td><code>sp_expr</code></td></tr>
+    <tr><td>Inflection</td><td>−100 to 100&nbsp;%</td><td>0&nbsp;%</td><td><code>sp_infl</code></td></tr>
+    <tr><td>Clarity</td><td>0 to 100&nbsp;%</td><td>70&nbsp;%</td><td><code>sp_clarity</code></td></tr>
+    <tr><td>Variation</td><td>0 to 100&nbsp;%</td><td>20&nbsp;%</td><td><code>sp_vary</code></td></tr>
+    <tr><td>Hold</td><td>on, off</td><td>off</td><td><code>sp_hold</code></td></tr>
+    <tr><td>In tune</td><td>on, off</td><td>off</td><td><code>pit_tune</code></td></tr>
+    <tr><td>Bend</td><td>0 to 12 semitones, whole</td><td>2</td><td><code>pit_bend</code></td></tr>
+    <tr><td>Vibrato</td><td>0 to 100 cents</td><td>0</td><td><code>vib_depth</code></td></tr>
+    <tr><td>Vibrato rate</td><td>3 to 9&nbsp;Hz</td><td>5.5&nbsp;Hz</td><td><code>vib_rate</code></td></tr>
+    <tr><td>Vibrato delay</td><td>0 to 1500&nbsp;ms</td><td>250&nbsp;ms</td><td><code>vib_delay</code></td></tr>
+    <tr><td>Level</td><td>−inf to +6&nbsp;dB</td><td>0&nbsp;dB</td><td><code>out_level</code></td></tr>
+    <tr><td>Solo</td><td>on, off</td><td>on</td><td><code>out_solo</code></td></tr>
+  </tbody>
+</table></div>
+
+<p id="word-ids">The words' ids, in the list's order: <code>oi</code>, <code>hi</code>, <code>hey</code>, <code>hello</code>, <code>yo</code>, <code>oh</code>, <code>oh_q</code>, <code>ooh</code>, <code>ah</code>, <code>aha</code>, <code>hmm</code>, <code>hm_q</code>, <code>humm</code>, <code>mm</code>, <code>mm_hm</code>, <code>uh_huh</code>, <code>uh_oh</code>, <code>huh</code>, <code>eh</code>, <code>uh</code>, <code>um</code>, <code>ha</code>, <code>ha_ha</code>, <code>heh</code>, <code>wow</code>, <code>whoa</code>, <code>yay</code>, <code>yeah</code>, <code>nah</code>, <code>ow</code>, <code>oops</code>, <code>psst</code>, <code>shh</code>, <code>brr</code>, <code>zzz</code>, <code>hmph</code>, <code>moi</code>, <code>moikka</code>, <code>terve</code>, <code>no_niin</code>, <code>oho</code>, <code>jaa</code>, <code>joo</code>, <code>noh</code>, <code>oeoe</code>, <code>aeh</code>, <code>hui</code>, <code>voi</code>, <code>ai</code>, <code>aijaa</code>, <code>niin</code>, <code>hyi</code>, <code>hups</code>, <code>jaha</code>, <code>mitae</code>, <code>custom</code>.</p>
+
+<p>Hosts show the names Mood Amount, Roughness, In Tune, Bend Range, Vibrato Depth, Vibrato Rate and Vibrato Delay for Amount, Rough, In tune, Bend and the vibrato, grouped as Character, Source, Speech, Pitch, Vibrato and Output. The custom text is saved with the plugin's state as <code>custom-word</code>.</p>
+
+<p>The CLAP id is <code>tumeric-quest.vox</code>.</p>
+</main>
+</body>
+</html>

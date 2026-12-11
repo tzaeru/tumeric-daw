@@ -1,0 +1,46 @@
+// Approximates "Dual OSC Plastic Bass" (Live's Analog; Untitled, unplayed): a plucked saw and
+// a held square an octave down, both through a low-pass that an envelope plucks open.
+// Chain 1 is Analog's first oscillator, a saw that decays to silence (the pluck); chain 2 the
+// second, a square an octave down that holds. The two are detuned by a few cents for the
+// unison. The voice filter is a 24 dB low-pass at 350 Hz opened 3.5 octaves by a short
+// envelope, half key tracking.
+// Approximate: Analog has a filter per oscillator (24 and 12 dB); here both share one. Its
+// normalised knob values are converted to times and frequencies by estimate.
+// Analog's resonance 0.26 is set as the same Q on Tumeric FM's resonance scale.
+(
+    format: 1,
+    name: "Dual OSC Plastic Bass",
+    params: {
+        "c1_ft": 4,
+        "c1_car_wave": "saw",
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 1,
+        "c1_car_dec": 1000,
+        "c1_car_sus": 0,
+        "c1_car_rel": 60,
+        "c1_ma_on": false,
+        "c2_on": true,
+        "c2_tr": -12,
+        "c2_ft": -4,
+        "c2_car_wave": "square",
+        "c2_car_lvl": 0.7,
+        "c2_car_vel": 0.5,
+        "c2_car_atk": 1,
+        "c2_car_dec": 630,
+        "c2_car_sus": 0.95,
+        "c2_car_rel": 60,
+        "c2_ma_on": false,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "24",
+        "flt_cut": 350,
+        "flt_res": 0.342,
+        "flt_key": 0.5,
+        "flt_env": 3.5,
+        "flt_atk": 0,
+        "flt_dec": 450,
+        "flt_sus": 0.15,
+        "flt_rel": 60,
+        "mx_gain": 0.22,
+    },
+)

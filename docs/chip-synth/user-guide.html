@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Chip user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Chip pages">
+    <span class="component">Tumeric Chip</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Chip: user guide</h1>
+
+<p class="lede">The sound of the Commodore 64's SID chip, as in The Bard's Tale and the other C64 adventures of the 80s: three oscillators per note, the SID's filter in its 6581 and 8580 flavours, poly, mono and arpeggio modes, and the tricks C64 music players used. A CLAP instrument with 8 voices; its mono output is on both channels.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/chip-synth-editor.png"><img src="../img/chip-synth-editor.png" width="1180" height="628" alt="The Tumeric Chip editor with the Bard Lead preset loaded: the preset bar in the header, three oscillator strips on the left (the third off and dimmed) with the Filter section and its response curve beside them, and along the bottom the Play, C64 Tricks and Output sections."></a>
+  <figcaption>The Bard Lead preset: two pulses a few cents apart through the 6581's low-pass, their widths bouncing, with delayed vibrato and a frame of noise on each note. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>Sound flows from the three <strong>oscillators</strong> on the left, like the SID's three voices, to the volume. Those switched to <strong>Filter</strong> go through the <a href="#filter">filter</a> on the right; the rest go straight out. The row along the bottom acts on whole notes: the <a href="#play">play mode</a> and arpeggio, the <a href="#tricks">C64 tricks</a> and the <a href="#output">output</a>.</p>
+
+<ul>
+  <li>An oscillator's switch silences it, but it keeps running: another oscillator can still take <a href="#ring-sync">ring modulation or sync</a> from it, as the C64 players used voice 3.</li>
+  <li>Controls that do nothing in the current setting dim, and the filter dims while no oscillator goes through it; everything stays editable.</li>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click or <kbd>Ctrl</kbd>-click to reset, wheel to step. Hover for a hint.</li>
+</ul>
+
+<h2 id="presets">Presets</h2>
+
+<p>The <a href="../plugin-ui.html#preset-use">preset bar</a> in the header steps through, loads and saves presets; the project remembers which one is loaded. User presets are files in <code>$TUMERIC_CHIP_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/chip-synth/presets</code> (<code>~/.local/share/tumeric-daw/chip-synth/presets</code> without <code>XDG_DATA_HOME</code>).</p>
+
+<p>The factory presets are starting points: leads, an arpeggiated chord, a bass that carries on small speakers, a flute, pads and strings, bells, and drums. The melodic ones respond to velocity; each drum sounds best on the key its file names. Every file in <code>crates/chip-synth/presets/</code> begins with a comment on how its sound is built.</p>
+
+<h2 id="oscillators">Oscillators</h2>
+
+<p><strong>Wave.</strong> Triangle, saw, pulse and noise, and the SID's combined waves: Tri+Saw, Tri+Pulse, Saw+Pulse and all three. The waves are computed as on the chip, in 12 bits, so they keep the SID's hard digital edges. A combined wave keeps only the bits its parts share: thin, metallic, buzzy tones, quieter than the parts.</p>
+
+<figure>
+  <img src="../img/chip-waveforms.svg" width="720" height="320" alt="Eight small plots of one cycle each: the triangle, the saw, the pulse, noise in about sixteen random steps, and the four combined waves, which keep only fragments of their parts.">
+  <figcaption>One cycle of each wave, measured at A2 with the width at 30&nbsp;%.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Triangle</strong> is soft and flute-like: only odd harmonics, falling fast. The classic C64 bass and soft lead.</li>
+  <li><strong>Saw</strong> is bright and full: every harmonic.</li>
+  <li><strong>Pulse</strong> is the SID's signature. <strong>Width</strong> sets its colour: 50&nbsp;% is a hollow square, narrower is nasal and thin. Width only matters for waves with a pulse in them. Sweeping it is the most C64 sound there is (<a href="#sweep">pulse width sweep</a>).</li>
+  <li><strong>Noise</strong> is the chip's noise register, clocked by the oscillator, so its pitch follows the key: low notes rumble, high notes hiss. The material of drums, wind and explosions.</li>
+</ul>
+
+<figure>
+  <img src="../img/chip-spectra.svg" width="720" height="348" alt="Four stem plots of harmonics 1 to 16 in decibels: the saw with every harmonic, the triangle and the 50 % pulse with odd ones only, and the 25 % pulse with every fourth missing. The measured stems sit on dashes marking the theory.">
+  <figcaption>The harmonics of four waves at A2, measured, against their Fourier series.</figcaption>
+</figure>
+
+<p><strong>Coarse</strong> and <strong>Fine</strong> tune the oscillator from the note, ±24 semitones and ±100 cents. A few cents between two oscillators gives the chorused, beating sound C64 tunes faked with two voices; an octave or a fifth thickens a lead. <strong>Level</strong> mixes it.</p>
+
+<h3 id="ring-sync">Ring and sync</h3>
+
+<p>Each oscillator takes ring modulation and sync from the one before it, cyclically, as on the chip: 1 from 3, 2 from 1, 3 from 2. The switch names the source (<em>Ring 3</em>, <em>Sync 1</em>), which need not be switched on.</p>
+
+<ul>
+  <li><strong>Ring</strong> flips the triangle with the source's cycle, giving the sum and difference of the two pitches instead of either: a bell or gong clang. It only changes waves with a triangle in them. Tune the source to a non-harmonic interval (Coarse 5, Fine 30) for bells, a harmonic one for hollow, square-like tones.</li>
+  <li><strong>Sync</strong> restarts the oscillator with every cycle of the source, so it plays at the source's pitch and its own tuning only changes the timbre. Sweeping the synced oscillator's tuning (or giving it a slide) is the screaming sync lead.</li>
+</ul>
+
+<h3 id="envelope">Envelope</h3>
+
+<p>Each oscillator has its own envelope on the SID's settings: <strong>Attack</strong> 2&nbsp;ms to 8&nbsp;s, <strong>Decay</strong> and <strong>Release</strong> 6&nbsp;ms to 24&nbsp;s, each in the chip's 16 steps, and <strong>Sustain</strong> in 16 levels, 0 to 15. The drawing beside the knobs shows the shape.</p>
+
+<figure>
+  <img src="../img/chip-envelope.svg" width="720" height="410" alt="Two plots of a measured envelope against time. Level: a straight rise to 1 at 80 ms, a fall to 0.53 by 0.2 s, held until 0.4 s, then a curved fall to zero at about 1.03 s. Decibels: the release falls in straight stretches that get slower below each of the marked counter values 93, 54, 26, 14 and 6, ending in visible steps.">
+  <figcaption>Attack 7, decay 9 to sustain 8, release 9, measured. The 8-bit counter shows as steps near the end.</figcaption>
+</figure>
+
+<p>Attack is a straight rise. Decay and release run on the chip's stepped curve, steep at first and slower near the bottom, so a release sounds like a natural fade; the time shown is when it reaches silence. As on the chip:</p>
+
+<ul>
+  <li>A new note starts its attack from wherever the envelope is, so fast repeated notes swell rather than click.</li>
+  <li>Decay stops at the sustain level only on the way down: raising Sustain above the current level mid-note lets the envelope fall on to zero.</li>
+</ul>
+
+<p>Unlike the chip, every attack starts on time: the real SID's "ADSR bug", which can delay a note by up to 33&nbsp;ms and which players worked around with a <em>hard restart</em>, is left out.</p>
+
+<h2 id="filter">Filter</h2>
+
+<p>Every note has its own filter (the chip had one for all three voices), so in a chord each note's filter envelope starts with that note.</p>
+
+<ul>
+  <li><strong>Outputs:</strong> low-pass (<strong>LP</strong>), band-pass (<strong>BP</strong>) and high-pass (<strong>HP</strong>), in any combination: LP and HP make a notch, LP and BP a low-pass with a bump. With no output on, filtered oscillators are silent, as on the chip.</li>
+  <li><strong>Cutoff</strong> is the chip's 11-bit register, 0 to 2047. The <strong>Chip</strong> setting decides what that means in hertz, and the caption over the response curve gives it. <strong>Res</strong> is the resonance in 16 steps.</li>
+  <li><strong>Env</strong> adds the filter envelope to the cutoff, up to 2047 steps either way at its peak; the envelope has the same four settings as an oscillator's. <strong>LFO</strong> swings the cutoff either way with a triangle at <strong>Rate</strong>. Both restart with each note and move the cutoff every third of a millisecond, whatever the <a href="#frames">frame rate</a>, so a filter pluck opens at once.</li>
+  <li>With the LFO's <strong>Sync</strong> switch (beside the outputs) on, Rate is a note value at the host tempo, one cycle per division from 4 bars to 1/32.</li>
+</ul>
+
+<figure>
+  <img src="../img/chip-filter.svg" width="720" height="250" alt="Four small plots of response against frequency, for the low-pass, band-pass, high-pass and notch at 2 kHz, each with measured circles on a line for resonance 0 and 15; resonance 15 adds a peak of about 8 dB at the cutoff and narrows the notch.">
+  <figcaption>The four outputs on the 8580 with the cutoff at 2&nbsp;kHz, measured with noise, against the textbook state-variable filter.</figcaption>
+</figure>
+
+<h3 id="model">6581 or 8580</h3>
+
+<p>The C64 shipped with two versions of the SID, and tunes written for one sound different on the other. <strong>Chip</strong> picks one:</p>
+
+<ul>
+  <li><strong>6581</strong>, the original, in the C64s of the early and mid 80s. Its cutoff stays low over most of the register, so the same setting is much darker, and it never quite closes (about 220&nbsp;Hz at 0). Resonance is milder, and the filter saturates: loud notes through it get gritty, three oscillators at full level more than one.</li>
+  <li><strong>8580</strong>, from the later C64C: a clean filter whose cutoff runs evenly from about 30&nbsp;Hz to 12&nbsp;kHz, with stronger resonance.</li>
+</ul>
+
+<figure>
+  <img src="../img/chip-cutoff.svg" width="720" height="260" alt="Cutoff in hertz on a log scale against the register from 0 to 2047. The 8580 curve rises from 30 Hz steeply to about 1.5 kHz at 256 and 6 kHz at 1024, reaching 12 kHz. The 6581 curve starts at 220 Hz, stays below 500 Hz up to about 520, climbs steeply between 600 and 1000, and meets the 8580 near 11 kHz at the top.">
+  <figcaption>What each register value means on each chip. Moving a patch from one chip to the other usually needs a new cutoff: a value that sounds right on the 8580 is far too dark on the 6581.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/chip-models.svg" width="720" height="230" alt="Stem plot of harmonics 1 to 10 of a triangle through each chip's open filter. Both have odd harmonics at the same levels. The 6581 also has even harmonics, the second at about −31 dB; the 8580 has none.">
+  <figcaption>A full-level triangle through each chip's open filter: the 6581 adds even harmonics (the second at −31&nbsp;dB), the 8580 adds nothing.</figcaption>
+</figure>
+
+<h2 id="play">Play mode and arpeggio</h2>
+
+<ul>
+  <li><strong>Poly</strong> plays up to 8 notes at once.</li>
+  <li><strong>Mono</strong> plays one, the newest key held. A key pressed while another is held changes the pitch without restarting anything (legato), and letting go returns to the newest key still held. <strong>Glide</strong> (up to 2&nbsp;s) slides between legato notes, straight in frequency like a C64 player's portamento.</li>
+  <li><strong>Arp</strong> plays one voice that cycles through notes, the C64's way to play a chord on one voice.</li>
+</ul>
+
+<p>The <strong>Arpeggio</strong> menu picks what it cycles: the <em>held keys</em>, lowest first, or a chord on the newest key: <em>Major</em> (0, 4, 7 semitones), <em>Minor</em> (0, 3, 7), <em>Major 7</em> (0, 4, 7, 11), <em>Minor 7</em> (0, 3, 7, 10), <em>Sus 4</em> (0, 5, 7), <em>Diminished</em> (0, 3, 6), <em>Fifth</em> (0, 7) or <em>Octave</em> (0, 12). <strong>Rate</strong> is steps per second; the default 50 is one step per PAL frame, the shimmering chord of countless C64 tunes, and 10–25 become audible broken chords. With <strong>Sync</strong> on, <strong>Step</strong> sets the step length at the host tempo, from 1/4 to 1/64.</p>
+
+<figure>
+  <img src="../img/chip-arpeggio.svg" width="720" height="260" alt="Measured key against time over 0.2 s. A major chord from C4 at 50 Hz steps C4, E4, G4 every 20 ms. Four held keys at 25 Hz step C4, E4, G4, C5 every 40 ms.">
+  <figcaption>The arpeggio measured cycle by cycle: a major chord from C4 at 50 steps per second, and four held keys at 25.</figcaption>
+</figure>
+
+<ul>
+  <li>With held keys, each step goes to the next held key above the one playing, wrapping round to the lowest, so keys can come and go without the pattern jumping. A chord played at once starts on its lowest key. Letting go of a key never cuts the step that is playing.</li>
+  <li>With a chord shape, a new key becomes the root at once.</li>
+  <li>A new rate takes over within one of its steps. Letting go of every key releases the note.</li>
+</ul>
+
+<p>Changing the play mode releases every note.</p>
+
+<h2 id="tricks">C64 tricks</h2>
+
+<p>The modulations that made SID instruments, run as the players ran them: re-evaluated once per frame, counted from the start of each note.</p>
+
+<h3 id="frames">Frames</h3>
+
+<p><strong>50 Hz</strong> (PAL, the European C64) or <strong>60 Hz</strong> (NTSC, the American one) step every trick once per frame, so vibrato, slides, sweeps and drum drops move in small stairs, the grain of the real thing. <strong>Smooth</strong> runs them continuously; frame counts (attack wave, drum noise) then count PAL frames. The filter's envelope and LFO, and glide, are not tricks and always move smoothly.</p>
+
+<figure>
+  <img src="../img/chip-frames.svg" width="720" height="260" alt="Measured pitch in cents against time over 0.3 s for a 4 Hz vibrato of ±100 cents. The smooth line is a clean triangle; the 50 Hz line moves in stairs every 20 ms, the 60 Hz line in stairs every 16.7 ms.">
+  <figcaption>The same vibrato measured cycle by cycle at each setting.</figcaption>
+</figure>
+
+<h3 id="sweep">Pulse width sweep</h3>
+
+<p>Moves every oscillator's pulse width by up to <strong>Depth</strong> of the whole range, <strong>Rate</strong> times a second. <em>LFO</em> swings it both ways smoothly, <em>Bounce</em> up and down in straight lines, <em>Up</em> and <em>Down</em> in a ramp that wraps around like the chip's 12-bit register overflowing. A slow sweep (0.3–1&nbsp;Hz, 20–40&nbsp;%) on a pulse is the living, phasing C64 lead and pad; Up at full depth runs through every width once a cycle.</p>
+
+<h3 id="vibrato">Vibrato</h3>
+
+<p>A triangle wobble of up to ±<strong>Depth</strong> cents (0 is off) at <strong>Rate</strong>, starting <strong>Delay</strong> after the note, so held notes bloom into vibrato while short ones stay straight. 20–40 cents at 5–7&nbsp;Hz after 200–400&nbsp;ms is the classic lead.</p>
+
+<p><strong>Sync</strong> (beside the sweep's and the vibrato's titles, and the filter LFO's) makes Rate a note value at the host tempo, one cycle per division from 4 bars to 1/32: a Bounce sweep over 1 or 2 bars breathes with the music, and a 1/16 vibrato is 5.3–6.7&nbsp;Hz at 80–100&nbsp;BPM. Synced modulators still restart with each note; a tempo change mid-note (or a turned Rate) speeds them up or slows them down from where they are, without a jump. A synced rate stays within the free knob's range: a 1/32 vibrato at 200&nbsp;BPM would be 26.7&nbsp;Hz and runs at 20.</p>
+
+<h3 id="slide">Slide in</h3>
+
+<p>Each note starts <strong>From</strong> semitones away (0 is off) and slides onto the pitch in <strong>Time</strong>, straight in frequency. A few semitones from below over 30–80&nbsp;ms gives a lead a vocal scoop; a long slide from far away is an effect.</p>
+
+<h3 id="attack-wave">Attack wave</h3>
+
+<p>Plays a different wave on every oscillator for the first <strong>Frames</strong> of each note (0 is off), then the oscillators' own. One or two frames of noise before a pulse is the classic C64 attack: a percussive front for leads and basses, and noise then a pulse makes a snare or hi-hat out of one voice.</p>
+
+<h3 id="drum">Drum</h3>
+
+<p>With <strong>On</strong>, every note starts <strong>Drop</strong> semitones above its pitch and falls onto it in <strong>Time</strong>, straight in frequency and in frame steps; the first <strong>Noise</strong> frames of the fall play noise. Short envelopes (attack 0, decay 5–8, sustain 0) turn it into kicks and toms: low notes with a big drop thump, higher notes with a smaller one pop. Drum replaces the attack wave while it is on.</p>
+
+<figure>
+  <img src="../img/chip-drum.svg" width="720" height="330" alt="Above, the waveform of a drum hit on C3 over 160 ms: dense noise for the first 20 ms, then a triangle whose cycles lengthen and fade. Below, its measured pitch: 425 Hz from 20 to 40 ms, 327 Hz to 60 ms, 229 Hz to 80 ms, then 131 Hz, the measured points on a staircase of the expected values.">
+  <figcaption>A drum hit on C3 with a two-octave drop in 80&nbsp;ms: a frame of noise, then the triangle falling a step per frame.</figcaption>
+</figure>
+
+<h2 id="output">Output</h2>
+
+<ul>
+  <li><strong>Volume</strong> is the chip's master volume. <strong>4-bit</strong> rounds it to the chip's 16 steps, so a fade (automate the volume) comes out in audible steps like a C64 tune fading out.</li>
+  <li><strong>Velocity</strong> sets how much a note's velocity changes its level: at 0 (the default) every note plays at full level, as on the chip; at 100&nbsp;% half velocity is half as loud; in between, a soft note loses that share of its level.</li>
+  <li>Any DC offset (narrow pulses and combined waves carry some) is removed.</li>
+  <li>The levels leave room for chords: one oscillator of one note peaks around −20&nbsp;dBFS, the init patch's eight-note chord around −3&nbsp;dBFS. Resonance and bigger stacks can go higher, so lower the volume or the track for those.</li>
+</ul>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li>A velocity of zero releases the key, like MIDI.</li>
+  <li>The sustain pedal (CC 64) holds released notes until it lifts, in every play mode. Pitch bend moves every note ±2 semitones. CC 123 releases all notes; CC 120 silences everything at once.</li>
+  <li>In Poly, a key that is still sounding restarts its own voice rather than stacking a new one. When all 8 voices are busy, the quietest released note is reused first, then the oldest held one. Reused voices restart from where their envelopes are, without clicks.</li>
+  <li>Levels, the cutoff, the filter's Env and LFO depths, the volume and Velocity glide when moved; everything else applies at once. Except in Smooth, the tricks pick up a change on the next frame.</li>
+  <li>Notes come out under a millisecond late (23 samples at 48&nbsp;kHz, from the <a href="technical.html#oversampling">oversampling</a> filters); the plugin reports this delay to the host.</li>
+</ul>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs refer to parameters by these ids, so they do not change. Choices are stored by the ids in brackets.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Oscillator</th><th>Range</th><th>Init</th><th>Id suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Switch</td><td>on, off</td><td>oscillator 1 on, 2 and 3 off</td><td><code>on</code></td></tr>
+    <tr><td>Wave</td><td>Triangle (<code>tri</code>), Saw (<code>saw</code>), Pulse (<code>pulse</code>), Noise (<code>noise</code>), Tri+Saw (<code>tri_saw</code>), Tri+Pulse (<code>tri_pulse</code>), Saw+Pulse (<code>saw_pulse</code>), Tri+Saw+Pulse (<code>tri_saw_pulse</code>)</td><td>Pulse</td><td><code>wave</code></td></tr>
+    <tr><td>Width</td><td>0–100%</td><td>50%</td><td><code>pw</code></td></tr>
+    <tr><td>Coarse</td><td>±24 semitones</td><td>0</td><td><code>crs</code></td></tr>
+    <tr><td>Fine</td><td>±100 cents</td><td>0</td><td><code>fine</code></td></tr>
+    <tr><td>Level</td><td>0–100%</td><td>100%</td><td><code>lvl</code></td></tr>
+    <tr><td>Ring, Sync, Filter</td><td>on, off</td><td>off</td><td><code>ring</code>, <code>sync</code>, <code>flt</code></td></tr>
+    <tr><td>Attack</td><td>0–15: 2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800&nbsp;ms, 1, 3, 5, 8&nbsp;s</td><td>1 (8 ms)</td><td><code>atk</code></td></tr>
+    <tr><td>Decay, Release</td><td>0–15: 6, 24, 48, 72, 114, 168, 204, 240, 300, 750&nbsp;ms, 1.5, 2.4, 3, 9, 15, 24&nbsp;s</td><td>8 (300 ms), 6 (204 ms)</td><td><code>dec</code>, <code>rel</code></td></tr>
+    <tr><td>Sustain</td><td>0–15</td><td>15</td><td><code>sus</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>Oscillator ids start <code>o1_</code>, <code>o2_</code> or <code>o3_</code>: <code>o2_pw</code> is oscillator 2's width.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Filter</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Chip</td><td>6581 (<code>6581</code>), 8580 (<code>8580</code>)</td><td>6581</td><td><code>flt_model</code></td></tr>
+    <tr><td>Cutoff</td><td>0–2047</td><td>1024</td><td><code>flt_cut</code></td></tr>
+    <tr><td>Res</td><td>0–15</td><td>0</td><td><code>flt_res</code></td></tr>
+    <tr><td>LP, BP, HP</td><td>on, off</td><td>LP on</td><td><code>flt_lp</code>, <code>flt_bp</code>, <code>flt_hp</code></td></tr>
+    <tr><td>Env</td><td>−2047 to +2047</td><td>0</td><td><code>flt_env</code></td></tr>
+    <tr><td>Envelope</td><td>as an oscillator's</td><td>attack 2 (16 ms), decay 9 (750 ms), sustain 0, release 9</td><td><code>flt_env_atk</code>, <code>flt_env_dec</code>, <code>flt_env_sus</code>, <code>flt_env_rel</code></td></tr>
+    <tr><td>LFO</td><td>0–2047</td><td>0</td><td><code>flt_lfo</code></td></tr>
+    <tr><td>Rate</td><td>0.05–20 Hz</td><td>2 Hz</td><td><code>flt_rate</code></td></tr>
+    <tr><td>LFO Sync</td><td>on, off</td><td>off</td><td><code>flt_sync</code></td></tr>
+    <tr><td>Rate, synced</td><td>4 bars (<code>4bar</code>), 2 bars (<code>2bar</code>), 1/1 (<code>1</code>), 1/2 (<code>2</code>), 1/4. (<code>4d</code>), 1/4 (<code>4</code>), 1/4T (<code>4t</code>), 1/8. (<code>8d</code>), 1/8 (<code>8</code>), 1/8T (<code>8t</code>), 1/16 (<code>16</code>), 1/16T (<code>16t</code>), 1/32 (<code>32</code>)</td><td>1/4</td><td><code>flt_div</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Play, tricks, output</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Mode</td><td>Poly (<code>poly</code>), Mono (<code>mono</code>), Arp (<code>arp</code>)</td><td>Poly</td><td><code>play_mode</code></td></tr>
+    <tr><td>Glide</td><td>0–2 s</td><td>0</td><td><code>play_glide</code></td></tr>
+    <tr><td>Arpeggio</td><td>Held keys (<code>held</code>), Major (<code>maj</code>), Minor (<code>min</code>), Major 7 (<code>maj7</code>), Minor 7 (<code>min7</code>), Sus 4 (<code>sus4</code>), Diminished (<code>dim</code>), Fifth (<code>fifth</code>), Octave (<code>octave</code>)</td><td>Held keys</td><td><code>arp_chord</code></td></tr>
+    <tr><td>Rate</td><td>1–100 steps per second</td><td>50</td><td><code>arp_rate</code></td></tr>
+    <tr><td>Sync</td><td>on, off</td><td>off</td><td><code>arp_sync</code></td></tr>
+    <tr><td>Step</td><td>1/4 (<code>4</code>), 1/8 (<code>8</code>), 1/8T (<code>8t</code>), 1/16 (<code>16</code>), 1/16T (<code>16t</code>), 1/32 (<code>32</code>), 1/64 (<code>64</code>)</td><td>1/16</td><td><code>arp_div</code></td></tr>
+    <tr><td>Frames</td><td>50 Hz (<code>pal</code>), 60 Hz (<code>ntsc</code>), Smooth (<code>smooth</code>)</td><td>50 Hz</td><td><code>frame</code></td></tr>
+    <tr><td>Pulse sweep shape</td><td>Off (<code>off</code>), LFO (<code>lfo</code>), Up (<code>up</code>), Down (<code>down</code>), Bounce (<code>bounce</code>)</td><td>Off</td><td><code>pws_mode</code></td></tr>
+    <tr><td>Sweep rate, depth</td><td>0.05–20 Hz; 0–100%</td><td>1 Hz; 25%</td><td><code>pws_rate</code>, <code>pws_depth</code></td></tr>
+    <tr><td>Sweep sync, synced rate</td><td>on, off; the filter LFO's note values</td><td>off; 1/1</td><td><code>pws_sync</code>, <code>pws_div</code></td></tr>
+    <tr><td>Vibrato depth, rate, delay</td><td>0–200 cents; 0.5–20 Hz; 0–2 s</td><td>0; 6 Hz; 250 ms</td><td><code>vib_depth</code>, <code>vib_rate</code>, <code>vib_delay</code></td></tr>
+    <tr><td>Vibrato sync, synced rate</td><td>on, off; the filter LFO's note values</td><td>off; 1/16</td><td><code>vib_sync</code>, <code>vib_div</code></td></tr>
+    <tr><td>Slide from, time</td><td>±24 semitones; 0–2 s</td><td>0; 100 ms</td><td><code>sld_amt</code>, <code>sld_time</code></td></tr>
+    <tr><td>Attack wave, frames</td><td>the eight waves; 0–16 frames</td><td>Noise; 0</td><td><code>aw_wave</code>, <code>aw_frames</code></td></tr>
+    <tr><td>Drum, drop, time, noise</td><td>on, off; 0–48 semitones; 5 ms–1 s; 0–8 frames</td><td>off; 24; 80 ms; 1</td><td><code>drm_on</code>, <code>drm_drop</code>, <code>drm_time</code>, <code>drm_noise</code></td></tr>
+    <tr><td>Volume</td><td>0–100%</td><td>100%</td><td><code>out_vol</code></td></tr>
+    <tr><td>4-bit</td><td>on, off</td><td>off</td><td><code>out_quant</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>0%</td><td><code>out_vel</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>Hosts show names such as <em>Osc 2 Pulse Width</em>, <em>Osc 1 Ring from 3</em>, <em>Filter Env Amount</em>, <em>PW Sweep</em> and <em>Arp Chord</em>, grouped as Oscillator 1–3, Filter, C64 Tricks, Play, Arpeggio and Output. The CLAP id is <code>tumeric-quest.chip</code>.</p>
+
+</main>
+</body>
+</html>

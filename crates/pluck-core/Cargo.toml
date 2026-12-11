@@ -1,0 +1,13 @@
+[package]
+name = "pluck-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "DSP for Tumeric Pluck, a physically modelled plucked and struck string synth. No plugin or GUI dependencies."
+
+[dependencies]
+fx-core = { path = "../fx-core" }
+
+[dev-dependencies]
+analysis.workspace = true

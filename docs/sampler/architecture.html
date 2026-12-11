@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Sampler code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sampler pages">
+    <span class="component">Tumeric Sampler</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Sampler: code architecture</h1>
+
+<p class="lede">Where the code lives, how a kit gets from the editor to the audio thread, and how to extend it. The algorithms are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/sampler-core</code></td><td>Everything but the plugin: the kit model, decoding, loading off the audio thread, the hand-over to the audio thread, voices, loops, tempo following, and helpers for hosts that store sampler states. Plain Rust (serde and symphonia); tested offline with <code>crates/analysis</code>.</td></tr>
+    <tr><td><code>crates/sampler</code></td><td>The nih-plug CLAP wrapper (<code>tumeric-quest.sampler</code>): the two parameters, the persisted kit, MIDI, and the egui editor. No DSP.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Theme, sections and knobs shared with the other plugins, and the loop that renders between note events (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/song</code></td><td>Note names and the key layout (<code>song::keys</code>) the editor shares with Music Maker.</td></tr>
+    <tr><td><code>crates/docs-gen</code></td><td>The charts and the editor screenshot on these pages (<code>src/sampler.rs</code>, run with <code>cargo run -p docs-gen -- sampler</code>).</td></tr>
+  </tbody>
+</table></div>
+
+<p>The kit's JSON and the parameter ids are a contract with the Ableton importer, which writes sampler states directly (<code>ableton-import.md</code>, and the <a href="user-guide.html#kit-json">user guide</a>); <a href="#plugin">tests on both sides</a> pin it.</p>
+
+<h2 id="data-flow">Data flow</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 262" role="img" aria-label="An edited kit goes from the editor into SamplerParams, then to the BackgroundLoader, whose thread loads it with KitLoader and sends the LoadedKit into the KitMailbox. The Sampler on the audio thread takes it at the start of a block and retires the old kit back into the mailbox for the loader thread to free. The loader keeps the latest loaded kit for the editor, and the editor's keys reach the audio thread as atomic bits.">
+  <defs>
+    <marker id="sa-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="sa-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="8" y="48" width="120" height="52" rx="6" class="box"/>
+  <text x="68" y="70" text-anchor="middle">editor</text>
+  <text x="68" y="88" text-anchor="middle" class="sub">egui, every frame</text>
+  <rect x="164" y="48" width="134" height="52" rx="6" class="box"/>
+  <text x="231" y="70" text-anchor="middle">SamplerParams</text>
+  <text x="231" y="88" text-anchor="middle" class="sub">persisted kit field</text>
+  <rect x="334" y="48" width="140" height="52" rx="6" class="box"/>
+  <text x="404" y="70" text-anchor="middle">BackgroundLoader</text>
+  <text x="404" y="88" text-anchor="middle" class="sub">newest request waits</text>
+  <rect x="510" y="48" width="262" height="52" rx="6" class="box"/>
+  <text x="641" y="70" text-anchor="middle">loader thread: KitLoader</text>
+  <text x="641" y="88" text-anchor="middle" class="sub">decode new files · regions · copies</text>
+
+  <line x1="128" y1="74" x2="163" y2="74" class="key" marker-end="url(#sa-key)"/>
+  <line x1="298" y1="74" x2="333" y2="74" class="key" marker-end="url(#sa-key)"/>
+  <line x1="474" y1="74" x2="509" y2="74" class="key" marker-end="url(#sa-key)"/>
+
+  <path d="M641,48 V22 H68 V47" class="wire" marker-end="url(#sa-arrow)"/>
+  <text x="360" y="16" text-anchor="middle" class="sub">latest(): the newest loaded kit, for waveforms and file problems</text>
+
+  <rect x="8" y="170" width="250" height="52" rx="6" class="box"/>
+  <text x="133" y="192" text-anchor="middle">Sampler</text>
+  <text x="133" y="210" text-anchor="middle" class="sub">audio thread: sync_kit, voices</text>
+  <rect x="334" y="170" width="140" height="52" rx="6" class="box"/>
+  <text x="404" y="192" text-anchor="middle">KitMailbox</text>
+  <text x="404" y="210" text-anchor="middle" class="sub">lock-free</text>
+
+  <path d="M641,100 V184 H475" class="key" marker-end="url(#sa-key)"/>
+  <text x="630" y="150" text-anchor="end" class="key-text">send(LoadedKit, generation n)</text>
+  <line x1="333" y1="184" x2="259" y2="184" class="key" marker-end="url(#sa-key)"/>
+  <text x="296" y="178" text-anchor="middle" class="sub">take</text>
+  <line x1="259" y1="210" x2="333" y2="210" class="wire" marker-end="url(#sa-arrow)"/>
+  <text x="296" y="232" text-anchor="middle" class="sub">retire old</text>
+  <path d="M474,210 H700 V101" class="wire" marker-end="url(#sa-arrow)"/>
+  <text x="560" y="232" text-anchor="middle" class="sub">collect: freed off the audio thread</text>
+
+  <line x1="40" y1="100" x2="40" y2="169" class="wire" marker-end="url(#sa-arrow)"/>
+  <text x="48" y="140" class="sub">audition keys (atomic bits)</text>
+</svg>
+<figcaption>An edit's way to the sound. Every arrow into the audio thread is lock-free; everything that allocates or decodes happens on the left or on the loader thread.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Edit.</strong> Each editor frame copies the stored kit (<code>SamplerParams::kit</code>, an <code>RwLock&lt;Kit&gt;</code> persisted as the field <code>kit</code>), lets the widgets change the copy, and if it differs stores it and calls <code>Shared::request_load</code> (Reload: <code>Shared::reload</code> with the zone's file).</li>
+  <li><strong>Queue.</strong> <code>BackgroundLoader::request</code> skips a kit equal to the last one asked for; otherwise the request, numbered with a ticket, replaces any request still waiting, so a burst of edits loads at most twice and ends on the newest kit. Files to re-read carry over from replaced requests.</li>
+  <li><strong>Load.</strong> The loader thread runs <code>KitLoader::load</code>: per zone the cached file if its size and modification time are unchanged, else a fresh decode; then the zone's <code>Region</code>, the copies the kit needs, and a new <strong>generation</strong> number. The <code>LoadedKit</code> is immutable, shared by <code>Arc</code>, and becomes <code>latest</code> for the editor's waveforms and problems.</li>
+  <li><strong>Hand-over.</strong> <code>KitMailbox::send</code> puts the kit in a single slot, replacing one still waiting and refusing one older than already sent. At the start of each block <code>Sampler::sync_kit</code> takes it if it is newer than the kit playing, moves voices over (<a href="technical.html#new-kits">How it works</a>) and <code>retire</code>s the old kit into one of eight slots.</li>
+  <li><strong>Freeing.</strong> The next <code>send</code>, or the loader's housekeeping every 200&nbsp;ms, <code>collect</code>s and drops retired kits, so the audio thread never frees memory. Housekeeping also builds copies that a raised global tune or a new host rate needs.</li>
+</ol>
+
+<h3 id="generations">Tickets and generations</h3>
+
+<p>Requests come from the editor through the queue and from the plugin's activation, which loads on its own thread with <code>load_now</code> so the samples are there for the first block. Both take a ticket under the queue lock and load under a second lock (<code>loading</code>) held through load and send. A request older than the newest one loaded is dropped, so loads finish in request order; generation numbers keep the mailbox and the audio thread from stepping back to an older kit.</p>
+
+<p>Dropping the <code>BackgroundLoader</code> stops and joins its thread, which holds only its own state, never the plugin's. Should the thread fail to start, requests load on the caller's thread.</p>
+
+<h2 id="sampler-core">sampler-core</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td>Re-exports</td></tr>
+    <tr><td><code>kit.rs</code></td><td><code>Kit</code>, <code>Zone</code>, <code>LoopRegion</code>, <code>Mode</code>: the stored settings, serde with a default for every field and unknown fields ignored; <code>Zone::answers</code>, <code>display_name</code></td></tr>
+    <tr><td><code>decode.rs</code></td><td><code>decode_file</code> through symphonia, <code>LoadError</code> (shown in the editor), <code>MAX_SECONDS</code> (30 minutes), <code>AUDIO_EXTENSIONS</code>, <code>is_audio_file</code></td></tr>
+    <tr><td><code>sample.rs</code></td><td><code>Frames</code> (mono or stereo), <code>SampleData</code> (rate, channels, frames, <code>Peaks</code> for drawing, transients, and the band-limited copies in a <code>OnceLock</code>), <code>find_transients</code></td></tr>
+    <tr><td><code>mipmap.rs</code></td><td>The half-band copies: <code>build</code>, <code>level_for</code>, <code>LEVELS</code> (3), <code>MAX_SPEED</code> (1.5)</td></tr>
+    <tr><td><code>loader.rs</code></td><td><code>KitLoader</code> (the decoded-file cache, <code>load</code>, <code>forget</code>), <code>LoadedKit</code> (generation, zones, each distinct file once), <code>LoadedZone</code>, <code>Region</code>, <code>Loop</code>, <code>Playback</code> (host rate and global tune, which decide the copies); <code>LoadedKit::from_samples</code> for tests and tools</td></tr>
+    <tr><td><code>seam.rs</code></td><td><code>find_lead</code>: where a loop's seam crossfade takes its lead-in from</td></tr>
+    <tr><td><code>background.rs</code></td><td><code>BackgroundLoader</code>: the thread, the request queue, tickets, <code>request</code>, <code>reload</code>, <code>load_now</code>, <code>latest</code>, <code>set_playback</code></td></tr>
+    <tr><td><code>mailbox.rs</code></td><td><code>KitMailbox</code>: <code>send</code> and <code>collect</code> (not on the audio thread), <code>take</code> and <code>retire</code> (the audio thread)</td></tr>
+    <tr><td><code>reader.rs</code></td><td><code>Reader</code>, one voice's view of its sample for one block: copy choice, Hermite interpolation, loop wrapping, seam crossfade, end fade, the next transient ahead</td></tr>
+    <tr><td><code>stretch.rs</code></td><td><code>Stretcher</code>: WSOLA grains, the splice search, transient takeovers; <code>GRAIN_SECONDS</code>, <code>SEARCH_SECONDS</code></td></tr>
+    <tr><td><code>envelope.rs</code></td><td><code>Envelope</code>, <code>EnvelopeSettings</code></td></tr>
+    <tr><td><code>voice.rs</code></td><td><code>Voice</code>: a playhead (direct or stretched), channel gains with their glide, envelope, choke fade, start ramp; <code>update</code> for live edits, <code>note_off</code>, <code>choke</code>, <code>render</code>; the loop-leaving rule</td></tr>
+    <tr><td><code>sampler.rs</code></td><td><code>Sampler</code>: 64 voice slots, <code>note_on</code> (chokes, then voices), stealing, <code>sync_kit</code>, <code>render</code>; <code>POLYPHONY</code> (32)</td></tr>
+    <tr><td><code>state.rs</code></td><td>For hosts, without the plugin: <code>kit_from_state</code>; <code>key_names</code> (Music Maker names drum keys after their zones); <code>relative_paths</code> and <code>resolve_paths</code>, which keep song folders movable (<a href="../host-engine/song-format.html#slot">song format</a>), built on <code>relative_file</code>, <code>resolve_file</code> and <code>map_kit_files</code></td></tr>
+    <tr><td><code>kit_file.rs</code></td><td>Kit files (<code>*.tqkit</code>): <code>write_kit_file</code> writes the kit's JSON pretty-printed, paths inside the file's folder made relative, through a <code>.partial</code> file renamed into place; <code>read_kit_file</code> resolves them with <code>resolve_file</code> (so the <code>samples/</code> fallback applies); <code>KitFileError</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3>API</h3>
+
+<ul>
+  <li><code>Sampler::new(host_rate)</code>; <code>set_sample_rate</code> (also silences); <code>replace_kit</code> installs a kit at once, silencing every voice (activation only); <code>sync_kit(&amp;mailbox)</code> at the start of every block.</li>
+  <li><code>note_on(key, velocity 0..1)</code>, <code>note_off</code>, <code>choke_key</code>, <code>release_all</code>, <code>reset</code>; <code>set_tune</code> (global, semitones), <code>set_tempo(Option&lt;bpm&gt;)</code>; <code>render(left, right)</code> overwrites both buffers.</li>
+  <li><code>BackgroundLoader::new()</code> starts the thread; <code>request(kit)</code> and <code>reload(kit, file)</code> queue a load; <code>load_now(&amp;kit)</code> loads on the calling thread and returns the kit instead of sending it; <code>latest()</code>; <code>set_playback</code> from any thread, the audio thread included.</li>
+  <li>For tests and tools without threads: <code>LoadedKit::from_samples(&amp;kit, &amp;[(file, Arc&lt;SampleData&gt;)])</code>, then <code>replace_kit</code>, as <code>tests/sampler/</code> and docs-gen do.</li>
+</ul>
+
+<h3>One block in <code>Sampler::render</code></h3>
+
+<p>Both buffers are cleared. Each voice gets a fresh <code>Reader</code> for the block (so a copy built meanwhile, or a new tune, is picked up), works out <code>speed</code> and, when it follows the tempo, <code>advance</code>, then renders sample by sample into the buffers, adding. A voice that finishes (end reached, envelope done, fade done) frees its slot at once. Voices on the replaced kit read from <code>previous_kit</code>.</p>
+
+<h2 id="plugin">sampler</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td><code>TumericSampler</code>: <code>Plugin</code> and <code>ClapPlugin</code> (CLAP id <code>tumeric-quest.sampler</code>; instrument, sampler, stereo; no audio input; MIDI notes and CCs), activation, <code>process</code></td></tr>
+    <tr><td><code>params.rs</code></td><td><code>SamplerParams</code>: <code>editor-state</code> and <code>kit</code> (persisted), <code>volume</code> and <code>tune</code>; <code>kit()</code> and <code>edit_kit</code>; the contract test</td></tr>
+    <tr><td><code>shared.rs</code></td><td><code>Shared</code>, what the plugin, its editor and its loader share: the <code>BackgroundLoader</code> and <code>Audition</code>, the editor's keys as atomic bit sets</td></tr>
+    <tr><td><code>editor/mod.rs</code></td><td><code>create</code>, <code>draw</code> (one frame), <code>EditorState</code>, <code>FileState</code>; Load kit and Save kit (<code>kit_buttons</code>, and <code>use_chosen</code>, which acts on what the browser returns for its purpose); <code>assign_files</code> (several files to consecutive keys); <code>parse_note</code>; <code>SIZE</code> (1000 × 640)</td></tr>
+    <tr><td><code>editor/zone_list.rs</code></td><td>The list, Add, Duplicate, Remove; problems in red</td></tr>
+    <tr><td><code>editor/zone_panel.rs</code></td><td>Name, file, buttons, status line and the five setting sections; number fields that leave out-of-range stored values alone</td></tr>
+    <tr><td><code>editor/waveform.rs</code></td><td>The overview and its markers: drawing, grabbing (top half S/E, bottom half L), <code>move_marker</code>, <code>fit_loop_to_end</code></td></tr>
+    <tr><td><code>editor/keyboard.rs</code></td><td>The 128-key strip: ranges, root, the held key; the piano or even-semitone look, read through <code>song::keys</code> from the preference file Music Maker's piano roll shares (<code>$XDG_CONFIG_HOME/tumeric-daw/key-layout</code>) each time the editor opens</td></tr>
+    <tr><td><code>editor/file_browser.rs</code></td><td>The modal file chooser, typed paths, and its <code>Purpose</code>: samples (audio files, <kbd>Ctrl</kbd>/<kbd>Shift</kbd> multi-select), a kit file to load, or a kit file to save to (a new name gets the extension)</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Activation and state loads</h3>
+
+<p><code>initialize</code> publishes the host rate to the loader. On activation (a new sample rate, or after <code>deactivate</code>) it loads the kit with <code>load_now</code> and installs it with <code>replace_kit</code>, so the first block plays. nih-plug also calls <code>initialize</code> after a state load while active, under the lock <code>process</code> takes (for a state set from the GUI even on the audio thread); then it only queues a background load. <code>a_state_loaded_while_active_loads_in_the_background</code> pins both paths.</p>
+
+<h3>process</h3>
+
+<ol>
+  <li><code>sync_kit</code>; the global tune; the host rate and tune to the loader (two atomic stores); the transport's tempo, if any.</li>
+  <li>The editor's pressed and released keys, as note-ons at the editor's velocity and note-offs.</li>
+  <li>The buffer is rendered in segments split at each event's time (plugin-ui's <code>events::render_between_events</code>), so notes are sample-accurate; Volume is a 20&nbsp;ms linear nih-plug smoother applied per sample.</li>
+  <li><code>ProcessStatus::KeepAlive</code> while any voice sounds or the editor is open (the editor's keys bypass host events, so a host must not put the plugin to sleep); otherwise <code>Normal</code>.</li>
+</ol>
+
+<p class="note">nih-plug, at the pinned revision, never tells a CLAP host that the state changed, so hosts are not told about kit edits; Music Maker compares states itself. Parameter ids and the persisted <code>kit</code> field are pinned by <code>ids_ranges_and_the_kit_field_match_the_contract</code> and the importer's <code>contract_sampler.rs</code>, the kit's JSON field names by <code>kit.rs</code>'s <code>kits_read_and_write_the_contract_json</code>; never rename one.</p>
+
+<h3>The editor</h3>
+
+<p><code>editor::draw</code> is the whole frame, and what docs-gen calls. It edits a copy of the kit, so drawing alone changes nothing, also for imported values outside the fields' ranges. A zone is ready, loading or broken by comparison with <code>Shared::latest()</code>: a loaded zone with the same file is ready or broken, otherwise still loading. The browser is a modal in <code>EditorState</code>; when a kit file fails, <code>use_chosen</code> keeps it open with the reason. The key strip and Play press keys through <code>Shared::audition</code>.</p>
+
+<h2 id="adding">Adding a zone setting</h2>
+
+<p>Say a per-zone "reverse":</p>
+
+<ol>
+  <li><strong>Contract.</strong> Add the field to the Sampler's kit in <code>ableton-import.md</code>, with its name, unit and default. A default that changes nothing keeps old kits and songs sounding the same.</li>
+  <li><strong>Kit.</strong> Add it to <code>Zone</code> in <code>kit.rs</code> and to its <code>Default</code>; the struct's <code>#[serde(default)]</code> makes kits without it load. Extend the round-trip test.</li>
+  <li><strong>Playback.</strong> Read it where it belongs: <code>Region::of</code> for anything about where the sound is in the file, <code>Voice::new</code> for how a note plays. Decide whether <code>Voice::update</code> takes it on for sounding notes, and say so in the editor's live-edit hint.</li>
+  <li><strong>Tests.</strong> Add it to <code>tests/sampler/realtime.rs</code>'s kit if it touches the audio path.</li>
+  <li><strong>Editor.</strong> Add a row to a section in <code>zone_panel.rs</code> with <code>number()</code>, which leaves stored values outside the field's range alone.</li>
+  <li><strong>Importer.</strong> <code>als-import</code> keeps its own copy of the kit (<code>src/kit.rs</code>; its <code>tests/sets.rs</code> reads every imported kit with this one): add the field there and map it if Live has an equivalent.</li>
+  <li><strong>Docs.</strong> The user guide's settings table and <a href="user-guide.html#kit-json">kit JSON notes</a>, and a chart in <code>crates/docs-gen/src/sampler.rs</code> if it explains better than prose.</li>
+</ol>
+
+<h2 id="tests">Tests</h2>
+
+<ul>
+  <li><code>sampler-core/tests/sampler/</code>, one test binary: <code>decoding.rs</code> and <code>realtime.rs</code> (<a href="technical.html#tests">what they pin</a>); <code>common.rs</code> makes the tones, zones and kits <code>realtime.rs</code> plays.</li>
+  <li>One unit test sits beside the code it tests: the kit contract in <code>kit.rs</code>.</li>
+  <li><code>sampler</code>: the parameter contract and the kit field, and activation and background state loads (and that nothing outlives the plugin).</li>
+</ul>
+
+<p>Run them with <code>cargo test -p sampler-core -p sampler</code>.</p>
+
+</main>
+</body>
+</html>

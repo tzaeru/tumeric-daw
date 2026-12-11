@@ -1,0 +1,50 @@
+// Approximates "Attack Keys" (Live's Tension: a hammered string through a low-pass;
+// pörinää): an electric-piano-like strike that rings for two seconds.
+// Chain 1 is the body, a 1:1 pair whose index (2, with a little feedback) falls quickly to a
+// small remainder. Chain 2 is the hammer: a carrier struck by A2 at 14x for a short metallic
+// partial at the start. The voice filter is Tension's 12 dB low-pass with some resonance,
+// following the keys halfway.
+// Approximate: a modelled string is not FM; the string's inharmonicity is left out. The heavy
+// Overdrive and Amp after it are effects, not part of this recipe.
+// Tension's resonance 0.48 is set as the same Q on Tumeric FM's resonance scale.
+(
+    format: 1,
+    name: "Attack Keys",
+    params: {
+        "c1_car_vel": 0.7,
+        "c1_car_atk": 1,
+        "c1_car_dec": 2000,
+        "c1_car_sus": 0,
+        "c1_car_rel": 300,
+        "c1_car_kr": 0.3,
+        "c1_ma_fb": 0.2,
+        "c1_ma_vel": 0.8,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 700,
+        "c1_ma_sus": 0.15,
+        "c1_ma_rel": 300,
+        "in_c1_pm": 2,
+        "c2_on": true,
+        "c2_ft": 2,
+        "c2_car_lvl": 0.35,
+        "c2_car_vel": 0.8,
+        "c2_car_atk": 0,
+        "c2_car_dec": 600,
+        "c2_car_sus": 0,
+        "c2_car_rel": 200,
+        "c2_ma_crs": 14,
+        "c2_ma_vel": 1,
+        "c2_ma_atk": 0,
+        "c2_ma_dec": 50,
+        "c2_ma_sus": 0,
+        "c2_ma_rel": 40,
+        "in_c2_pm": 2,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "12",
+        "flt_cut": 3500,
+        "flt_res": 0.553,
+        "flt_key": 0.5,
+        "mx_gain": 0.3,
+    },
+)

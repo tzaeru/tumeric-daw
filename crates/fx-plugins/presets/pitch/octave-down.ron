@@ -1,0 +1,11 @@
+// Octave-down weight under a bass or a lead: the octave below at 30% mix, with long grains so low
+// notes stay smooth.
+(
+    format: 1,
+    name: "Octave Down",
+    params: {
+        "semitones": -12,
+        "grain": 80,
+        "mix": 0.3,
+    },
+)

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" viewBox="0 0 720 250" role="img">
+<title>The spectrum around A4 for one, three and seven unison copies 60 cents wide</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="250" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">1 copy</text>
+<line x1="144" y1="18" x2="162" y2="18" class="line r1"/>
+<text x="168" y="22" class="" text-anchor="start">3 copies</text>
+<line x1="246" y1="18" x2="264" y2="18" class="line r3"/>
+<text x="270" y="22" class="" text-anchor="start">7 copies</text>
+<clipPath id="clip0"><rect x="52" y="58" width="628" height="138"/></clipPath>
+<line x1="56" y1="62" x2="56" y2="192" class="grid"/>
+<text x="56" y="207" class="muted small" text-anchor="middle">-40</text>
+<line x1="133.5" y1="62" x2="133.5" y2="192" class="grid"/>
+<text x="133.5" y="207" class="muted small" text-anchor="middle">-30</text>
+<line x1="249.8" y1="62" x2="249.8" y2="192" class="grid"/>
+<line x1="366" y1="62" x2="366" y2="192" class="grid"/>
+<text x="366" y="207" class="muted small" text-anchor="middle">0</text>
+<line x1="482.3" y1="62" x2="482.3" y2="192" class="grid"/>
+<line x1="598.5" y1="62" x2="598.5" y2="192" class="grid"/>
+<text x="598.5" y="207" class="muted small" text-anchor="middle">30</text>
+<line x1="676" y1="62" x2="676" y2="192" class="grid"/>
+<text x="676" y="207" class="muted small" text-anchor="middle">40</text>
+<line x1="56" y1="192" x2="676" y2="192" class="grid"/>
+<text x="50" y="196" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="127" x2="676" y2="127" class="grid"/>
+<text x="50" y="131" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="62" x2="676" y2="62" class="grid"/>
+<text x="50" y="66" class="muted small" text-anchor="end">0</text>
+<text x="366" y="224" class="muted small" text-anchor="middle">cents from A4</text>
+<polyline points="56,192 342.8,192 344.7,191.7 346.6,168.7 348.6,165.3 350.5,192 352.4,144.8 354.4,114.2 356.3,95.4 358.3,82.3 360.2,73 362.1,66.8 364.1,63.2 366,62 367.9,63.2 369.9,66.8 371.8,73 373.8,82.3 375.7,95.4 377.6,114.3 379.6,145.2 381.5,192 383.4,165.2 385.4,168.9 387.3,192 676,192" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="56,192 112.2,192 114.1,182.4 116.1,182.2 118,192 119.9,155.5 121.9,127.4 123.8,109.6 125.8,97 127.7,88.1 129.6,82.1 131.6,78.6 133.5,77.5 135.4,78.6 137.4,82.1 139.3,88.1 141.3,97.1 143.2,109.6 145.1,127.5 147.1,155.8 149,192 150.9,182.1 152.9,182.5 154.8,192 344.7,192 346.6,184.2 348.6,180.8 350.5,192 354.4,129.7 356.3,110.9 358.3,97.8 360.2,88.5 362.1,82.3 364.1,78.7 366,77.5 367.9,78.7 369.9,82.3 371.8,88.5 373.8,97.8 375.7,110.9 377.6,129.8 381.5,192 383.4,180.7 385.4,184.4 387.3,192 577.2,192 579.1,186.6 581.1,180 583,192 584.9,165.9 586.9,132.2 588.8,112.3 590.8,98.5 592.7,88.9 594.6,82.5 596.6,78.7 598.5,77.5 600.4,78.7 602.4,82.5 604.3,88.9 606.3,98.6 608.2,112.3 610.1,132.3 612.1,166.3 614,192 615.9,180 617.9,186.9 619.8,192 676,192" class="line r1" clip-path="url(#clip0)"/>
+<polyline points="56,192 118,192 119.9,167.4 121.9,139.3 123.8,121.5 125.8,109 127.7,100.1 129.6,94.1 131.6,90.6 133.5,89.5 135.4,90.6 137.4,94.1 139.3,100.1 141.3,109 143.2,121.6 145.1,139.5 147.1,167.8 149,192 195.5,192 197.4,169.1 199.4,140.1 201.3,122 203.3,109.2 205.2,100.2 207.1,94.1 209.1,90.6 211,89.5 212.9,90.6 214.9,94.1 216.8,100.2 218.8,109.3 220.7,122 222.6,140.3 224.6,169.5 226.5,192 273,192 274.9,170.9 276.9,141 278.8,122.4 280.8,109.5 282.7,100.3 284.6,94.2 286.6,90.6 288.5,89.5 290.4,90.6 292.4,94.2 294.3,100.4 296.3,109.5 298.2,122.4 300.1,140.9 302.1,170.6 304,192 350.5,192 352.4,172.1 354.4,141.6 356.3,122.8 358.3,109.7 360.2,100.5 362.1,94.3 364.1,90.7 366,89.5 367.9,90.6 369.9,94.2 371.8,100.5 373.8,109.8 375.7,122.9 377.6,141.9 379.6,172.9 381.5,192 428,192 429.9,174.4 431.9,142.6 433.8,123.3 435.8,110 437.7,100.6 439.6,94.3 441.6,90.7 443.5,89.5 445.4,90.7 447.4,94.3 449.3,100.6 451.3,110 453.2,123.3 455.1,142.5 457.1,174.2 459,192 505.5,192 507.4,175.6 509.4,143.3 511.3,123.8 513.3,110.3 515.2,100.8 517.1,94.4 519.1,90.7 521,89.5 522.9,90.7 524.9,94.4 526.8,100.8 528.8,110.3 530.7,123.8 532.6,143.4 534.6,175.9 536.5,192 583,192 584.9,177.5 586.9,144.1 588.8,124.2 590.8,110.5 592.7,100.9 594.6,94.4 596.6,90.7 598.5,89.5 600.4,90.7 602.4,94.4 604.3,100.9 606.3,110.5 608.2,124.3 610.1,144.3 612.1,178.2 614,192 676,192" class="line r3" clip-path="url(#clip0)"/>
+</svg>

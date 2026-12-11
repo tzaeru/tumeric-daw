@@ -1,0 +1,11 @@
+// A thinner, smaller voice at the same pitch: the lows below about 250 Hz drop about 7 dB and the
+// vowels' resonances move up a semitone, as through a small speaker or from a slight person.
+// Tuning is off.
+(
+    format: 1,
+    name: "Thinner",
+    params: {
+        "body": -0.8,
+        "amount": 0,
+    },
+)

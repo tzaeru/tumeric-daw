@@ -1,0 +1,455 @@
+// Tumeric Voice example: two spoken samples changed in several ways, a bar each. Made by Claude
+// as a starting point, not a composition: change anything.
+//
+// - Bar 1: the low voice as recorded ("This is a test sentence"). Its Tumeric Voice is at
+//   neutral: this is the track to turn knobs on.
+// - Bar 2: more feminine (Gender Fem 100 %, Pitch +8). Bar 3: a giant (Pitch -7, Formant -5,
+//   Body Deep, Colour Dark). Bar 4: a whisper (Breath 100 %).
+// - Bars 5 to 8: sung to the chords. The Chords track plays A minor, F, C and G, and the
+//   effect's Sidechain line names that track, so the spoken sentence is pulled onto each
+//   chord's notes (Amount 100 %, Reach 6, Attack and Smooth 5 ms). Turn Amount down or Smooth up for a
+//   gentler pull; mute Chords and the voice still follows them.
+// - Bar 9: the high voice as recorded ("Thank you very much"), neutral too. Bar 10: more
+//   masculine (Gender Masc 100 %, Pitch -8). Bars 11 and 12: sung to A minor and F.
+//
+// Every voice track is a Tumeric Sampler playing one sample on middle C, with Tumeric Voice
+// after it. To try your own voice, open a Sampler and choose your recording as the zone's File.
+// Solo a track to hear one change alone; open the effect to watch the pitch as spoken and as
+// tuned.
+//
+// The samples are in samples/ beside this song, both CC0: see samples/SOURCES.md.
+(
+    format_version: 3,
+    name: "Voice example",
+    bpm: 100.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tempo_changes: [],
+    tracks: [
+        (
+            id: 1,
+            name: "Chords (the guide)",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric-quest.hybrid",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 5753,
+                    crc32: 2687632120,
+                    data: "cRYAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjMV9maW5lIjp7ImYzMiI6MC4wfSwiYzFfZmx0Ijp7InN0cmluZyI6ImYxIn0sImMxX2ludCI6eyJzdHJpbmciOiJyb290In0sImMxX21vZF9hdGsiOnsiZjMyIjo1LjB9LCJjMV9tb2RfY3JzIjp7ImkzMiI6MX0sImMxX21vZF9kZWMiOnsiZjMyIjoyNTAuMH0sImMxX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmIiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMxX21vZF9oeiI6eyJmMzIiOjYuMH0sImMxX21vZF9sdmwiOnsiZjMyIjoxLjB9LCJjMV9tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMV9tb2Rfb24iOnsiYm9vbCI6ZmFsc2V9LCJjMV9tb2RfcmVsIjp7ImYzMiI6MjUwLjB9LCJjMV9tb2Rfc2hwIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3N0ayI6eyJmMzIiOjEuMH0sImMxX21vZF9zdXMiOnsiZjMyIjoxLjB9LCJjMV9tb2RfdmVsIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjMV9vY3QiOnsiaTMyIjowfSwiYzFfb24iOnsiYm9vbCI6dHJ1ZX0sImMxX29zY19hbSI6eyJmMzIiOjAuMH0sImMxX29zY19hdGsiOnsiZjMyIjo2MC4wfSwiYzFfb3NjX2NycyI6eyJpMzIiOjF9LCJjMV9vc2NfZGVjIjp7ImYzMiI6MjAwMC4wfSwiYzFfb3NjX2RldCI6eyJmMzIiOjAuMH0sImMxX29zY19mYiI6eyJmMzIiOjAuMH0sImMxX29zY19maW5lIjp7ImYzMiI6MC4wfSwiYzFfb3NjX2ZtIjp7ImYzMiI6MC4wfSwiYzFfb3NjX2h6Ijp7ImYzMiI6NDQwLjB9LCJjMV9vc2NfbHZsIjp7ImYzMiI6MC43fSwiYzFfb3NjX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiYzFfb3NjX3BtIjp7ImYzMiI6MS4wfSwiYzFfb3NjX3JlbCI6eyJmMzIiOjMwMC4wfSwiYzFfb3NjX3NocCI6eyJmMzIiOjAuMH0sImMxX29zY19zbSI6eyJmMzIiOjAuMH0sImMxX29zY19zcHJlYWQiOnsiZjMyIjoyOC4wfSwiYzFfb3NjX3NyY19tMSI6eyJib29sIjp0cnVlfSwiYzFfb3NjX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImMxX29zY19zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJjMV9vc2Nfc3VzIjp7ImYzMiI6MC44NX0sImMxX29zY191bmkiOnsiaTMyIjo1fSwiYzFfb3NjX3ZlbCI6eyJmMzIiOjAuM30sImMxX29zY193YXZlIjp7InN0cmluZyI6InNhdyJ9LCJjMV9vc2Nfd2lkdGgiOnsiZjMyIjoxLjB9LCJjMV9wYW4iOnsiZjMyIjowLjB9LCJjMl9maW5lIjp7ImYzMiI6MC4wfSwiYzJfZmx0Ijp7InN0cmluZyI6ImYxIn0sImMyX2ludCI6eyJzdHJpbmciOiJyb290In0sImMyX21vZF9hdGsiOnsiZjMyIjo1LjB9LCJjMl9tb2RfY3JzIjp7ImkzMiI6MX0sImMyX21vZF9kZWMiOnsiZjMyIjoyNTAuMH0sImMyX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjMl9tb2RfZmIiOnsiZjMyIjowLjB9LCJjMl9tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMyX21vZF9oeiI6eyJmMzIiOjYuMH0sImMyX21vZF9sdmwiOnsiZjMyIjoxLjB9LCJjMl9tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMl9tb2Rfb24iOnsiYm9vbCI6ZmFsc2V9LCJjMl9tb2RfcmVsIjp7ImYzMiI6MjUwLjB9LCJjMl9tb2Rfc2hwIjp7ImYzMiI6MC4wfSwiYzJfbW9kX3N0ayI6eyJmMzIiOjEuMH0sImMyX21vZF9zdXMiOnsiZjMyIjoxLjB9LCJjMl9tb2RfdmVsIjp7ImYzMiI6MC4wfSwiYzJfbW9kX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjMl9vY3QiOnsiaTMyIjotMX0sImMyX29uIjp7ImJvb2wiOnRydWV9LCJjMl9vc2NfYW0iOnsiZjMyIjowLjB9LCJjMl9vc2NfYXRrIjp7ImYzMiI6NjAuMH0sImMyX29zY19jcnMiOnsiaTMyIjoxfSwiYzJfb3NjX2RlYyI6eyJmMzIiOjIwMDAuMH0sImMyX29zY19kZXQiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmIiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmluZSI6eyJmMzIiOjAuMH0sImMyX29zY19mbSI6eyJmMzIiOjAuMH0sImMyX29zY19oeiI6eyJmMzIiOjQ0MC4wfSwiYzJfb3NjX2x2bCI6eyJmMzIiOjAuNDV9LCJjMl9vc2NfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMl9vc2NfcG0iOnsiZjMyIjoxLjB9LCJjMl9vc2NfcmVsIjp7ImYzMiI6MzAwLjB9LCJjMl9vc2Nfc2hwIjp7ImYzMiI6MC4wfSwiYzJfb3NjX3NtIjp7ImYzMiI6MC4wfSwiYzJfb3NjX3NwcmVhZCI6eyJmMzIiOjIwLjB9LCJjMl9vc2Nfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiYzJfb3NjX3NyY19tMiI6eyJib29sIjp0cnVlfSwiYzJfb3NjX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImMyX29zY19zdXMiOnsiZjMyIjowLjg1fSwiYzJfb3NjX3VuaSI6eyJpMzIiOjN9LCJjMl9vc2NfdmVsIjp7ImYzMiI6MC4zfSwiYzJfb3NjX3dhdmUiOnsic3RyaW5nIjoic2F3In0sImMyX29zY193aWR0aCI6eyJmMzIiOjAuNn0sImMyX3BhbiI6eyJmMzIiOjAuMH0sImMzX2ZpbmUiOnsiZjMyIjowLjB9LCJjM19mbHQiOnsic3RyaW5nIjoiZGlyZWN0In0sImMzX2ludCI6eyJzdHJpbmciOiJyb290In0sImMzX21vZF9hdGsiOnsiZjMyIjoxMjAuMH0sImMzX21vZF9jcnMiOnsiaTMyIjoyfSwiYzNfbW9kX2RlYyI6eyJmMzIiOjMwMDAuMH0sImMzX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjM19tb2RfZmIiOnsiZjMyIjowLjB9LCJjM19tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMzX21vZF9oeiI6eyJmMzIiOjYuMH0sImMzX21vZF9sdmwiOnsiZjMyIjowLjh9LCJjM19tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjM19tb2Rfb24iOnsiYm9vbCI6dHJ1ZX0sImMzX21vZF9yZWwiOnsiZjMyIjozMDAuMH0sImMzX21vZF9zaHAiOnsiZjMyIjowLjB9LCJjM19tb2Rfc3RrIjp7ImYzMiI6MS4wfSwiYzNfbW9kX3N1cyI6eyJmMzIiOjAuNn0sImMzX21vZF92ZWwiOnsiZjMyIjowLjB9LCJjM19tb2Rfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImMzX29jdCI6eyJpMzIiOjF9LCJjM19vbiI6eyJib29sIjp0cnVlfSwiYzNfb3NjX2FtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2F0ayI6eyJmMzIiOjEyMC4wfSwiYzNfb3NjX2NycyI6eyJpMzIiOjF9LCJjM19vc2NfZGVjIjp7ImYzMiI6MzAwMC4wfSwiYzNfb3NjX2RldCI6eyJmMzIiOjAuMH0sImMzX29zY19mYiI6eyJmMzIiOjAuMH0sImMzX29zY19maW5lIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2ZtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2h6Ijp7ImYzMiI6NDQwLjB9LCJjM19vc2NfbHZsIjp7ImYzMiI6MC4zfSwiYzNfb3NjX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiYzNfb3NjX3BtIjp7ImYzMiI6MS4yfSwiYzNfb3NjX3JlbCI6eyJmMzIiOjMwMC4wfSwiYzNfb3NjX3NocCI6eyJmMzIiOjAuMH0sImMzX29zY19zbSI6eyJmMzIiOjAuMH0sImMzX29zY19zcHJlYWQiOnsiZjMyIjoxMC4wfSwiYzNfb3NjX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImMzX29zY19zcmNfbTIiOnsiYm9vbCI6ZmFsc2V9LCJjM19vc2Nfc3JjX20zIjp7ImJvb2wiOnRydWV9LCJjM19vc2Nfc3VzIjp7ImYzMiI6MC43fSwiYzNfb3NjX3VuaSI6eyJpMzIiOjJ9LCJjM19vc2NfdmVsIjp7ImYzMiI6MC4zfSwiYzNfb3NjX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjM19vc2Nfd2lkdGgiOnsiZjMyIjoxLjB9LCJjM19wYW4iOnsiZjMyIjowLjB9LCJmMV9hdGsiOnsiZjMyIjoxNTAuMH0sImYxX2N1dCI6eyJmMzIiOjIuMH0sImYxX2RlYyI6eyJmMzIiOjI1MDAuMH0sImYxX2RyaXZlIjp7ImYzMiI6MC4wfSwiZjFfZW52Ijp7ImYzMiI6MS41fSwiZjFfaHoiOnsiZjMyIjoyMDAwLjB9LCJmMV9rZXkiOnsiZjMyIjowLjV9LCJmMV9tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImYxX29uIjp7ImJvb2wiOnRydWV9LCJmMV9yYXRpbyI6eyJmMzIiOjMuMH0sImYxX3JlbCI6eyJmMzIiOjMwMC4wfSwiZjFfcmVzIjp7ImYzMiI6MC4yfSwiZjFfcmVzbSI6eyJmMzIiOjAuMH0sImYxX3Nsb3BlIjp7InN0cmluZyI6IjI0In0sImYxX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImYxX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImYxX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImYxX3N1cyI6eyJmMzIiOjAuNH0sImYxX3R5cGUiOnsic3RyaW5nIjoibHAifSwiZjFfdmVsIjp7ImYzMiI6MC4wfSwiZjJfYXRrIjp7ImYzMiI6MS4wfSwiZjJfY3V0Ijp7ImYzMiI6Mi4wfSwiZjJfZGVjIjp7ImYzMiI6NDAwLjB9LCJmMl9kcml2ZSI6eyJmMzIiOjAuMH0sImYyX2VudiI6eyJmMzIiOjAuMH0sImYyX2h6Ijp7ImYzMiI6MjAwMC4wfSwiZjJfa2V5Ijp7ImYzMiI6MC41fSwiZjJfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJmMl9vbiI6eyJib29sIjp0cnVlfSwiZjJfcmF0aW8iOnsiZjMyIjo4LjB9LCJmMl9yZWwiOnsiZjMyIjozMDAuMH0sImYyX3JlcyI6eyJmMzIiOjAuMX0sImYyX3Jlc20iOnsiZjMyIjowLjB9LCJmMl9zbG9wZSI6eyJzdHJpbmciOiIyNCJ9LCJmMl9zcmNfbTEiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zcmNfbTIiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zdXMiOnsiZjMyIjowLjB9LCJmMl90eXBlIjp7InN0cmluZyI6ImxwIn0sImYyX3ZlbCI6eyJmMzIiOjAuMH0sImYzX2F0ayI6eyJmMzIiOjEuMH0sImYzX2N1dCI6eyJmMzIiOjIuMH0sImYzX2RlYyI6eyJmMzIiOjQwMC4wfSwiZjNfZHJpdmUiOnsiZjMyIjowLjB9LCJmM19lbnYiOnsiZjMyIjowLjB9LCJmM19oeiI6eyJmMzIiOjIwMDAuMH0sImYzX2tleSI6eyJmMzIiOjAuNX0sImYzX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiZjNfb24iOnsiYm9vbCI6dHJ1ZX0sImYzX3JhdGlvIjp7ImYzMiI6OC4wfSwiZjNfcmVsIjp7ImYzMiI6MzAwLjB9LCJmM19yZXMiOnsiZjMyIjowLjF9LCJmM19yZXNtIjp7ImYzMiI6MC4wfSwiZjNfc2xvcGUiOnsic3RyaW5nIjoiMjQifSwiZjNfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3JjX20yIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3JjX20zIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3VzIjp7ImYzMiI6MC4wfSwiZjNfdHlwZSI6eyJzdHJpbmciOiJscCJ9LCJmM192ZWwiOnsiZjMyIjowLjB9LCJsZm9fYW1wIjp7ImYzMiI6MC4wfSwibGZvX2NoIjp7InN0cmluZyI6IjEifSwibGZvX2N1dCI6eyJmMzIiOjAuNX0sImxmb19kaXYiOnsic3RyaW5nIjoiNCJ9LCJsZm9fZGx5Ijp7ImYzMiI6MC4wfSwibGZvX2ZhZGUiOnsiZjMyIjowLjB9LCJsZm9faWR4Ijp7ImYzMiI6MC4wfSwibGZvX3BpdGNoIjp7ImYzMiI6MC4wfSwibGZvX3JhdGUiOnsiZjMyIjowLjI1fSwibGZvX3JldHJpZyI6eyJib29sIjpmYWxzZX0sImxmb19zeW5jIjp7ImJvb2wiOmZhbHNlfSwibGZvX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJvdXRfZ2FpbiI6eyJmMzIiOjAuMn0sInBlX2FtdCI6eyJmMzIiOjAuMH0sInBlX2F0ayI6eyJmMzIiOjAuMH0sInBlX2NoIjp7InN0cmluZyI6ImFsbCJ9LCJwZV9kZWMiOnsiZjMyIjoyMDAuMH0sInN0a18xZnJvbTIiOnsiYm9vbCI6ZmFsc2V9LCJzdGtfMWZyb20zIjp7ImJvb2wiOmZhbHNlfSwic3RrXzJmcm9tMSI6eyJib29sIjpmYWxzZX0sInN0a18yZnJvbTMiOnsiYm9vbCI6ZmFsc2V9LCJzdGtfM2Zyb20xIjp7ImJvb2wiOmZhbHNlfSwic3RrXzNmcm9tMiI6eyJib29sIjpmYWxzZX0sInZjX2dsaWRlIjp7ImYzMiI6MC4wfSwidmNfbW9kZSI6eyJzdHJpbmciOiJwb2x5In19LCJmaWVsZHMiOnsiZWRpdG9yLXN0YXRlIjoie1wic2l6ZVwiOlsxNzE0LDk5MF19IiwicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIldhcm0gUGFkXCIifX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: -12.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Am, F, C, G",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 372, key: 57, velocity: 0.7),
+                        (start: 0, length: 372, key: 60, velocity: 0.7),
+                        (start: 0, length: 372, key: 64, velocity: 0.7),
+                        (start: 384, length: 372, key: 53, velocity: 0.7),
+                        (start: 384, length: 372, key: 57, velocity: 0.7),
+                        (start: 384, length: 372, key: 60, velocity: 0.7),
+                        (start: 768, length: 372, key: 48, velocity: 0.7),
+                        (start: 768, length: 372, key: 52, velocity: 0.7),
+                        (start: 768, length: 372, key: 55, velocity: 0.7),
+                        (start: 768, length: 372, key: 60, velocity: 0.7),
+                        (start: 1152, length: 372, key: 55, velocity: 0.7),
+                        (start: 1152, length: 372, key: 59, velocity: 0.7),
+                        (start: 1152, length: 372, key: 62, velocity: 0.7),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Am, F",
+                    length: 768,
+                    notes: [
+                        (start: 0, length: 372, key: 57, velocity: 0.7),
+                        (start: 0, length: 372, key: 60, velocity: 0.7),
+                        (start: 0, length: 372, key: 64, velocity: 0.7),
+                        (start: 384, length: 372, key: 53, velocity: 0.7),
+                        (start: 384, length: 372, key: 57, velocity: 0.7),
+                        (start: 384, length: 372, key: 60, velocity: 0.7),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Low voice: as recorded (yours to change)",
+            source: Instrument((
+                id: 2,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 478,
+                    crc32: 1967772728,
+                    data: "1gEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoaXMgaXMgYSB0ZXN0IHNlbnRlbmNlXCIsIFwiZmlsZVwiOiBcInNhbXBsZXMvc3Bva2VuLWxvdy12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDYuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 3,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 376,
+                        crc32: 4070503664,
+                        data: "cAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MC4wfSwic2VtaXRvbmVzIjp7ImYzMiI6MC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjowLjB9LCJyZWFjaCI6eyJmMzIiOjIuMH0sImF0dGFjayI6eyJmMzIiOjYwLjB9LCJzbW9vdGgiOnsiZjMyIjoxMDAuMH0sInJlbGVhc2UiOnsiZjMyIjoyNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "This is a test sentence",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 3,
+            name: "Low voice: more feminine",
+            source: Instrument((
+                id: 4,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 478,
+                    crc32: 1967772728,
+                    data: "1gEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoaXMgaXMgYSB0ZXN0IHNlbnRlbmNlXCIsIFwiZmlsZVwiOiBcInNhbXBsZXMvc3Bva2VuLWxvdy12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDYuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 5,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 376,
+                        crc32: 630278464,
+                        data: "cAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjoxLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MC4wfSwic2VtaXRvbmVzIjp7ImYzMiI6OC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjowLjB9LCJyZWFjaCI6eyJmMzIiOjIuMH0sImF0dGFjayI6eyJmMzIiOjYwLjB9LCJzbW9vdGgiOnsiZjMyIjoxMDAuMH0sInJlbGVhc2UiOnsiZjMyIjoyNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "This is a test sentence",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 4,
+            name: "Low voice: giant",
+            source: Instrument((
+                id: 6,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 478,
+                    crc32: 1967772728,
+                    data: "1gEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoaXMgaXMgYSB0ZXN0IHNlbnRlbmNlXCIsIFwiZmlsZVwiOiBcInNhbXBsZXMvc3Bva2VuLWxvdy12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDYuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 7,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 379,
+                        crc32: 1255677777,
+                        data: "cwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC42fSwiY29sb3VyIjp7ImYzMiI6LTAuM30sImJyZWF0aCI6eyJmMzIiOjAuMH0sInNlbWl0b25lcyI6eyJmMzIiOi03LjB9LCJmaW5lIjp7ImYzMiI6MC4wfSwiZm9ybWFudCI6eyJmMzIiOi01LjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjowLjB9LCJyZWFjaCI6eyJmMzIiOjIuMH0sImF0dGFjayI6eyJmMzIiOjYwLjB9LCJzbW9vdGgiOnsiZjMyIjoxMDAuMH0sInJlbGVhc2UiOnsiZjMyIjoyNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "This is a test sentence",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 5,
+            name: "Low voice: whisper",
+            source: Instrument((
+                id: 8,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 478,
+                    crc32: 1967772728,
+                    data: "1gEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoaXMgaXMgYSB0ZXN0IHNlbnRlbmNlXCIsIFwiZmlsZVwiOiBcInNhbXBsZXMvc3Bva2VuLWxvdy12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDYuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 9,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 376,
+                        crc32: 883703805,
+                        data: "cAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MS4wfSwic2VtaXRvbmVzIjp7ImYzMiI6MC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjowLjB9LCJyZWFjaCI6eyJmMzIiOjIuMH0sImF0dGFjayI6eyJmMzIiOjYwLjB9LCJzbW9vdGgiOnsiZjMyIjoxMDAuMH0sInJlbGVhc2UiOnsiZjMyIjoyNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "This is a test sentence",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 6,
+            name: "Low voice: sung to the chords",
+            source: Instrument((
+                id: 10,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 478,
+                    crc32: 1967772728,
+                    data: "1gEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoaXMgaXMgYSB0ZXN0IHNlbnRlbmNlXCIsIFwiZmlsZVwiOiBcInNhbXBsZXMvc3Bva2VuLWxvdy12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDYuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 11,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((track: 1)),
+                    state: Some((
+                        length: 373,
+                        crc32: 450450090,
+                        data: "bQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MC4wfSwic2VtaXRvbmVzIjp7ImYzMiI6MC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjoxLjB9LCJyZWFjaCI6eyJmMzIiOjYuMH0sImF0dGFjayI6eyJmMzIiOjUuMH0sInNtb290aCI6eyJmMzIiOjUuMH0sInJlbGVhc2UiOnsiZjMyIjoxNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "This is a test sentence",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 7,
+            name: "High voice: as recorded (yours to change)",
+            source: Instrument((
+                id: 12,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 475,
+                    crc32: 4043541858,
+                    data: "0wEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoYW5rIHlvdSB2ZXJ5IG11Y2hcIiwgXCJmaWxlXCI6IFwic2FtcGxlcy9zcG9rZW4taGlnaC12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDMuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 13,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 376,
+                        crc32: 4070503664,
+                        data: "cAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MC4wfSwic2VtaXRvbmVzIjp7ImYzMiI6MC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjowLjB9LCJyZWFjaCI6eyJmMzIiOjIuMH0sImF0dGFjayI6eyJmMzIiOjYwLjB9LCJzbW9vdGgiOnsiZjMyIjoxMDAuMH0sInJlbGVhc2UiOnsiZjMyIjoyNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Thank you very much",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 8,
+            name: "High voice: more masculine",
+            source: Instrument((
+                id: 14,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 475,
+                    crc32: 4043541858,
+                    data: "0wEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoYW5rIHlvdSB2ZXJ5IG11Y2hcIiwgXCJmaWxlXCI6IFwic2FtcGxlcy9zcG9rZW4taGlnaC12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDMuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 15,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 378,
+                        crc32: 4238993158,
+                        data: "cgEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjotMS4wfSwiYm9keSI6eyJmMzIiOjAuMH0sImNvbG91ciI6eyJmMzIiOjAuMH0sImJyZWF0aCI6eyJmMzIiOjAuMH0sInNlbWl0b25lcyI6eyJmMzIiOi04LjB9LCJmaW5lIjp7ImYzMiI6MC4wfSwiZm9ybWFudCI6eyJmMzIiOjAuMH0sInR1bmVfdG8iOnsic3RyaW5nIjoic2lkZWNoYWluIn0sIm5vdGVzIjp7ImkzMiI6M30sImFtb3VudCI6eyJmMzIiOjAuMH0sInJlYWNoIjp7ImYzMiI6Mi4wfSwiYXR0YWNrIjp7ImYzMiI6NjAuMH0sInNtb290aCI6eyJmMzIiOjEwMC4wfSwicmVsZWFzZSI6eyJmMzIiOjI1MC4wfSwibWl4Ijp7ImYzMiI6MS4wfX0sImZpZWxkcyI6e319",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Thank you very much",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 9,
+            name: "High voice: sung to the chords",
+            source: Instrument((
+                id: 16,
+                plugin_id: "tumeric-quest.sampler",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 475,
+                    crc32: 4043541858,
+                    data: "0wEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIlRoYW5rIHlvdSB2ZXJ5IG11Y2hcIiwgXCJmaWxlXCI6IFwic2FtcGxlcy9zcG9rZW4taGlnaC12b2ljZS53YXZcIiwgXCJrZXlfbG9cIjogNjAsIFwia2V5X2hpXCI6IDYwLCBcInJvb3RcIjogNjAsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDMuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjA1LCBcInZlbG9jaXR5XCI6IDAuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 17,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((track: 1)),
+                    state: Some((
+                        length: 373,
+                        crc32: 450450090,
+                        data: "bQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJnZW5kZXIiOnsiZjMyIjowLjB9LCJib2R5Ijp7ImYzMiI6MC4wfSwiY29sb3VyIjp7ImYzMiI6MC4wfSwiYnJlYXRoIjp7ImYzMiI6MC4wfSwic2VtaXRvbmVzIjp7ImYzMiI6MC4wfSwiZmluZSI6eyJmMzIiOjAuMH0sImZvcm1hbnQiOnsiZjMyIjowLjB9LCJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjN9LCJhbW91bnQiOnsiZjMyIjoxLjB9LCJyZWFjaCI6eyJmMzIiOjYuMH0sImF0dGFjayI6eyJmMzIiOjUuMH0sInNtb290aCI6eyJmMzIiOjUuMH0sInJlbGVhc2UiOnsiZjMyIjoxNTAuMH0sIm1peCI6eyJmMzIiOjEuMH19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Thank you very much",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 1.0),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+    ],
+    arrangement: [
+        (track: 1, pattern: 1, start: 1536, repeats: 1),
+        (track: 1, pattern: 2, start: 3840, repeats: 1),
+        (track: 2, pattern: 1, start: 0, repeats: 1),
+        (track: 3, pattern: 1, start: 384, repeats: 1),
+        (track: 4, pattern: 1, start: 768, repeats: 1),
+        (track: 5, pattern: 1, start: 1152, repeats: 1),
+        (track: 6, pattern: 1, start: 1536, repeats: 4),
+        (track: 7, pattern: 1, start: 3072, repeats: 1),
+        (track: 8, pattern: 1, start: 3456, repeats: 1),
+        (track: 9, pattern: 1, start: 3840, repeats: 2),
+    ],
+    loop_region: Some((
+        start: 0,
+        end: 4608,
+    )),
+)

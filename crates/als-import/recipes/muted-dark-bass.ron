@@ -1,0 +1,36 @@
+// Approximates "Muted Dark Bass" (Live's Analog; pörinää, unplayed): a sine an octave down
+// through a driven 24 dB low-pass, played legato with glide.
+// Chain 1 alone: a sine carrier transposed down an octave, with some feedback for the
+// harmonics the original's filter drive adds. The voice filter is a 24 dB low-pass at 900 Hz
+// with resonance, opened two octaves by its envelope. The amp has no sustain, so held notes
+// fade over 1.5 s, as in the original.
+// Approximate: Analog's normalised times and cutoff are converted by estimate. The Amp
+// ("Screamer") distortion after it is an effect, not part of this recipe.
+// Analog's resonance 0.48 is set as the same Q on Tumeric FM's resonance scale.
+(
+    format: 1,
+    name: "Muted Dark Bass",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 120,
+        "c1_tr": -12,
+        "c1_car_fb": 0.5,
+        "c1_car_vel": 0.3,
+        "c1_car_atk": 5,
+        "c1_car_dec": 1500,
+        "c1_car_sus": 0,
+        "c1_car_rel": 200,
+        "c1_ma_on": false,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "24",
+        "flt_cut": 900,
+        "flt_res": 0.553,
+        "flt_env": 2,
+        "flt_atk": 0,
+        "flt_dec": 500,
+        "flt_sus": 0,
+        "flt_rel": 200,
+        "mx_gain": 0.5,
+    },
+)

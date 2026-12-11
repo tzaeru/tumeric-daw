@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280" role="img">
+<title>The glottal pulse over two periods and its harmonics, for a pressed, the default and a lax voice</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="280" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r3"/>
+<text x="80" y="22" class="" text-anchor="start">pressed: Tension 1, Rd 0.3</text>
+<line x1="284" y1="18" x2="302" y2="18" class="line r1"/>
+<text x="308" y="22" class="" text-anchor="start">default: Tension 0.55, Rd 0.81</text>
+<line x1="540" y1="18" x2="558" y2="18" class="line r0"/>
+<text x="564" y="22" class="" text-anchor="start">lax: Tension 0, Rd 2.7</text>
+<clipPath id="clip0"><rect x="52" y="60" width="298" height="158"/></clipPath>
+<line x1="56" y1="64" x2="56" y2="214" class="grid"/>
+<text x="56" y="229" class="muted small" text-anchor="middle">0</text>
+<line x1="128.5" y1="64" x2="128.5" y2="214" class="grid"/>
+<text x="128.5" y="229" class="muted small" text-anchor="middle">0.5</text>
+<line x1="201" y1="64" x2="201" y2="214" class="grid"/>
+<text x="201" y="229" class="muted small" text-anchor="middle">1</text>
+<line x1="273.5" y1="64" x2="273.5" y2="214" class="grid"/>
+<text x="273.5" y="229" class="muted small" text-anchor="middle">1.5</text>
+<line x1="346" y1="64" x2="346" y2="214" class="grid"/>
+<text x="346" y="229" class="muted small" text-anchor="middle">2</text>
+<line x1="56" y1="206.5" x2="346" y2="206.5" class="grid"/>
+<text x="50" y="210.5" class="muted small" text-anchor="end">−1</text>
+<line x1="56" y1="169" x2="346" y2="169" class="grid"/>
+<text x="50" y="173" class="muted small" text-anchor="end">−0.5</text>
+<line x1="56" y1="131.5" x2="346" y2="131.5" class="grid"/>
+<text x="50" y="135.5" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="94" x2="346" y2="94" class="grid"/>
+<text x="50" y="98" class="muted small" text-anchor="end">+0.5</text>
+<text x="201" y="246" class="muted small" text-anchor="middle">periods</text>
+<text x="56" y="56" class="muted small" text-anchor="start">the pulse: how fast the air flow changes</text>
+<polyline points="56,131.5 58.8,130.9 61.4,130 64,128.9 66.5,127.6 71.2,124.6 80,117.8 82,116.6 83.8,115.8 85.9,115.4 87,115.5 88,115.7 89.8,116.9 91.5,118.9 92.7,120.9 93.8,123.2 95.9,129.1 97.9,137 99.8,146.5 101.7,158.3 103.5,172.1 105.3,188.2 107,206.1 107.5,144.1 107.8,134.9 108,132.8 108.4,131.7 109.8,131.5 201,131.5 203.8,130.8 206.5,130 209.1,128.9 211.7,127.5 216.2,124.6 224.6,118.1 227.5,116.3 229,115.7 230.4,115.4 231.7,115.4 232.9,115.7 234.4,116.6 235.8,118 237.2,120 238.5,122.5 239.7,125.6 240.9,129.3 243.3,139 245.6,151.2 247.8,166.3 249.9,184.8 252,206.1 252.5,144.1 252.8,134.9 253,132.8 253.4,131.7 254.8,131.5 346,131.5" class="line r3" clip-path="url(#clip0)"/>
+<polyline points="56,131.5 61.5,129.5 67.2,126.8 73.1,123.4 87.1,114.6 91.1,112.6 94.6,111.2 96.8,110.6 98.9,110.3 101,110.2 102.8,110.4 104.7,111 106.5,111.7 108.3,112.8 110,114.2 112,116.2 114,118.5 116,121.4 117.9,124.7 119.9,128.6 121.8,132.8 125.5,142.7 129.3,154.6 133.1,168.5 137.2,185.1 142,206.4 142.9,171.4 143.4,159.7 144.1,149.6 144.8,142.5 145.6,137.9 146.6,134.7 147.2,133.7 147.9,132.8 148.8,132.2 149.9,131.8 153.2,131.5 201,131.5 206.9,129.3 212.8,126.4 218.5,123.1 231,115.3 234.3,113.5 237.1,112.1 240.5,110.9 243.7,110.3 246.7,110.3 249.4,110.9 252,112 254.4,113.7 256.8,115.9 259.1,118.7 261.4,122.1 263.6,126.1 265.9,130.8 268.1,136 270.2,141.9 272.4,148.4 276.8,163.6 281.5,182.4 287,206.4 287.9,173.5 288.9,151.5 289.6,144.3 290.3,139.3 291.3,135.6 291.8,134.4 292.4,133.4 293.3,132.5 294.4,132 295.8,131.7 297.7,131.6 346,131.5" class="line r1" clip-path="url(#clip0)"/>
+<polyline points="56,131.5 65.4,109.9 71.2,97.5 73.9,92.1 76.5,87.4 79.1,83.3 81.4,79.9 83.9,76.9 86.4,74.5 88.8,72.7 91.2,71.5 93.6,70.9 95.9,71 98.2,71.6 100.5,72.8 102.5,74.3 104.5,76.3 106.5,78.7 108.6,81.6 110.7,85 112.8,88.8 117.1,97.8 120.9,106.8 125.1,117.8 138.6,156.2 143.4,169.4 148.2,181.2 152.6,190.5 155,194.7 157.2,198.2 159.5,201.2 161.6,203.4 163.8,205.1 165.9,206.2 168,206.6 170.1,206.5 173.5,192.8 177.1,180.4 180.8,169.1 184.8,159.1 188.5,151 192.4,143.7 196.6,137.3 201,131.5 211.9,106.4 215.6,98.6 218.9,92.1 222.2,86.3 225.2,81.6 228.2,77.7 231.1,74.8 233.9,72.6 236.7,71.3 238.1,71 239.5,70.9 240.9,71 242.3,71.3 244.5,72.2 246.7,73.7 249,75.8 251.2,78.4 253.6,81.6 255.9,85.3 258.3,89.7 260.7,94.8 264.9,104.5 269.5,116.3 283.8,156.8 288.8,170.3 293.5,181.8 297.9,190.9 300,194.7 302,197.9 304,200.6 306,202.8 307.9,204.5 309.8,205.7 311.7,206.4 313.6,206.7 315.1,206.5 318.6,192.5 322.2,179.9 326.1,168.5 330.1,158.5 333.7,150.5 337.6,143.5 341.7,137.2 346,131.5" class="line r0" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="410" y="60" width="298" height="158"/></clipPath>
+<line x1="417.6" y1="64" x2="417.6" y2="214" class="grid"/>
+<text x="417.6" y="229" class="muted small" text-anchor="middle">1</text>
+<line x1="482.9" y1="64" x2="482.9" y2="214" class="grid"/>
+<text x="482.9" y="229" class="muted small" text-anchor="middle">10</text>
+<line x1="555.4" y1="64" x2="555.4" y2="214" class="grid"/>
+<text x="555.4" y="229" class="muted small" text-anchor="middle">20</text>
+<line x1="627.9" y1="64" x2="627.9" y2="214" class="grid"/>
+<text x="627.9" y="229" class="muted small" text-anchor="middle">30</text>
+<line x1="700.4" y1="64" x2="700.4" y2="214" class="grid"/>
+<text x="700.4" y="229" class="muted small" text-anchor="middle">40</text>
+<line x1="414" y1="214" x2="704" y2="214" class="grid"/>
+<text x="408" y="218" class="muted small" text-anchor="end">−80</text>
+<line x1="414" y1="180.7" x2="704" y2="180.7" class="grid"/>
+<text x="408" y="184.7" class="muted small" text-anchor="end">−60</text>
+<line x1="414" y1="147.3" x2="704" y2="147.3" class="grid"/>
+<text x="408" y="151.3" class="muted small" text-anchor="end">−40</text>
+<line x1="414" y1="114" x2="704" y2="114" class="grid"/>
+<text x="408" y="118" class="muted small" text-anchor="end">−20</text>
+<line x1="414" y1="80.7" x2="704" y2="80.7" class="grid"/>
+<text x="408" y="84.7" class="muted small" text-anchor="end">0</text>
+<text x="559" y="246" class="muted small" text-anchor="middle">harmonic</text>
+<text x="414" y="56" class="muted small" text-anchor="start">dB re the fundamental</text>
+<polyline points="417.6,80.7 424.9,73.9 432.1,73.4 439.4,75.9 446.6,79 461.1,83.5 468.4,85.5 482.9,88.7 490.1,90.1 504.6,92.5 526.4,95.6 548.1,98.2 569.9,100.4 591.6,102.3 613.4,104 649.6,106.6 700.4,109.7" class="line r3" clip-path="url(#clip1)"/>
+<polyline points="417.6,80.7 424.9,81.5 432.1,89 439.4,93.2 446.6,97 453.9,100.3 461.1,102.5 468.4,105.2 490.1,111.1 497.4,112.6 504.6,114.4 526.4,118.8 533.6,119.9 540.9,121.4 548.1,122.5 562.6,125 569.9,125.9 577.1,127.2 584.4,128.1 598.9,130.2 606.1,131 613.4,132.1 620.6,132.9 635.1,134.7 642.4,135.4 649.6,136.4 656.9,137 685.9,140.1 693.1,140.7 700.4,141.5" class="line r1" clip-path="url(#clip1)"/>
+<polyline points="417.6,80.7 424.9,112.8 432.1,120.2 439.4,126.8 446.6,134.9 453.9,145.2 461.1,151.8 468.4,150.4 475.6,151.2 482.9,155.8 490.1,163.7 497.4,166.6 504.6,163.8 511.9,164.1 519.1,168.6 526.4,175.6 533.6,175.3 540.9,172.4 548.1,173.3 555.4,178.3 562.6,184 569.9,181.3 577.1,178.9 584.4,180.6 591.6,186.4 598.9,189.7 606.1,185.7 613.4,184.3 620.6,187.1 627.9,193.2 635.1,193.5 642.4,189.5 649.6,189.1 656.9,193 664.1,198.7 671.4,196.2 678.6,192.9 685.9,193.7 693.1,198.6 700.4,202.5" class="line r0" clip-path="url(#clip1)"/>
+</svg>

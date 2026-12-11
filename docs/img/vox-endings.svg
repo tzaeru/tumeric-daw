@@ -1,0 +1,327 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="380" viewBox="0 0 720 380" role="img">
+<title>The melody of jaa with each of the seven endings, planned and measured</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="380" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">the performer's melody</text>
+<circle cx="265" cy="18" r="4" class="hollow input"/>
+<text x="280" y="22" class="" text-anchor="start">measured from the sound</text>
+<clipPath id="clip0"><rect x="52" y="58" width="154" height="108"/></clipPath>
+<line x1="56" y1="62" x2="56" y2="162" class="grid"/>
+<text x="56" y="177" class="muted small" text-anchor="middle">0</text>
+<line x1="129" y1="62" x2="129" y2="162" class="grid"/>
+<text x="129" y="177" class="muted small" text-anchor="middle">0.5</text>
+<line x1="202" y1="62" x2="202" y2="162" class="grid"/>
+<text x="202" y="177" class="muted small" text-anchor="middle">1 s</text>
+<line x1="56" y1="149.5" x2="202" y2="149.5" class="grid"/>
+<text x="50" y="153.5" class="muted small" text-anchor="end">−6</text>
+<line x1="56" y1="130.8" x2="202" y2="130.8" class="grid"/>
+<text x="50" y="134.8" class="muted small" text-anchor="end">−3</text>
+<line x1="56" y1="112" x2="202" y2="112" class="grid"/>
+<text x="50" y="116" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="93.3" x2="202" y2="93.3" class="grid"/>
+<text x="50" y="97.3" class="muted small" text-anchor="end">+3</text>
+<line x1="56" y1="74.5" x2="202" y2="74.5" class="grid"/>
+<text x="50" y="78.5" class="muted small" text-anchor="end">+6</text>
+<text x="56" y="54" class="title" text-anchor="start">jaa → a mild fall</text>
+<line x1="56" y1="112" x2="202" y2="112" class="axis"/>
+<polyline points="56.7,105.8 57.7,105.8 58.5,105.5 63.7,102.2 65.5,101.4 67.5,100.8 69.8,100.3 72.5,100 79.7,99.8 81.1,100.3 82.8,101.5 89.8,107.9 93.5,110.9 97.3,113.1 101.3,114.9 106.4,116.3 112.5,117.3 120.1,117.8 130.6,118.1" class="line output" clip-path="url(#clip0)"/>
+<circle cx="58.9" cy="105.8" r="2.2" class="hollow input"/>
+<circle cx="61.8" cy="101.3" r="2.2" class="hollow input"/>
+<circle cx="64.8" cy="96.9" r="2.2" class="hollow input"/>
+<circle cx="67.7" cy="99.2" r="2.2" class="hollow input"/>
+<circle cx="70.6" cy="99.6" r="2.2" class="hollow input"/>
+<circle cx="73.5" cy="99" r="2.2" class="hollow input"/>
+<circle cx="76.4" cy="99.8" r="2.2" class="hollow input"/>
+<circle cx="79.4" cy="100.8" r="2.2" class="hollow input"/>
+<circle cx="82.3" cy="101.3" r="2.2" class="hollow input"/>
+<circle cx="85.2" cy="102.7" r="2.2" class="hollow input"/>
+<circle cx="88.1" cy="105.3" r="2.2" class="hollow input"/>
+<circle cx="91" cy="108" r="2.2" class="hollow input"/>
+<circle cx="94" cy="109.9" r="2.2" class="hollow input"/>
+<circle cx="96.9" cy="111.6" r="2.2" class="hollow input"/>
+<circle cx="99.8" cy="113.8" r="2.2" class="hollow input"/>
+<circle cx="102.7" cy="116" r="2.2" class="hollow input"/>
+<circle cx="105.6" cy="116.3" r="2.2" class="hollow input"/>
+<circle cx="108.6" cy="116.7" r="2.2" class="hollow input"/>
+<circle cx="111.5" cy="117.4" r="2.2" class="hollow input"/>
+<circle cx="114.4" cy="117.6" r="2.2" class="hollow input"/>
+<circle cx="117.3" cy="117.4" r="2.2" class="hollow input"/>
+<circle cx="120.2" cy="117.9" r="2.2" class="hollow input"/>
+<clipPath id="clip1"><rect x="218" y="58" width="154" height="108"/></clipPath>
+<line x1="222" y1="62" x2="222" y2="162" class="grid"/>
+<text x="222" y="177" class="muted small" text-anchor="middle">0</text>
+<line x1="295" y1="62" x2="295" y2="162" class="grid"/>
+<text x="295" y="177" class="muted small" text-anchor="middle">0.5</text>
+<line x1="368" y1="62" x2="368" y2="162" class="grid"/>
+<text x="368" y="177" class="muted small" text-anchor="middle">1 s</text>
+<line x1="222" y1="149.5" x2="368" y2="149.5" class="grid"/>
+<line x1="222" y1="130.8" x2="368" y2="130.8" class="grid"/>
+<line x1="222" y1="112" x2="368" y2="112" class="grid"/>
+<line x1="222" y1="93.3" x2="368" y2="93.3" class="grid"/>
+<line x1="222" y1="74.5" x2="368" y2="74.5" class="grid"/>
+<text x="222" y="54" class="title" text-anchor="start">jaa. → falls</text>
+<line x1="222" y1="112" x2="368" y2="112" class="axis"/>
+<polyline points="222.7,105.8 223.8,105.7 224.6,105.5 229.5,102.3 231.3,101.5 233.1,100.9 235.3,100.4 237.9,100 242.9,99.8 243.6,99.9 245.1,100.8 246.9,102.7 254.2,113.1 258.1,117.9 262,121.6 264.1,123.2 266.2,124.5 268.9,125.8 271.6,126.9 274.7,127.8 278,128.5 281.7,129.1 285.9,129.5 296.6,130" class="line output" clip-path="url(#clip1)"/>
+<circle cx="224.9" cy="105.8" r="2.2" class="hollow input"/>
+<circle cx="227.8" cy="101.3" r="2.2" class="hollow input"/>
+<circle cx="230.8" cy="96.9" r="2.2" class="hollow input"/>
+<circle cx="233.7" cy="99.2" r="2.2" class="hollow input"/>
+<circle cx="236.6" cy="99.6" r="2.2" class="hollow input"/>
+<circle cx="239.5" cy="99" r="2.2" class="hollow input"/>
+<circle cx="242.4" cy="99.8" r="2.2" class="hollow input"/>
+<circle cx="245.4" cy="101.6" r="2.2" class="hollow input"/>
+<circle cx="248.3" cy="104.2" r="2.2" class="hollow input"/>
+<circle cx="251.2" cy="107.7" r="2.2" class="hollow input"/>
+<circle cx="254.1" cy="111.9" r="2.2" class="hollow input"/>
+<circle cx="257" cy="115.8" r="2.2" class="hollow input"/>
+<circle cx="260" cy="118.3" r="2.2" class="hollow input"/>
+<circle cx="262.9" cy="120.6" r="2.2" class="hollow input"/>
+<circle cx="265.8" cy="123.2" r="2.2" class="hollow input"/>
+<circle cx="268.7" cy="126" r="2.2" class="hollow input"/>
+<circle cx="271.6" cy="127.1" r="2.2" class="hollow input"/>
+<circle cx="274.6" cy="127.6" r="2.2" class="hollow input"/>
+<circle cx="277.5" cy="128.6" r="2.2" class="hollow input"/>
+<circle cx="280.4" cy="129.4" r="2.2" class="hollow input"/>
+<circle cx="283.3" cy="129.1" r="2.2" class="hollow input"/>
+<circle cx="286.2" cy="128.8" r="2.2" class="hollow input"/>
+<clipPath id="clip2"><rect x="384" y="58" width="154" height="108"/></clipPath>
+<line x1="388" y1="62" x2="388" y2="162" class="grid"/>
+<text x="388" y="177" class="muted small" text-anchor="middle">0</text>
+<line x1="461" y1="62" x2="461" y2="162" class="grid"/>
+<text x="461" y="177" class="muted small" text-anchor="middle">0.5</text>
+<line x1="534" y1="62" x2="534" y2="162" class="grid"/>
+<text x="534" y="177" class="muted small" text-anchor="middle">1 s</text>
+<line x1="388" y1="149.5" x2="534" y2="149.5" class="grid"/>
+<line x1="388" y1="130.8" x2="534" y2="130.8" class="grid"/>
+<line x1="388" y1="112" x2="534" y2="112" class="grid"/>
+<line x1="388" y1="93.3" x2="534" y2="93.3" class="grid"/>
+<line x1="388" y1="74.5" x2="534" y2="74.5" class="grid"/>
+<text x="388" y="54" class="title" text-anchor="start">jaa? → rises</text>
+<line x1="388" y1="112" x2="534" y2="112" class="axis"/>
+<polyline points="388.7,121.3 389.7,121.3 390.5,121 395.6,117.7 397.4,116.9 399.3,116.3 401.5,115.8 404.2,115.5 411.9,115.2 413.1,114.6 414.3,113.3 415.7,111.1 422.8,97.8 424.9,94.3 426.9,91.3 429.2,88.4 431.5,85.9 434,83.8 436.6,82 438.9,80.8 441.3,79.7 443.9,78.9 446.8,78.1 453.6,77.1 462.4,76.6" class="line output" clip-path="url(#clip2)"/>
+<circle cx="390.9" cy="121.3" r="2.2" class="hollow input"/>
+<circle cx="393.8" cy="115.7" r="2.2" class="hollow input"/>
+<circle cx="396.8" cy="111.2" r="2.2" class="hollow input"/>
+<circle cx="399.7" cy="114.2" r="2.2" class="hollow input"/>
+<circle cx="402.6" cy="114.5" r="2.2" class="hollow input"/>
+<circle cx="405.5" cy="115.1" r="2.2" class="hollow input"/>
+<circle cx="408.4" cy="115.4" r="2.2" class="hollow input"/>
+<circle cx="411.4" cy="116.4" r="2.2" class="hollow input"/>
+<circle cx="414.3" cy="115.1" r="2.2" class="hollow input"/>
+<circle cx="417.2" cy="109.5" r="2.2" class="hollow input"/>
+<circle cx="420.1" cy="103.7" r="2.2" class="hollow input"/>
+<circle cx="423" cy="98" r="2.2" class="hollow input"/>
+<circle cx="426" cy="93.8" r="2.2" class="hollow input"/>
+<circle cx="428.9" cy="89.4" r="2.2" class="hollow input"/>
+<circle cx="431.8" cy="86.3" r="2.2" class="hollow input"/>
+<circle cx="434.7" cy="84.5" r="2.2" class="hollow input"/>
+<circle cx="437.6" cy="82.4" r="2.2" class="hollow input"/>
+<circle cx="440.6" cy="80.6" r="2.2" class="hollow input"/>
+<circle cx="443.5" cy="79.3" r="2.2" class="hollow input"/>
+<circle cx="446.4" cy="78.7" r="2.2" class="hollow input"/>
+<circle cx="449.3" cy="78" r="2.2" class="hollow input"/>
+<circle cx="452.2" cy="77.4" r="2.2" class="hollow input"/>
+<clipPath id="clip3"><rect x="550" y="58" width="154" height="108"/></clipPath>
+<line x1="554" y1="62" x2="554" y2="162" class="grid"/>
+<text x="554" y="177" class="muted small" text-anchor="middle">0</text>
+<line x1="627" y1="62" x2="627" y2="162" class="grid"/>
+<text x="627" y="177" class="muted small" text-anchor="middle">0.5</text>
+<line x1="700" y1="62" x2="700" y2="162" class="grid"/>
+<text x="700" y="177" class="muted small" text-anchor="middle">1 s</text>
+<line x1="554" y1="149.5" x2="700" y2="149.5" class="grid"/>
+<line x1="554" y1="130.8" x2="700" y2="130.8" class="grid"/>
+<line x1="554" y1="112" x2="700" y2="112" class="grid"/>
+<line x1="554" y1="93.3" x2="700" y2="93.3" class="grid"/>
+<line x1="554" y1="74.5" x2="700" y2="74.5" class="grid"/>
+<text x="554" y="54" class="title" text-anchor="start">jaa! → emphatic</text>
+<line x1="554" y1="112" x2="700" y2="112" class="axis"/>
+<polyline points="554.6,91 555.7,91 556.5,90.7 561.6,87.9 565.2,86.7 567.6,86.2 570.4,85.9 575.1,85.7 575.7,85.9 576.8,87.2 578.2,90.1 583.9,105 586.9,111.8 589.9,117.2 591.4,119.4 593,121.4 595,123.3 597.1,124.9 599.3,126.3 601.8,127.4 604.5,128.3 607.5,129 611,129.4 615.1,129.8" class="line output" clip-path="url(#clip3)"/>
+<circle cx="556.9" cy="90.7" r="2.2" class="hollow input"/>
+<circle cx="559.8" cy="88.2" r="2.2" class="hollow input"/>
+<circle cx="562.8" cy="81.4" r="2.2" class="hollow input"/>
+<circle cx="565.7" cy="84.9" r="2.2" class="hollow input"/>
+<circle cx="568.6" cy="85.6" r="2.2" class="hollow input"/>
+<circle cx="571.5" cy="85.6" r="2.2" class="hollow input"/>
+<circle cx="574.4" cy="86" r="2.2" class="hollow input"/>
+<circle cx="577.4" cy="88.1" r="2.2" class="hollow input"/>
+<circle cx="580.3" cy="93.8" r="2.2" class="hollow input"/>
+<circle cx="583.2" cy="99.9" r="2.2" class="hollow input"/>
+<circle cx="586.1" cy="107.9" r="2.2" class="hollow input"/>
+<circle cx="589" cy="114.2" r="2.2" class="hollow input"/>
+<circle cx="592" cy="118" r="2.2" class="hollow input"/>
+<circle cx="594.9" cy="121" r="2.2" class="hollow input"/>
+<circle cx="597.8" cy="124.8" r="2.2" class="hollow input"/>
+<circle cx="600.7" cy="127.4" r="2.2" class="hollow input"/>
+<circle cx="603.6" cy="128.3" r="2.2" class="hollow input"/>
+<circle cx="606.6" cy="128.9" r="2.2" class="hollow input"/>
+<clipPath id="clip4"><rect x="52" y="216" width="154" height="108"/></clipPath>
+<line x1="56" y1="220" x2="56" y2="320" class="grid"/>
+<text x="56" y="335" class="muted small" text-anchor="middle">0</text>
+<line x1="129" y1="220" x2="129" y2="320" class="grid"/>
+<text x="129" y="335" class="muted small" text-anchor="middle">0.5</text>
+<line x1="202" y1="220" x2="202" y2="320" class="grid"/>
+<text x="202" y="335" class="muted small" text-anchor="middle">1 s</text>
+<line x1="56" y1="307.5" x2="202" y2="307.5" class="grid"/>
+<text x="50" y="311.5" class="muted small" text-anchor="end">−6</text>
+<line x1="56" y1="288.8" x2="202" y2="288.8" class="grid"/>
+<text x="50" y="292.8" class="muted small" text-anchor="end">−3</text>
+<line x1="56" y1="270" x2="202" y2="270" class="grid"/>
+<text x="50" y="274" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="251.3" x2="202" y2="251.3" class="grid"/>
+<text x="50" y="255.3" class="muted small" text-anchor="end">+3</text>
+<line x1="56" y1="232.5" x2="202" y2="232.5" class="grid"/>
+<text x="50" y="236.5" class="muted small" text-anchor="end">+6</text>
+<text x="56" y="212" class="title" text-anchor="start">jaa, → left hanging</text>
+<line x1="56" y1="270" x2="202" y2="270" class="axis"/>
+<polyline points="56.7,263.8 57.8,263.7 58.6,263.4 63.1,260.6 65.9,259.2 69.2,258.4 72.7,258 73.4,258.4 74.3,259.2 79.2,265.6 80.8,267.3 82.4,268.7 84.3,270 86.4,271 88.8,271.8 91,272.2 91.9,271.6 93,270.2 97.9,261.6 100.5,257.6 103.4,254.5 104.9,253.3 106.4,252.3 108.3,251.4 110.3,250.7 112.6,250.1 115.2,249.7 121.7,249.2 132,249" class="line output" clip-path="url(#clip4)"/>
+<circle cx="58.9" cy="263.8" r="2.2" class="hollow input"/>
+<circle cx="61.8" cy="259.3" r="2.2" class="hollow input"/>
+<circle cx="64.8" cy="254.9" r="2.2" class="hollow input"/>
+<circle cx="67.7" cy="257.2" r="2.2" class="hollow input"/>
+<circle cx="70.6" cy="257.6" r="2.2" class="hollow input"/>
+<circle cx="73.5" cy="257.4" r="2.2" class="hollow input"/>
+<circle cx="76.4" cy="260.6" r="2.2" class="hollow input"/>
+<circle cx="79.4" cy="266" r="2.2" class="hollow input"/>
+<circle cx="82.3" cy="268.7" r="2.2" class="hollow input"/>
+<circle cx="85.2" cy="270" r="2.2" class="hollow input"/>
+<circle cx="88.1" cy="270.8" r="2.2" class="hollow input"/>
+<circle cx="91" cy="271.8" r="2.2" class="hollow input"/>
+<circle cx="94" cy="269.3" r="2.2" class="hollow input"/>
+<circle cx="96.9" cy="263.8" r="2.2" class="hollow input"/>
+<circle cx="99.8" cy="259.4" r="2.2" class="hollow input"/>
+<circle cx="102.7" cy="256.7" r="2.2" class="hollow input"/>
+<circle cx="105.6" cy="254" r="2.2" class="hollow input"/>
+<circle cx="108.6" cy="252" r="2.2" class="hollow input"/>
+<circle cx="111.5" cy="250.8" r="2.2" class="hollow input"/>
+<circle cx="114.4" cy="250.1" r="2.2" class="hollow input"/>
+<circle cx="117.3" cy="249.9" r="2.2" class="hollow input"/>
+<circle cx="120.2" cy="249.1" r="2.2" class="hollow input"/>
+<clipPath id="clip5"><rect x="218" y="216" width="154" height="108"/></clipPath>
+<line x1="222" y1="220" x2="222" y2="320" class="grid"/>
+<text x="222" y="335" class="muted small" text-anchor="middle">0</text>
+<line x1="295" y1="220" x2="295" y2="320" class="grid"/>
+<text x="295" y="335" class="muted small" text-anchor="middle">0.5</text>
+<line x1="368" y1="220" x2="368" y2="320" class="grid"/>
+<text x="368" y="335" class="muted small" text-anchor="middle">1 s</text>
+<line x1="222" y1="307.5" x2="368" y2="307.5" class="grid"/>
+<line x1="222" y1="288.8" x2="368" y2="288.8" class="grid"/>
+<line x1="222" y1="270" x2="368" y2="270" class="grid"/>
+<line x1="222" y1="251.3" x2="368" y2="251.3" class="grid"/>
+<line x1="222" y1="232.5" x2="368" y2="232.5" class="grid"/>
+<text x="222" y="212" class="title" text-anchor="start">jaa~ → lilts</text>
+<line x1="222" y1="270" x2="368" y2="270" class="axis"/>
+<polyline points="222.7,257.7 223.7,257.6 224.5,257.4 229.7,254.2 231.6,253.4 233.5,252.8 235.9,252.4 238.7,252.1 245.9,251.9 246.7,252.5 247.6,253.9 252.9,264.2 254.6,266.9 256.4,269.2 258.4,271.2 260.6,272.8 263.1,274.1 265.6,274.8 266.6,274.3 267.9,272.6 273.2,263 276.1,258.6 279,255.3 280.6,253.9 282.3,252.8 284.3,251.8 286.4,251 288.8,250.3 291.5,249.8 298.2,249.2 308.6,249" class="line output" clip-path="url(#clip5)"/>
+<circle cx="224.9" cy="257.8" r="2.2" class="hollow input"/>
+<circle cx="227.8" cy="253.9" r="2.2" class="hollow input"/>
+<circle cx="230.8" cy="248.5" r="2.2" class="hollow input"/>
+<circle cx="233.7" cy="251.2" r="2.2" class="hollow input"/>
+<circle cx="236.6" cy="252.1" r="2.2" class="hollow input"/>
+<circle cx="239.5" cy="251.3" r="2.2" class="hollow input"/>
+<circle cx="242.4" cy="252" r="2.2" class="hollow input"/>
+<circle cx="245.4" cy="252.8" r="2.2" class="hollow input"/>
+<circle cx="248.3" cy="254.2" r="2.2" class="hollow input"/>
+<circle cx="251.2" cy="258.5" r="2.2" class="hollow input"/>
+<circle cx="254.1" cy="264.8" r="2.2" class="hollow input"/>
+<circle cx="257" cy="268.7" r="2.2" class="hollow input"/>
+<circle cx="260" cy="271" r="2.2" class="hollow input"/>
+<circle cx="262.9" cy="272.4" r="2.2" class="hollow input"/>
+<circle cx="265.8" cy="274.3" r="2.2" class="hollow input"/>
+<circle cx="268.7" cy="273.7" r="2.2" class="hollow input"/>
+<circle cx="271.6" cy="267.9" r="2.2" class="hollow input"/>
+<circle cx="274.6" cy="262.1" r="2.2" class="hollow input"/>
+<circle cx="277.5" cy="257.9" r="2.2" class="hollow input"/>
+<circle cx="280.4" cy="255.1" r="2.2" class="hollow input"/>
+<circle cx="283.3" cy="253" r="2.2" class="hollow input"/>
+<circle cx="286.2" cy="251.3" r="2.2" class="hollow input"/>
+<circle cx="289.2" cy="250.7" r="2.2" class="hollow input"/>
+<circle cx="292.1" cy="250.5" r="2.2" class="hollow input"/>
+<circle cx="295" cy="249.2" r="2.2" class="hollow input"/>
+<circle cx="297.9" cy="248.1" r="2.2" class="hollow input"/>
+<clipPath id="clip6"><rect x="384" y="216" width="154" height="108"/></clipPath>
+<line x1="388" y1="220" x2="388" y2="320" class="grid"/>
+<text x="388" y="335" class="muted small" text-anchor="middle">0</text>
+<line x1="461" y1="220" x2="461" y2="320" class="grid"/>
+<text x="461" y="335" class="muted small" text-anchor="middle">0.5</text>
+<line x1="534" y1="220" x2="534" y2="320" class="grid"/>
+<text x="534" y="335" class="muted small" text-anchor="middle">1 s</text>
+<line x1="388" y1="307.5" x2="534" y2="307.5" class="grid"/>
+<line x1="388" y1="288.8" x2="534" y2="288.8" class="grid"/>
+<line x1="388" y1="270" x2="534" y2="270" class="grid"/>
+<line x1="388" y1="251.3" x2="534" y2="251.3" class="grid"/>
+<line x1="388" y1="232.5" x2="534" y2="232.5" class="grid"/>
+<text x="388" y="212" class="title" text-anchor="start">jaa… → trails off</text>
+<line x1="388" y1="270" x2="534" y2="270" class="axis"/>
+<polyline points="388.7,273.1 389.7,273.1 390.5,272.9 396,269.3 398.1,268.4 400.3,267.8 403,267.4 406.3,267.1 416.4,266.9 419,267.4 422.1,268.3 435.1,273.7 441.7,276.1 448.4,277.9 455.5,279.4 464.7,280.6 475.3,281.4 488.3,281.9 505.7,282.2" class="line output" clip-path="url(#clip6)"/>
+<circle cx="390.9" cy="273.1" r="2.2" class="hollow input"/>
+<circle cx="393.8" cy="267" r="2.2" class="hollow input"/>
+<circle cx="396.8" cy="263.3" r="2.2" class="hollow input"/>
+<circle cx="399.7" cy="266.6" r="2.2" class="hollow input"/>
+<circle cx="402.6" cy="266.2" r="2.2" class="hollow input"/>
+<circle cx="405.5" cy="266.7" r="2.2" class="hollow input"/>
+<circle cx="408.4" cy="267.3" r="2.2" class="hollow input"/>
+<circle cx="411.4" cy="268.1" r="2.2" class="hollow input"/>
+<circle cx="414.3" cy="267.6" r="2.2" class="hollow input"/>
+<circle cx="417.2" cy="266.7" r="2.2" class="hollow input"/>
+<circle cx="420.1" cy="266.9" r="2.2" class="hollow input"/>
+<circle cx="423" cy="268" r="2.2" class="hollow input"/>
+<circle cx="426" cy="268.9" r="2.2" class="hollow input"/>
+<circle cx="428.9" cy="270" r="2.2" class="hollow input"/>
+<circle cx="431.8" cy="272" r="2.2" class="hollow input"/>
+<circle cx="434.7" cy="273.8" r="2.2" class="hollow input"/>
+<circle cx="437.6" cy="274.9" r="2.2" class="hollow input"/>
+<circle cx="440.6" cy="275.2" r="2.2" class="hollow input"/>
+<circle cx="443.5" cy="276.4" r="2.2" class="hollow input"/>
+<circle cx="446.4" cy="277.7" r="2.2" class="hollow input"/>
+<circle cx="449.3" cy="277.9" r="2.2" class="hollow input"/>
+<circle cx="452.2" cy="277.8" r="2.2" class="hollow input"/>
+<circle cx="455.2" cy="279.5" r="2.2" class="hollow input"/>
+<circle cx="458.1" cy="279.6" r="2.2" class="hollow input"/>
+<circle cx="461" cy="279.8" r="2.2" class="hollow input"/>
+<circle cx="463.9" cy="279.5" r="2.2" class="hollow input"/>
+<circle cx="466.8" cy="280.7" r="2.2" class="hollow input"/>
+<circle cx="469.8" cy="281.7" r="2.2" class="hollow input"/>
+<circle cx="472.7" cy="281.5" r="2.2" class="hollow input"/>
+<circle cx="475.6" cy="281.5" r="2.2" class="hollow input"/>
+<text x="554" y="270" class="muted small" text-anchor="start">semitones from the speaking</text>
+<text x="554" y="286" class="muted small" text-anchor="start">pitch (156 Hz at middle C),</text>
+<text x="554" y="302" class="muted small" text-anchor="start">the init voice</text>
+</svg>

@@ -1,0 +1,34 @@
+# Bundle names used by `cargo xtask bundle`
+[fm-synth]
+name = "Tumeric FM"
+
+[bit-sfx]
+name = "Tumeric Bit SFX"
+
+# Test fixtures: a sine instrument and gain, echo and key effects, used by host/engine/render tests
+[test-plugins]
+name = "tumeric-test-plugins"
+
+[fx-plugins]
+name = "Tumeric Effects"
+
+[sampler]
+name = "Tumeric Sampler"
+
+[la-synth]
+name = "Tumeric LA"
+
+[chip-synth]
+name = "Tumeric Chip"
+
+[pluck-synth]
+name = "Tumeric Pluck"
+
+[hybrid-synth]
+name = "Tumeric Hybrid"
+
+[sub-synth]
+name = "Tumeric Sub"
+
+[vox-synth]
+name = "Tumeric Vox"

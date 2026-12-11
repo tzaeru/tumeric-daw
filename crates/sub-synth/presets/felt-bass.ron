@@ -1,0 +1,37 @@
+// A soft, plucked bass, like an upright played with felt over the strings: a triangle with a
+// little narrow pulse for the knock of the attack, and a sub. The low-pass snaps open on each
+// note and closes again, harder notes opening it further, and the note dies away while held.
+// Warm drive and a hint of noise give the attack its felt. Phantom keeps the low strings heard.
+(
+    format: 1,
+    name: "Felt Bass",
+    params: {
+        "vc_mode": "mono",
+        "src_saw": 0,
+        "src_tri": 0.85,
+        "src_sqr": 0.25,
+        "src_pw": 0.3,
+        "src_sub": 0.3,
+        "src_noise": 0.04,
+        "drv_amt": 0.25,
+        "drv_curve": "warm",
+        "hp_cut": 32,
+        "lp_cut": 260,
+        "lp_res": 0.15,
+        "lp_key": 0.6,
+        "lp_env": 3,
+        "lp_vel": 0.6,
+        "lp_atk": 1,
+        "lp_dec": 170,
+        "lp_sus": 0.08,
+        "lp_rel": 120,
+        "amp_atk": 2,
+        "amp_dec": 900,
+        "amp_sus": 0.12,
+        "amp_rel": 140,
+        "amp_vel": 0.5,
+        "ph_amt": 0.7,
+        "ph_spk": 180,
+        "out_level": 0.38,
+    },
+)

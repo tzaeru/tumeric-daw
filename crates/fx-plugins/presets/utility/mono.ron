@@ -1,0 +1,9 @@
+// Folds a part to mono: for a bass or a kick that should sit in the middle, or for checking how a
+// mix sounds on one speaker.
+(
+    format: 1,
+    name: "Mono",
+    params: {
+        "width": 0,
+    },
+)

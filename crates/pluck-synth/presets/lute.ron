@@ -1,0 +1,23 @@
+// A Renaissance lute: gut strings in double courses a few cents apart, plucked with the
+// fingertip a little in from the rose. The round back adds its warm low mids. Highs fade first,
+// the note rings for a couple of seconds, and lifting the finger damps it.
+(
+    format: 1,
+    name: "Lute",
+    params: {
+        "exc_mode": "pluck",
+        "exc_hard": 0.35,
+        "exc_pos": 0.12,
+        "exc_vel": 0.6,
+        "str_decay": 2500,
+        "str_damp": 0.55,
+        "str_courses": 2,
+        "str_detune": 3,
+        "str_spread": 0.3,
+        "rel_ring": false,
+        "rel_time": 250,
+        "body_type": "lute",
+        "body_amt": 0.7,
+        "out_level": 0.79,
+    },
+)

@@ -1,0 +1,13 @@
+// A woman's spoken line as a man might say it: the pitch down 8 semitones (a typical 200 Hz
+// speaking voice to about 125 Hz) and Gender all the way down, which moves the vowels'
+// resonances down 3 semitones. Measured on real speech, both land near a man's. For speech: a
+// sung line would leave its key. Tuning is off.
+(
+    format: 1,
+    name: "Masculine Speech",
+    params: {
+        "gender": -1,
+        "semitones": -8,
+        "amount": 0,
+    },
+)

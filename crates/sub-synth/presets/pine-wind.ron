@@ -1,0 +1,43 @@
+// Wind through pine branches: soft noise through a resonant band between the high-pass and the
+// 12 dB low-pass, with a faint whistle at the note. Two free-running drift LFOs make the gusts:
+// one swells the strength and lifts the band with it, the other carries the wind from side to
+// side and nudges the band too. Slow to rise and slower to die away; the key moves the band a
+// little, so higher notes whistle higher.
+(
+    format: 1,
+    name: "Pine Wind",
+    params: {
+        "src_saw": 0,
+        "src_noise": 1,
+        "src_sine": 0.05,
+        "src_harm": 0,
+        "hp_cut": 280,
+        "hp_res": 0.15,
+        "lp_slope": "12",
+        "lp_cut": 1100,
+        "lp_res": 0.4,
+        "lp_key": 0.5,
+        "amp_atk": 1200,
+        "amp_dec": 1000,
+        "amp_sus": 1,
+        "amp_rel": 2500,
+        "amp_vel": 0.2,
+        "lfo1_wave": "drift",
+        "lfo1_rate": 0.5,
+        "lfo1_key": false,
+        "lfo1_dst_a": "cutoff",
+        "lfo1_amt_a": 0.2,
+        "lfo1_dst_b": "level",
+        "lfo1_amt_b": 0.8,
+        "lfo2_wave": "drift",
+        "lfo2_rate": 0.22,
+        "lfo2_key": false,
+        "lfo2_dst_a": "pan",
+        "lfo2_amt_a": 0.6,
+        "lfo2_dst_b": "cutoff",
+        "lfo2_amt_b": 0.1,
+        "eq_low": -3,
+        "eq_lowhz": 120,
+        "out_level": 0.36,
+    },
+)

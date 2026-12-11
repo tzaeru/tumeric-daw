@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song format · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Host and engine pages">
+    <span class="component">Host and engine</span>
+    <a href="architecture.html">Architecture</a>
+    <a href="song-format.html" aria-current="page">Song format</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Song format</h1>
+
+<p class="lede">Songs are <a href="https://github.com/ron-rs/ron">RON</a> files read and written by the <code>song</code> crate (<code>Song::load</code>, <code>save</code>, <code>from_ron</code>, <code>to_ron</code>).</p>
+
+<p>Time is in integer <strong>ticks</strong>, <code>ticks_per_beat</code> to the beat; the tempo starts at <code>bpm</code> and may step at <a href="#tempo">tempo changes</a>. Loading checks the format version, rejects unknown fields, then <a href="#validation">validates</a> what serde cannot. Saving validates first, then writes a temporary file in the same folder, syncs it and renames it over the old one, so a crash or a full disk never leaves a half-written song and a song that would not load again is not written.</p>
+
+<h3 id="versions">Versions</h3>
+
+<div class="table-wrap"><table>
+  <thead><tr><th><code>format_version</code></th><th>Change</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Plugin state as a bare base64 string.</td></tr>
+    <tr><td>2</td><td>Plugin state as <code>(length, crc32, data)</code>.</td></tr>
+    <tr><td>3 (current)</td><td>Tempo changes.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Older versions load and are saved as version 3; newer ones are rejected before their fields are read. Fields added since version 3 are left out of the file while at their defaults: the <a href="#master">master bus</a> (<code>master</code>), <a href="#note-lanes">note lanes</a> (<code>note_lanes</code>), a pattern's <a href="#highlight">highlight</a> (<code>highlight</code>), a plugin's <a href="#sidechain">sidechain</a> (<code>sidechain</code>), the song's <a href="#last-export">last export</a> (<code>last_export</code>, and its <code>layers</code>) and a track's <a href="#track">layer</a> (<code>layer</code>). A song that does not use them still loads in an older Music Maker; one that does is rejected there as having an unknown field.</p>
+
+<h2 id="example">Example</h2>
+
+<p>A C major scale played twice through the test plugins, with the Test Gain automated down over the last two notes. This is <code>docs/host-engine/c-major-scale.ron</code>, which the tests parse and render; a test also checks that the copy on this page matches it.</p>
+
+<pre><code class="language-ron">(
+    format_version: 3,
+    name: "C major scale",
+    bpm: 120.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tracks: [
+        (
+            id: 1,
+            name: "Scale",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric.test.sine",
+            )),
+            effects: [
+                (id: 2, plugin_id: "tumeric.test.gain"),
+            ],
+            volume_db: -6.0,
+            pan: 0.0,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Scale up",
+                    length: 768,
+                    notes: [
+                        (start: 0, length: 90, key: 60, velocity: 0.8),
+                        (start: 96, length: 90, key: 62, velocity: 0.8),
+                        (start: 192, length: 90, key: 64, velocity: 0.8),
+                        (start: 288, length: 90, key: 65, velocity: 0.8),
+                        (start: 384, length: 90, key: 67, velocity: 0.8),
+                        (start: 480, length: 90, key: 69, velocity: 0.8),
+                        (start: 576, length: 90, key: 71, velocity: 0.8),
+                        (start: 672, length: 90, key: 72, velocity: 0.8),
+                    ],
+                    automation: [
+                        (
+                            // Test Gain's "Gain" parameter: CLAP value 0.25 is 1.0x, 0.125 is 0.5x.
+                            target: (slot: 2, param_id: 3165055),
+                            points: [
+                                (tick: 0, value: 0.25),
+                                (tick: 576, value: 0.25, curve: Linear),
+                                (tick: 672, value: 0.125),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Reference tone",
+            source: TestSignal((kind: Sine(hz: 440.0), amplitude: 0.25, gate: Playing)),
+            mute: true,
+        ),
+    ],
+    arrangement: [
+        (track: 1, pattern: 1, start: 0, repeats: 2),
+    ],
+    loop_region: Some((start: 0, end: 1536)),
+)</code></pre>
+
+<p>Render it with <code>cargo xtask bundle test-plugins</code>, then <a href="../tools.html#mm-render"><code>mm-render</code></a><code> render docs/host-engine/c-major-scale.ron -o scale.wav --plugin-path target/bundled</code>.</p>
+
+<figure>
+  <img src="../img/song-timeline.svg" width="720" height="368" alt="A timeline of the example, ticks 0 to 1536: eight rising notes played twice, and below them the gain, which ramps from 0.25 down to 0.125 between ticks 576 and 672 and jumps back when the second repetition starts.">
+  <figcaption>The example as the sequencer plays it (<code>song::sequence</code>, at 48&nbsp;kHz): the clip's two repetitions are shaded. The linear ramp reaches the plugin as a step every 64 samples, and each repetition starts again from the lane's first value.</figcaption>
+</figure>
+
+<h2 id="song">Song</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>format_version</code></td><td>required</td><td><code>3</code>; <code>1</code> and <code>2</code> still load.</td></tr>
+    <tr><td><code>name</code></td><td>required</td><td></td></tr>
+    <tr><td><code>bpm</code></td><td>required</td><td>Beats per minute from the start, up to the first tempo change.</td></tr>
+    <tr><td><code>beats_per_bar</code></td><td>4</td><td></td></tr>
+    <tr><td><code>ticks_per_beat</code></td><td>96</td><td>Divides evenly into 1/32 notes and triplets.</td></tr>
+    <tr><td><code>tempo_changes</code></td><td><code>[]</code></td><td><code>(tick, bpm)</code> steps, <a href="#tempo">below</a>.</td></tr>
+    <tr><td><code>tracks</code></td><td><code>[]</code></td><td></td></tr>
+    <tr><td><code>master</code></td><td>no effects, 0&nbsp;dB</td><td>The master bus, <a href="#master">below</a>.</td></tr>
+    <tr><td><code>arrangement</code></td><td><code>[]</code></td><td>Clips, in any order; they may overlap.</td></tr>
+    <tr><td><code>loop_region</code></td><td><code>None</code></td><td><code>Some((start: 0, end: 1536))</code>, end exclusive. Live playback wraps at <code>end</code>; a plain render ignores it, and a loop export renders it.</td></tr>
+    <tr><td><code>last_export</code></td><td><code>None</code></td><td>The file and settings of the song's last export, which Music Maker's <em>Export again</em> repeats; <a href="#last-export">below</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<p>The song ends where its last clip ends.</p>
+
+<h3 id="last-export">Last export</h3>
+
+<pre><code>last_export: Some((
+    path: "music/town.ogg",
+    format: Vorbis(quality: 6),
+    sample_rate: 48000,
+    looping: IntroAndLoop,
+)),</code></pre>
+
+<p><code>path</code> is relative to the song file's folder when the export is inside it (as sample paths are, <code>engine::song_files</code>), otherwise absolute. <code>format</code> is <code>WavPcm16</code>, <code>WavFloat32</code>, <code>Vorbis(quality: 0–10)</code> or <code>Mp3(vbr: 0–9)</code>; <code>looping</code> is <code>Off</code>, <code>Loop</code> or <code>IntroAndLoop</code>. <code>layers: true</code> marks a layered export: <code>path</code> is then its Godot resource (<code>music/town.tres</code>), its layers' files beside it. The <code>song</code> crate holds these as plain data (<code>LastExport</code>, <code>ExportedFormat</code>, <code>ExportedLoop</code>); the player turns them into its export settings.</p>
+
+<h2 id="tempo">Tempo changes</h2>
+
+<p>Each tempo change switches to its <code>bpm</code> at its <code>tick</code> and holds it until the next change. A song that slows from 137 to 102&nbsp;BPM at beat 136 (tick 13&nbsp;056 at 96 ticks per beat):</p>
+
+<pre><code>bpm: 137.0,
+tempo_changes: [(tick: 13056, bpm: 102.0)],</code></pre>
+
+<ul>
+  <li>Changes are sorted by tick, one per tick, and none at tick 0: the tempo there is <code>bpm</code>. Changes are steps; a gradual tempo ramp is many small steps.</li>
+  <li>Ticks stay musical time. A change moves where the later ticks fall in seconds, not which tick a note, clip, loop or automation point is on.</li>
+  <li><code>Song::timing</code> builds the tempo map (<code>song::Timing</code>), which converts between ticks, seconds and samples. Every tick falls on exactly one sample, and a later tick never on an earlier sample, so playback in blocks never drops or repeats an event.</li>
+  <li>The <a href="architecture.html#block">engine</a> splits its blocks at each change, so plugins see the new tempo in their transport from the change's sample on. Editing the map while playing keeps the playhead on its tick.</li>
+</ul>
+
+<h2 id="track">Track</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>required</td><td>Unique in the song.</td></tr>
+    <tr><td><code>name</code></td><td>required</td><td></td></tr>
+    <tr><td><code>source</code></td><td>required</td><td><code>None</code>, <code>Instrument(&lt;slot&gt;)</code> or <code>TestSignal(&lt;signal&gt;)</code>.</td></tr>
+    <tr><td><code>effects</code></td><td><code>[]</code></td><td>Plugin slots, processed in order after the source.</td></tr>
+    <tr><td><code>volume_db</code></td><td>0.0</td><td>Fader.</td></tr>
+    <tr><td><code>pan</code></td><td>0.0</td><td>−1.0 to 1.0, a balance: the centre leaves both channels at unity, and panning fades the other channel linearly.</td></tr>
+    <tr><td><code>mute</code></td><td>false</td><td></td></tr>
+    <tr><td><code>solo</code></td><td>false</td><td>While any track is soloed only soloed tracks play. Mute wins.</td></tr>
+    <tr><td><code>layer</code></td><td><code>None</code></td><td>The layer of a layered export the track plays in, <code>Some("drums")</code>: 1 to 32 of <code>a-z</code>, <code>0-9</code> and <code>_</code>, since it goes into a file name. <code>None</code> is <code>main</code>.</td></tr>
+    <tr><td><code>patterns</code></td><td><code>[]</code></td><td>The track's own patterns.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="master">Master bus</h2>
+
+<p>The tracks are summed into the master bus. Rendering and export include it.</p>
+
+<pre><code class="language-ron">master: (
+    effects: [(id: 7, plugin_id: "tumeric-quest.fx.reverb", label: Some("Hall"))],
+    volume_db: -3.0,
+),</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>effects</code></td><td><code>[]</code></td><td>Plugin slots, processed in order on the sum of the tracks. Their ids are unique across the song, tracks included. They cannot be automated: automation lanes live in a track's patterns and target that track's slots.</td></tr>
+    <tr><td><code>volume_db</code></td><td>0.0</td><td>The master fader, after the effects.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="slot">Plugin slot</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>required</td><td>Unique across the song, so automation can target a slot by id alone.</td></tr>
+    <tr><td><code>plugin_id</code></td><td>required</td><td>CLAP id, such as <code>"tumeric.test.sine"</code>; <code>mm-render probe</code> lists them.</td></tr>
+    <tr><td><code>bundle</code></td><td><code>None</code></td><td>A path hint, tried before the plugin directories and the standard CLAP paths. Relative paths resolve against the song's folder: Music Maker and <code>mm-render</code> make them absolute before the engine sees the song (<code>engine::song_files::resolve_paths</code>).</td></tr>
+    <tr><td><code>bypass</code></td><td>false</td><td>A bypassed effect passes audio through; a bypassed instrument is silent. Both still receive notes and automation.</td></tr>
+    <tr><td><code>label</code></td><td><code>None</code></td><td>A name for the slot shown instead of the plugin's, such as <code>Some("Pedal")</code>: at most 120 characters, no control characters. Left out of the file when <code>None</code>.</td></tr>
+    <tr><td><code>state</code></td><td><code>None</code></td><td>The plugin's saved state, below. Loaded when the slot is created; written by <code>EngineHandle::store_plugin_states</code>.</td></tr>
+    <tr><td><code>sidechain</code></td><td><code>None</code></td><td>The track the plugin listens to on its sidechain input, and where: <code>Some((track: 1))</code>, or <code>Some((track: 1, tap: PostFader))</code>; see <a href="#sidechain">Sidechains</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<pre><code>state: Some((length: 15, crc32: 1788341294, data: "cGx1Z2luIHNldHRpbmdz")),</code></pre>
+
+<p><code>data</code> is padded standard base64 with nothing else in it, not even line breaks; <code>length</code> is the byte count and <code>crc32</code> the CRC-32 of the bytes, as zlib computes it. A state that fails any of these checks, or that the plugin rejects, does not stop the song loading: the plugin starts with its default settings, and the stored state is kept and saved back unchanged until the host accepts the plugin's current settings in its place (<code>EngineHandle::accept_plugin_state</code>; Music Maker's <a href="../player/user-guide.html#plugin-panel">plugin panel</a> offers a button).</p>
+
+<p>Tumeric Sampler keeps its kit, with the paths of its samples, inside its state. Music Maker writes the paths of samples inside the song's folder relative to it (<code>samples/kick.wav</code>), and Music Maker and <code>mm-render</code> resolve relative paths against the song's folder when loading, looking for a missing sample as <code>samples/&lt;file name&gt;</code> beside the song (<code>sampler_core::state</code>). The engine itself passes states to plugins as they are.</p>
+
+<h3 id="sidechain">Sidechains</h3>
+
+<p>A plugin with a sidechain input (an audio input besides its main one, such as Tumeric Ducker's) hears the track named by <code>sidechain</code> there, after that track's effects. Without a <code>sidechain</code> the input is silent. Any slot may have one, the master bus's too; a plugin without such an input ignores it.</p>
+
+<pre><code class="language-ron">effects: [(id: 4, plugin_id: "tumeric-quest.fx.ducker", sidechain: Some((track: 1)))],</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>track</code></td><td>required</td><td>The track's id.</td></tr>
+    <tr><td><code>tap</code></td><td><code>PreFader</code></td><td><code>PreFader</code>: before the track's fader, pan, mute and solo, so they change nothing and a muted track can still trigger. <code>PostFader</code>: as the track is heard in the mix, so turning it down weakens the sidechain, and muting it or soloing another track silences it. Left out of the file when <code>PreFader</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<p>A bare track id, <code>sidechain: Some(1)</code>, also loads, as <code>PreFader</code>.</p>
+
+<p>A track's slot may not listen to its own track, nor to a track that listens back to it, directly or through other tracks: the engine renders every track after the tracks it listens to, and a loop has no such order. <a href="#validation">Validation</a> refuses both.</p>
+
+<h2 id="signal">Test signal</h2>
+
+<p><code>TestSignal((kind: …, amplitude: 0.5, gate: Always))</code></p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th><code>kind</code></th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>Sine(hz: 440.0)</code></td><td></td></tr>
+    <tr><td><code>Sweep(start_hz: 20.0, end_hz: 20000.0, seconds: 10.0)</code></td><td>Exponential, restarting after <code>seconds</code>.</td></tr>
+    <tr><td><code>Noise</code></td><td>White, from a fixed seed, so renders are reproducible.</td></tr>
+    <tr><td><code>Impulses(hz: 2.0)</code></td><td>Single-sample clicks, <code>hz</code> per second.</td></tr>
+    <tr><td><code>Wav(path: "loop.wav")</code></td><td>An audio file (WAV, FLAC, MP3, Ogg Vorbis or AIFF, whatever the variant's name), looped and resampled to the engine rate. Relative paths resolve like <code>bundle</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<p>The engine refuses files whose sample rate lies outside 1–768&nbsp;kHz or that would exceed 2<sup>24</sup> frames after resampling, about 5.8 minutes at 48&nbsp;kHz.</p>
+
+<p><code>amplitude</code> is the peak level (default 0.5). <code>gate</code> is <code>Always</code> (the default; also while stopped), <code>Playing</code> (while the transport runs) or <code>Notes</code> (while a live or sequenced note is held on the track). The signal restarts each time its gate opens.</p>
+
+<h2 id="pattern">Pattern</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Field</th><th>Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>required</td><td>Unique within the track.</td></tr>
+    <tr><td><code>name</code></td><td>required</td><td></td></tr>
+    <tr><td><code>length</code></td><td>required</td><td>Ticks; clips repeat the pattern at this interval.</td></tr>
+    <tr><td><code>notes</code></td><td><code>[]</code></td><td><code>(start, length, key, velocity)</code>: ticks from the pattern start, MIDI key (60 is middle C, 69 the A at 440&nbsp;Hz), velocity 0.0 to 1.0 (default 0.8).</td></tr>
+    <tr><td><code>automation</code></td><td><code>[]</code></td><td>Parameter lanes, below.</td></tr>
+    <tr><td><code>note_lanes</code></td><td><code>[]</code></td><td>Lanes that change the pattern's notes as they play, <a href="#note-lanes">below</a>.</td></tr>
+    <tr><td><code>highlight</code></td><td><code>None</code></td><td>The scale or chord the piano roll highlights, <a href="#highlight">below</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Notes are cut at the pattern end; notes of zero length or starting at or after the end are skipped. At equal times note-offs come first, then parameter changes, then note-ons.</p>
+
+<p>An automation lane is <code>(target: (slot, param_id), points: [(tick, value, curve), …])</code>. <code>param_id</code> is the CLAP parameter id (see <code>mm-render probe</code>). Values are CLAP plain values in the plugin's reported range: nih-plug uses 0..1 for continuous parameters and 0..step count for stepped ones.</p>
+
+<ul>
+  <li><code>curve</code> shapes the segment leaving a point: <code>Step</code> (the default) holds the value, <code>Linear</code> ramps to the next point. The engine plays ramps in steps, every 64 samples by default.</li>
+  <li>Before the first point a lane holds the first value, and after the last point the last value. Points at or after the pattern end are ignored.</li>
+  <li>Each repetition of the pattern starts again from the first value.</li>
+  <li>When playback starts or jumps, every lane under the playhead is set to its value there.</li>
+</ul>
+
+<h3 id="note-lanes">Note lanes</h3>
+
+<p>A note lane is <code>(target: Velocity, points: [(tick, value, curve), …])</code> or the same with <code>target: Timing</code>, at most one of each per pattern. Its points behave as an automation lane's, but instead of a plugin parameter they change the pattern's notes as they play; the notes stay as drawn in the file. Each note takes the lane's value at its drawn start tick, interpolated like any lane.</p>
+
+<pre><code class="language-ron">note_lanes: [
+    (target: Velocity, points: [(tick: 0, value: 0.8, curve: Linear), (tick: 336, value: 1.2)]),
+    (target: Timing, points: [(tick: 0, value: -8.0), (tick: 192, value: 12.5)]),
+],</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Target</th><th>Values</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><code>Velocity</code></td><td>0.0–2.0 (1.0 leaves notes as drawn)</td><td>Multiplies the note's velocity; the result is clamped to 0–1. Music Maker calls this lane <em>Velocity scale</em> and shows its values as 0–200&nbsp;%.</td></tr>
+    <tr><td><code>Timing</code></td><td>&minus;100.0 to 100.0 milliseconds</td><td>Moves the note's start and end together, earlier for negative values. Milliseconds, not ticks, so a nudge sounds the same at any tempo.</td></tr>
+  </tbody>
+</table></div>
+
+<p>A moved note stays within what is playing: it starts no earlier than where playback started or last jumped, nor, while looping, than the loop start when it is drawn inside the loop; notes drawn at or after the loop end do not play while looping (nor do automation values there). A note moved earlier keeps its length. A note moved onto a key that an earlier note of the track still holds ends that note (see the <a href="architecture.html#block">engine</a>). The rendered song runs on past the last clip by the longest delay.</p>
+
+<h3 id="highlight">Highlight</h3>
+
+<pre><code>highlight: Some((root: 2, kind: scale, name: "Dorian")),</code></pre>
+
+<p>The scale or chord Music Maker's piano roll tints while the pattern is edited: <code>root</code> is the pitch class (0 is C, 11 is B), <code>kind</code> is <code>scale</code> or <code>chord</code>, and <code>name</code> one of the insert menu's scales or chords (an unknown name highlights nothing). It changes nothing that plays.</p>
+
+<h2 id="clip">Clip</h2>
+
+<p><code>(track, pattern, start, repeats)</code> places <code>pattern</code> of <code>track</code> at tick <code>start</code> and plays it <code>repeats</code> times back to back (default 1).</p>
+
+<h2 id="validation">Validation</h2>
+
+<p><code>Song::validate</code>, run on every load and save, checks that track ids and slot ids are unique in the song (the master's slots included) and pattern ids within their track, that every clip's pattern exists, that automation and note lane points are sorted by tick, that a pattern has at most one note lane per target, that tempo changes are sorted with one per tick after tick 0, that the loop ends after it starts, that every <a href="#sidechain">sidechain</a> names another track and no tracks listen to each other in a loop, and that every number lies in the ranges of <code>song::limits</code>. The ranges keep tick and sample arithmetic far from overflow.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Value</th><th>Range</th></tr></thead>
+  <tbody>
+    <tr><td><code>bpm</code>, and each tempo change's</td><td>1–999</td></tr>
+    <tr><td>Tempo changes</td><td>at most 10&nbsp;000, at ticks 1 – 2<sup>40</sup></td></tr>
+    <tr><td><code>ticks_per_beat</code>, <code>beats_per_bar</code></td><td>1–3840, 1–64</td></tr>
+    <tr><td>Ticks: note starts and lengths, automation points, clip ends, the loop end</td><td>0 – 2<sup>40</sup> (pattern lengths from 1)</td></tr>
+    <tr><td>Clip <code>repeats</code></td><td>1–10&nbsp;000</td></tr>
+    <tr><td><code>volume_db</code> (tracks' and the master's), <code>pan</code></td><td>−144 to 24&nbsp;dB, −1 to 1</td></tr>
+    <tr><td>Note <code>key</code>, <code>velocity</code></td><td>0–127, 0–1</td></tr>
+    <tr><td>Automation values</td><td>finite</td></tr>
+    <tr><td>Note lane values: <code>Velocity</code>, <code>Timing</code></td><td>0–2, &minus;100 to 100</td></tr>
+    <tr><td>Signal <code>amplitude</code></td><td>0–4</td></tr>
+    <tr><td>Sine <code>hz</code>; sweep ends, impulse <code>hz</code></td><td>0 – 100&nbsp;kHz; 0.001&nbsp;Hz – 100&nbsp;kHz</td></tr>
+    <tr><td>Sweep <code>seconds</code></td><td>0.001–3600</td></tr>
+    <tr><td>Slot <code>label</code>, highlight <code>name</code></td><td>at most 120 characters (labels: no control characters)</td></tr>
+    <tr><td>Highlight <code>root</code></td><td>0–11</td></tr>
+    <tr><td>Last export <code>sample_rate</code>; <code>quality</code>, <code>vbr</code></td><td>8000–192&nbsp;000; 0–10, 0–9</td></tr>
+    <tr><td>Track <code>layer</code></td><td>1–32 of <code>a-z</code>, <code>0-9</code>, <code>_</code></td></tr>
+  </tbody>
+</table></div>
+
+</main>
+</body>
+</html>

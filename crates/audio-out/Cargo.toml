@@ -1,0 +1,20 @@
+[package]
+name = "audio-out"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Runs the engine on the default audio output (or a silent timer thread) and rebuilds the stream after driver errors"
+
+[dependencies]
+engine.workspace = true
+anyhow.workspace = true
+# audio_thread_priority asks rtkit for real-time priority on cpal's audio thread
+cpal = { workspace = true, features = ["audio_thread_priority"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The audio thread's real-time limit (RLIMIT_RTTIME) and its CPU time
+libc = "0.2"
+
+[dev-dependencies]
+song.workspace = true

@@ -1,0 +1,10 @@
+// Air around the voice: about half of it is turned into breath that hisses with its own vowels,
+// and the rest still sings. Tuning is off.
+(
+    format: 1,
+    name: "Breathy",
+    params: {
+        "breath": 0.35,
+        "amount": 0,
+    },
+)

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="388" viewBox="0 0 720 388" role="img">
+<title>Spectra of a sample with partials at 1.5 and 9 kHz played two octaves up at 48 kHz: read from the file, the 9 kHz partial, now at 36 kHz, folds back to 12 kHz; read from the quarter-rate copy it is gone, and the 1.5 kHz partial plays at 6 kHz either way</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="388" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="40" width="656" height="112"/></clipPath>
+<line x1="56" y1="44" x2="56" y2="148" class="grid"/>
+<text x="56" y="163" class="muted small" text-anchor="middle">0k</text>
+<line x1="164" y1="44" x2="164" y2="148" class="grid"/>
+<text x="164" y="163" class="muted small" text-anchor="middle">4k</text>
+<line x1="272" y1="44" x2="272" y2="148" class="grid"/>
+<text x="272" y="163" class="muted small" text-anchor="middle">8k</text>
+<line x1="380" y1="44" x2="380" y2="148" class="grid"/>
+<text x="380" y="163" class="muted small" text-anchor="middle">12k</text>
+<line x1="488" y1="44" x2="488" y2="148" class="grid"/>
+<text x="488" y="163" class="muted small" text-anchor="middle">16k</text>
+<line x1="596" y1="44" x2="596" y2="148" class="grid"/>
+<text x="596" y="163" class="muted small" text-anchor="middle">20k</text>
+<line x1="704" y1="44" x2="704" y2="148" class="grid"/>
+<text x="704" y="163" class="muted small" text-anchor="middle">24k</text>
+<line x1="56" y1="49.9" x2="704" y2="49.9" class="grid"/>
+<text x="50" y="53.9" class="muted small" text-anchor="end">0 dB</text>
+<line x1="56" y1="89.1" x2="704" y2="89.1" class="grid"/>
+<text x="50" y="93.1" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="128.4" x2="704" y2="128.4" class="grid"/>
+<text x="50" y="132.4" class="muted small" text-anchor="end">−80</text>
+<text x="56" y="36" class="title" text-anchor="start">Read from the file alone</text>
+<line x1="218" y1="44" x2="218" y2="148" class="ref thin"/>
+<line x1="380" y1="44" x2="380" y2="148" class="ref thin"/>
+<polyline points="56.9,148 215.3,148 217.1,55.8 218.9,49.9 220.7,148 377.3,148 379.1,55.8 380.9,49.9 382.7,148 703.1,148" class="line output thin" clip-path="url(#clip0)"/>
+<text x="386" y="61.9" class="muted small" text-anchor="start">alias of 36 kHz</text>
+<text x="224" y="61.9" class="muted small" text-anchor="start">1.5 kHz × 4</text>
+<clipPath id="clip1"><rect x="52" y="200" width="656" height="112"/></clipPath>
+<line x1="56" y1="204" x2="56" y2="308" class="grid"/>
+<text x="56" y="323" class="muted small" text-anchor="middle">0k</text>
+<line x1="164" y1="204" x2="164" y2="308" class="grid"/>
+<text x="164" y="323" class="muted small" text-anchor="middle">4k</text>
+<line x1="272" y1="204" x2="272" y2="308" class="grid"/>
+<text x="272" y="323" class="muted small" text-anchor="middle">8k</text>
+<line x1="380" y1="204" x2="380" y2="308" class="grid"/>
+<text x="380" y="323" class="muted small" text-anchor="middle">12k</text>
+<line x1="488" y1="204" x2="488" y2="308" class="grid"/>
+<text x="488" y="323" class="muted small" text-anchor="middle">16k</text>
+<line x1="596" y1="204" x2="596" y2="308" class="grid"/>
+<text x="596" y="323" class="muted small" text-anchor="middle">20k</text>
+<line x1="704" y1="204" x2="704" y2="308" class="grid"/>
+<text x="704" y="323" class="muted small" text-anchor="middle">24k</text>
+<line x1="56" y1="209.9" x2="704" y2="209.9" class="grid"/>
+<text x="50" y="213.9" class="muted small" text-anchor="end">0 dB</text>
+<line x1="56" y1="249.1" x2="704" y2="249.1" class="grid"/>
+<text x="50" y="253.1" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="288.4" x2="704" y2="288.4" class="grid"/>
+<text x="50" y="292.4" class="muted small" text-anchor="end">−80</text>
+<text x="380" y="340" class="muted small" text-anchor="middle">frequency (Hz)</text>
+<text x="56" y="196" class="title" text-anchor="start">Read from the band-limited copy</text>
+<line x1="218" y1="204" x2="218" y2="308" class="ref thin"/>
+<line x1="380" y1="204" x2="380" y2="308" class="ref thin"/>
+<polyline points="56.9,308 215.3,308 217.1,215.8 218.9,209.9 220.7,308 703.1,308" class="line output thin" clip-path="url(#clip1)"/>
+<text x="224" y="221.9" class="muted small" text-anchor="start">1.5 kHz × 4</text>
+</svg>

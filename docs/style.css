@@ -1,0 +1,209 @@
+/* Tumeric DAW docs. Colours come from the Tumeric 256 palette, the same
+   entries the plugin theme uses (crates/plugin-ui/src/theme.rs). Charts in img/ carry their own
+   copy of these values; keep them in step with crates/docs-gen/src/chart.rs. */
+
+:root {
+  --bg: #f5e8cd;           /* Parchment Bright */
+  --surface: #f2e1c1;      /* Parchment Light */
+  --border: #cab99d;       /* Parchment Shade */
+  --border-strong: #a28960;/* Sandy Tan Shade */
+  --text: #3e2616;         /* Rich Earth */
+  --muted: #73553d;        /* Dark Timber Light */
+  --heading: #4f3421;      /* Tavern Wood Deep */
+  --accent: #b25826;       /* Burnt Sienna */
+  --link: #964a22;         /* Burnt Sienna Shade */
+  --code-bg: #f0dcb9;      /* Parchment */
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #261712;           /* Rich Earth Deep */
+    --surface: #372318;      /* Dark Timber Deep */
+    --border: #5c3a20;       /* Dark Timber */
+    --border-strong: #957049;/* Tavern Wood Light */
+    --text: #f0dcb9;         /* Parchment */
+    --muted: #c0a270;        /* Sandy Tan */
+    --heading: #e7bd76;      /* Warm Amber Bright */
+    --accent: #da9b34;       /* Warm Amber */
+    --link: #f2d475;         /* Treasure Gold Bright */
+    --code-bg: #372318;      /* Dark Timber Deep */
+  }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { margin: 0; }
+
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:hover { color: var(--accent); }
+
+/* Header with the way back to the index and the component's pages */
+
+header.site {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+header.site .bar {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+}
+
+header.site .home {
+  font-weight: 600;
+  color: var(--heading);
+  text-decoration: none;
+}
+
+header.site nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.95rem; }
+header.site nav .component { color: var(--muted); }
+header.site nav a { text-decoration: none; }
+header.site nav a:hover { text-decoration: underline; }
+header.site nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom: 2px solid var(--accent);
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+/* Text */
+
+h1, h2, h3 { color: var(--heading); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: 0.5rem 0 0.75rem; }
+h2 { font-size: 1.4rem; margin: 2.5rem 0 0.75rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
+h3 { font-size: 1.1rem; margin: 1.75rem 0 0.5rem; }
+p, ul, ol { margin: 0 0 1rem; }
+li { margin: 0.2rem 0; }
+.lede { font-size: 1.1rem; color: var(--text); }
+.muted { color: var(--muted); }
+
+code, pre, kbd {
+  font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; }
+pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+pre code { background: none; padding: 0; font-size: 0.85rem; }
+kbd {
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 0 0.3em;
+  background: var(--surface);
+}
+
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  padding: 0.6rem 1rem;
+  border-radius: 0 6px 6px 0;
+  margin: 0 0 1rem;
+}
+.note p:last-child { margin-bottom: 0; }
+
+/* Tables */
+
+.table-wrap { overflow-x: auto; margin: 0 0 1.25rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+th { background: var(--surface); color: var(--heading); font-weight: 600; white-space: nowrap; }
+td.nowrap { white-space: nowrap; }
+td:first-child code { white-space: nowrap; }
+@media (min-width: 40rem) {
+  table.params { table-layout: fixed; }
+  table.params th:nth-child(1) { width: 22%; }
+  table.params th:nth-child(2) { width: 30%; }
+  table.params th:nth-child(3) { width: 20%; }
+}
+pre, .table-wrap, figure { scrollbar-color: var(--border-strong) var(--surface); }
+
+/* Figures: charts from docs-gen, screenshots and inline diagrams */
+
+figure { margin: 1.5rem 0; }
+figure img, figure svg { display: block; max-width: 100%; height: auto; }
+figure img[src$=".svg"] { width: 100%; }
+figure img + img { margin-top: 0.75rem; }
+figure.screenshot img { border: 1px solid var(--border); border-radius: 6px; }
+/* A screenshot wider than the text column: as wide as the window allows, up to its own size. */
+figure.bleed { width: min(calc(100vw - 2rem), 1498px); margin-left: 50%; transform: translateX(-50%); }
+figure.bleed img { width: 100%; }
+figure.bleed figcaption { max-width: 46rem; margin-left: auto; margin-right: auto; }
+figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+
+/* On phones, wide figures keep a legible size and scroll inside their own box. */
+@media (max-width: 40rem) {
+  figure { overflow-x: auto; }
+  figure img[src$=".svg"], figure svg { min-width: 600px; }
+  figure.screenshot img { max-width: none; }
+  figcaption { position: sticky; left: 0; }
+}
+
+.diagram { font-family: inherit; font-size: 13px; color: var(--text); }
+.diagram text { fill: currentColor; }
+.diagram .sub { fill: var(--muted); font-size: 11px; }
+.diagram .box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.25; }
+.diagram .wire { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.diagram .key { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.diagram .key-fill { fill: var(--accent); }
+.diagram .key-text { fill: var(--accent); font-weight: 600; }
+.diagram .head { fill: var(--muted); }
+.diagram .key-head { fill: var(--accent); }
+.diagram .lane { fill: none; stroke: var(--border-strong); stroke-width: 1; }
+.diagram .cell { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+.diagram .cell-on { fill: var(--accent); stroke: var(--surface); stroke-width: 1; }
+
+.swatch {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  vertical-align: -0.2em;
+  margin-right: 0.4em;
+}
+
+/* Index */
+
+.components { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); margin: 1rem 0 2rem; }
+.component-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+.component-card h3 { font-size: 1.15rem; margin: 0 0 0.25rem; border: 0; padding: 0; }
+.component-card p { font-size: 0.95rem; color: var(--muted); margin-bottom: 0.5rem; }
+.component-card ul { list-style: none; padding: 0; margin: 0; }
+.component-card .pending { color: var(--muted); font-size: 0.85rem; }

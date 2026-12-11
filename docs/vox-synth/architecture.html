@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Vox code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Vox pages">
+    <span class="component">Tumeric Vox</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Vox: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The models are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/vox-core</code></td><td>All DSP, plain Rust, tested offline with <code>crates/analysis</code>. Uses fx-core's state-variable filter (the formants, the nose, the narrowing), one-pole (the DC blocker, the air path), smoother (level, bend) and rng (noise, jitter, Variation). <code>examples/say.rs</code> renders a word to a WAV file.</td></tr>
+    <tr><td><code>crates/vox-synth</code></td><td>The nih-plug CLAP wrapper, its egui editor and the factory presets (<code>presets/*.ron</code>). Maps parameters to a <code>vox_core::Patch</code>, the custom text to an <code>Utterance</code> and note events to <code>Synth</code> calls, and re-exports <code>vox_core</code> for tools. Bundle name Tumeric Vox, CLAP id <code>tumeric-quest.vox</code>.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>Knobs, sections, theme and the shared preset bar, and the glue the plugins share: the editor window and header, <code>EditorState</code>, the <code>Controls</code> helper, value texts, <code>presets::Values</code> and rendering between note events (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen/src/vox_synth.rs</code></td><td>The charts and the editor screenshot in these pages, from the real DSP and editor: <code>cargo run -p docs-gen -- vox-synth</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="modules">Modules</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 418" role="img" aria-label="Who owns what. In crates/vox-synth, TumericVox calls the Synth in vox-core with the Patch that VoxParams builds and the utterance CustomWord holds; the editor sets the parameters and the custom text. In crates/vox-core, the Synth turns the patch into a Timbre and owns six Voices. Each Voice owns a Performer, a Glottis and a Tract with its Narrowing. The Performer plays a Score, compiled from an Utterance, which is parsed from a built-in Word or the custom text, and from the sound table in phone.rs. Underneath, plugin-ui provides the widgets and the preset bar, and fx-core the filters, one-pole, smoother and random numbers.">
+  <defs>
+    <marker id="va-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="va-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="8" y="8" width="180" height="340" rx="8" class="lane"/>
+  <text x="18" y="26" class="sub">crates/vox-synth</text>
+  <rect x="232" y="8" width="540" height="340" rx="8" class="lane"/>
+  <text x="244" y="26" class="sub">crates/vox-core</text>
+
+  <rect x="18" y="38" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="57" text-anchor="middle">TumericVox</text>
+  <text x="98" y="73" text-anchor="middle" class="sub">lib.rs · process()</text>
+  <rect x="18" y="112" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="131" text-anchor="middle">VoxParams</text>
+  <text x="98" y="147" text-anchor="middle" class="sub">params.rs · patch()</text>
+  <rect x="18" y="186" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="205" text-anchor="middle">editor</text>
+  <text x="98" y="221" text-anchor="middle" class="sub">editor.rs · preview</text>
+  <rect x="18" y="260" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="279" text-anchor="middle">CustomWord</text>
+  <text x="98" y="295" text-anchor="middle" class="sub">custom_word.rs</text>
+
+  <line x1="98" y1="112" x2="98" y2="85" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="106" y="102" class="sub">Patch</text>
+  <line x1="98" y1="186" x2="98" y2="159" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="106" y="176" class="sub">ParamSetter</text>
+  <line x1="98" y1="232" x2="98" y2="259" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="106" y="250" class="sub">set_text</text>
+  <path d="M178,283 L204,283 L204,72 L179,72" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="98" y="330" text-anchor="middle" class="sub">utterance, never waiting</text>
+
+  <line x1="178" y1="56" x2="243" y2="56" class="key" marker-end="url(#va-key)"/>
+
+  <rect x="244" y="38" width="516" height="46" rx="6" class="box"/>
+  <text x="502" y="57" text-anchor="middle">Synth</text>
+  <text x="502" y="73" text-anchor="middle" class="sub">synth.rs · notes · six voices · DC blocker, level, safety stage</text>
+
+  <rect x="244" y="112" width="250" height="46" rx="6" class="box"/>
+  <text x="369" y="131" text-anchor="middle">Voice × 6</text>
+  <text x="369" y="147" text-anchor="middle" class="sub">voice.rs · every 16 samples</text>
+  <rect x="510" y="112" width="250" height="46" rx="6" class="box"/>
+  <text x="635" y="131" text-anchor="middle">Timbre</text>
+  <text x="635" y="147" text-anchor="middle" class="sub">timbre.rs · patch.rs · limits.rs</text>
+  <line x1="369" y1="84" x2="369" y2="111" class="wire" marker-end="url(#va-arrow)"/>
+  <line x1="635" y1="84" x2="635" y2="111" class="wire" marker-end="url(#va-arrow)"/>
+
+  <rect x="244" y="186" width="120" height="46" rx="6" class="box"/>
+  <text x="304" y="205" text-anchor="middle">Performer</text>
+  <text x="304" y="221" text-anchor="middle" class="sub">performer.rs</text>
+  <rect x="374" y="186" width="120" height="46" rx="6" class="box"/>
+  <text x="434" y="205" text-anchor="middle">Glottis</text>
+  <text x="434" y="221" text-anchor="middle" class="sub">glottis.rs · LfPulse</text>
+  <rect x="510" y="186" width="250" height="46" rx="6" class="box"/>
+  <text x="635" y="205" text-anchor="middle">Tract, Narrowing</text>
+  <text x="635" y="221" text-anchor="middle" class="sub">tract.rs · formants, nose, hiss</text>
+  <line x1="304" y1="158" x2="304" y2="185" class="wire" marker-end="url(#va-arrow)"/>
+  <line x1="434" y1="158" x2="434" y2="185" class="wire" marker-end="url(#va-arrow)"/>
+  <path d="M484,158 L484,172 L560,172 L560,185" class="wire" marker-end="url(#va-arrow)"/>
+
+  <rect x="244" y="260" width="250" height="46" rx="6" class="box"/>
+  <text x="369" y="279" text-anchor="middle">Score</text>
+  <text x="369" y="295" text-anchor="middle" class="sub">score.rs · compile, sound_starts</text>
+  <rect x="510" y="260" width="110" height="46" rx="6" class="box"/>
+  <text x="565" y="279" text-anchor="middle">Utterance</text>
+  <text x="565" y="295" text-anchor="middle" class="sub">text.rs</text>
+  <rect x="640" y="260" width="120" height="46" rx="6" class="box"/>
+  <text x="700" y="279" text-anchor="middle">Word</text>
+  <text x="700" y="295" text-anchor="middle" class="sub">word.rs</text>
+  <line x1="304" y1="232" x2="304" y2="259" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="312" y="250" class="sub">plays</text>
+  <line x1="509" y1="283" x2="495" y2="283" class="wire" marker-end="url(#va-arrow)"/>
+  <line x1="639" y1="283" x2="621" y2="283" class="wire" marker-end="url(#va-arrow)"/>
+  <text x="502" y="328" text-anchor="middle" class="sub">phone.rs: the sound table every stage reads</text>
+
+  <rect x="8" y="362" width="180" height="46" rx="6" class="box"/>
+  <text x="98" y="381" text-anchor="middle">crates/plugin-ui</text>
+  <text x="98" y="397" text-anchor="middle" class="sub">widgets · theme · PresetBar</text>
+  <rect x="232" y="362" width="540" height="46" rx="6" class="box"/>
+  <text x="502" y="381" text-anchor="middle">crates/fx-core</text>
+  <text x="502" y="397" text-anchor="middle" class="sub">Svf (formants, nose, narrowing) · OnePole (DC blocker, air) · Smoother · Rng</text>
+</svg>
+<figcaption>Who owns what. <code>TumericVox::process</code> hands <code>Synth</code> the patch <code>VoxParams</code> builds, the custom utterance <code>CustomWord</code> holds, the note events and the buffers. Each <code>Voice</code> owns everything per note. The editor's preview calls vox-core's <code>Score</code> and <code>Performer</code> directly.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td>The public API: re-exports, <code>key_hz</code></td></tr>
+    <tr><td><code>patch.rs</code></td><td>The plain-data <code>Patch</code> and its parts (<code>CharacterPatch</code>, <code>SourcePatch</code>, <code>SpeechPatch</code>, <code>PitchPatch</code>, <code>OutputPatch</code>), <code>Mood</code> and <code>Mood::ALL</code>, the init patch (<code>Default</code>), <code>sanitized</code></td></tr>
+    <tr><td><code>limits.rs</code></td><td>Parameter ranges, shared by the DSP and the plugin, and what the voice itself can do: <code>FUNDAMENTAL_HZ</code>, <code>FORMANT_SCALE</code></td></tr>
+    <tr><td><code>timbre.rs</code></td><td><code>Timbre</code>, what the folds, the mouth and the delivery do, resolved from a patch (<code>Patch::timbre</code>); the moods' shifts (<code>MoodShift</code>, <code>Mood::shift</code>); <code>SPEAKING_PITCH</code>; <code>Timbre::whisper</code> lives in <code>voice.rs</code> beside the constants it uses</td></tr>
+    <tr><td><code>phone.rs</code></td><td><code>Phone</code>, every sound; <code>Class</code>, how a kind of sound joins and drives; <code>Spec</code> with its <code>Shape</code> (formants, bandwidths, nasal coupling), voicing, <code>Hiss</code> and length; <code>puff_ms</code>; <code>SCHWA</code>, the mouth at rest</td></tr>
+    <tr><td><code>text.rs</code></td><td>The notation: <code>Utterance::parse</code> (letters to sounds, lengths, syllables, the nucleus of each, stress, <code>Ending</code>), into fixed arrays of <code>MAX_SEGMENTS</code> (32)</td></tr>
+    <tr><td><code>word.rs</code></td><td><code>Word</code>, the built-in words with their names and spellings (the <code>words!</code> list), and <code>Custom</code></td></tr>
+    <tr><td><code>score.rs</code></td><td><code>Score::compile</code>: durations, the shape, drive and pitch tracks of <code>Key</code>s, the end of the word, the melody, the hold point; <code>Score::sound_starts</code> for drawing; <code>Drive</code></td></tr>
+    <tr><td><code>performer.rs</code></td><td><code>Performer</code>: the clock, Hold, and a critically damped <code>Follower</code> per track; gives a <code>Frame</code> (shape, drive, pitch)</td></tr>
+    <tr><td><code>glottis.rs</code></td><td><code>LfPulse</code> (Fant's regressions, the sharper return, the shortest return), <code>Folds</code>, <code>Glottis</code> (periods with jitter, shimmer and creak pairs, the folds' opening)</td></tr>
+    <tr><td><code>tract.rs</code></td><td><code>Tract</code> (the nose's pole-zero pair, eight resonators in series, and two high shelves, the rise that stands for the resonances above them) and <code>Narrowing</code> (the hiss branch)</td></tr>
+    <tr><td><code>voice.rs</code></td><td><code>Voice</code>: Variation's draws at note-on, the control step every 16 samples (<code>CONTROL</code>: pitch, flutter, tremor, vibrato, the mouth in this voice's size, levels and whisper, the evening), the per-sample source (breath in puffs while voiced, steady otherwise), tract, hiss and air, fades and ringing out</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: the patch and its timbre, the custom utterance, six voices and their allocation (<code>free_voice</code>), notes, chokes, the bend, rendering in stretches of 64 samples, the DC blocker, the level and the safety stage (<code>KNEE</code>, <code>CEILING</code>), idling</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="flow">From a note to samples</h2>
+
+<ol>
+  <li><strong>Every block</strong> the plugin builds a <code>Patch</code> and calls <code>Synth::set_patch</code>, which clamps it and recomputes the <code>Timbre</code> when it changed. A new custom text, if any, arrives through <code>set_custom_word</code>.</li>
+  <li><strong>A note-on</strong> takes the word's <code>Utterance</code>: the built-in word's spelling parsed, or a copy of the custom one. An empty one does nothing. Sounding voices are cut and one is taken (<code>free_voice</code>) by the rules in <a href="technical.html#voices">How it works</a>.</li>
+  <li><strong><code>Voice::start</code></strong> draws the note's Variation (pitch offset, rate, range, flutter phases, seeds) from the note count and the key, compiles the <code>Score</code> with the varied timbre, and starts the <code>Performer</code>.</li>
+  <li><strong>Every 16 samples</strong> each voice advances the performer by 16 samples' worth of milliseconds and gets a <code>Frame</code>. From it and the current timbre it sets the pitch, the tract's shape (scaled, smiled, lifted for high notes, nasal), the folds, the targets of the voice, breath and hiss ramps, and how much of the breath comes in puffs.</li>
+  <li><strong>Every sample</strong> the glottis gives the pulse and the folds' opening, which shapes the breath noise; pulse and breath go through the tract, the narrowing makes the hiss and the air path its own noise. The sum is faded if the voice is being cut.</li>
+  <li><strong>The synth</strong> renders in stretches of 64 samples: the voices add into the left buffer, then the DC blocker, the level and the safety stage run per sample, and the result is copied to the right.</li>
+</ol>
+
+<h2 id="api">vox-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);   // init patch; allocates the six voices
+synth.set_patch(&amp;patch);                   // every block; the voice's colour follows it
+synth.set_custom_word(&amp;utterance);         // what Word::Custom says; a copy, no allocation
+synth.note_on(key, velocity);              // 0..1; 0 = note-off; says the patch's word
+synth.note_off(key);                       // a held word moves on
+synth.choke(key);                          // fade out in 8 ms
+synth.release_all();
+synth.pitch_bend(amount);                  // -1..1 of the patch's bend range
+synth.render(&amp;mut left, &amp;mut right);       // overwrites both with the same signal
+synth.reset();                             // silence now
+synth.active_voices();
+synth.is_idle();
+key_hz(key);                               // equal temperament, A4 = 440 Hz
+
+// For editors, charts and tests:
+Utterance::parse("moi!");                  // no allocation
+Word::Moi.utterance(); Word::BUILT_IN; word.name(); word.notation();
+patch.sanitized().timbre();                // the resolved voice
+Score::compile(&amp;utterance, &amp;timbre);       // the score a note would play
+Score::sound_starts(&amp;utterance, &amp;timbre);  // when each sound starts, in ms
+Performer::new().start(score, hold); performer.advance(ms);  // the frames
+LfPulse::new(rd).at(phase);                // one period of the glottal pulse
+phone.spec();                              // a sound's target</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor: <code>character</code> (gender, depth, age, <code>Mood</code>, mood amount), <code>source</code> (pitch in semitones, tension, breath, roughness, creak, nasal), <code>speech</code> (<code>Word</code>, speed, expression, inflection, clarity, variation, hold), <code>pitch</code> (in tune, bend range, vibrato cents, rate in hertz, delay in seconds) and <code>output</code> (level as a linear gain, solo). <code>limits</code> holds every range; <code>Patch::sanitized</code> clamps into them, and the plugin builds its parameter ranges from the same constants.</p>
+
+<h2 id="plugin">Plugin</h2>
+
+<ul>
+  <li><code>params.rs</code> mirrors <code>Patch</code> as nested nih-plug <code>Params</code>: <code>VoxParams { character, source, speech, pitch, vibrato, output }</code> (the vibrato is its own group here, part of <code>PitchPatch</code> in the core), plus the shared <code>PresetState</code>, the persisted editor state and the <code>CustomWord</code>. <code>MoodParam</code> converts to and from the core's <code>Mood</code> through plugin-ui's <code>same_variants!</code>. <code>WordParam</code> wraps <code>Word</code> under the stable ids of the <code>word_ids!</code> list; a word the core gains has no id until it is listed there, and the crate does not compile. The delay is milliseconds in the parameter and seconds in the patch; the level is a gain shown in dB. <code>VoxParams::with_defaults(&amp;patch)</code> makes a parameter set whose defaults are any patch, which is how the tests and <code>docs-gen</code> render the editor. <code>patch()</code> builds the <code>Patch</code> through plugin-ui's <code>presets::Values</code>; <code>VoxParams::preset_patch(&amp;preset)</code> (and <code>presets::patch</code>) renders a preset without a host.</li>
+  <li><code>presets.rs</code> declares the <code>LIBRARY</code>: the plugin folder <code>vox-synth</code>, <code>$TUMERIC_VOX_PRESETS</code>, and the 14 factory presets in display order, compiled in from <code>presets/*.ron</code>. <code>VoxParams::NOT_IN_PRESETS</code> is <code>["sp_word"]</code>: presets never store the word, and loading one (Init included) leaves it, so presets are voices. The format, the files and the bar are plugin-ui's (<a href="../plugin-ui.html#presets">presets</a>).</li>
+  <li><code>lib.rs</code> is the <code>Plugin</code> impl. <code>initialize</code> creates the <code>Synth</code> at the host's sample rate and gives it the current patch and custom word; <code>process</code> sets the patch, syncs the custom word, then plugin-ui's <code>events::render_between_events</code> alternates between the events due at the current sample and rendering up to the next one. CC 123 (all notes off) calls <code>release_all</code>, CC 120 (all sound off) <code>reset</code>; a CLAP choke calls <code>Synth::choke</code>.</li>
+</ul>
+
+<h3 id="custom-word">The custom word's path to the audio thread</h3>
+
+<p><code>CustomWord</code> (<code>custom_word.rs</code>) holds the text and its parsed <code>Utterance</code> behind a mutex, with a generation counter beside it. It is persisted with the plugin's state as <code>custom-word</code>, empty by default.</p>
+
+<ol>
+  <li>The editor's Spelling box, or a host restoring the state, calls <code>set_text</code> on its own thread: the text is parsed there (parsing allocates nothing, but the text's <code>String</code> does), stored under the lock, and the generation goes up.</li>
+  <li>At the start of each block <code>process</code> calls <code>changed_since(seen)</code>. If the generation is the one it has, that is one atomic load. Otherwise it <em>tries</em> the lock: if the editor holds it this very moment, it asks again next block; if not, it copies the <code>Utterance</code> (a <code>Copy</code> value) and the generation out.</li>
+  <li>It hands the copy to <code>Synth::set_custom_word</code>, which copies it again. The audio thread never waits and never allocates.</li>
+</ol>
+
+<p class="note">Parameter ids are <code>ch_</code>, <code>src_</code>, <code>sp_</code>, <code>pit_</code> (In tune, the bend range), <code>vib_</code> (the vibrato) and <code>out_</code> followed by a short name, such as <code>ch_gender</code> or <code>sp_word</code>; the <a href="user-guide.html#ids">user guide</a> lists them and the words' ids. Songs store automation by id, and a word by its position in the list: never rename an id or reorder the words; add new ones at the end.</p>
+
+<h2 id="editor">Editor</h2>
+
+<p><code>editor.rs</code> builds on plugin-ui at a fixed 1000 × 540 (<code>SIZE</code>): the shared <code>PresetBar</code> in plugin-ui's <code>editor::header</code>, then the Say section across the width and two rows of two sections (Character and Voice, Pitch and Output).</p>
+
+<ul>
+  <li>The Word list is a selector; the Spelling box shows the current word's notation, or the custom text. Typing in it calls <code>CustomWord::set_text</code> and, in one gesture, asks the host to set Word to Custom. While the box has focus it shows the draft, even before the host has switched the word.</li>
+  <li>The preview (<code>word_preview</code>) runs the real <code>Score::compile</code> and <code>Performer</code> on the GUI thread every frame, in 2&nbsp;ms steps over at least a second, and draws the melody, the first two formants in this voice's mouth, the voice, breath and hiss levels (a whisper's voice drawn as breath, with <code>Timbre::whisper</code>) and the sounds' letters at <code>Score::sound_starts</code>.</li>
+  <li>Every knob sits in a fixed-width slot (<code>SLOT</code>); every section goes through one helper, <code>section</code>, which gives it its outer size.</li>
+  <li>All widgets go through plugin-ui's <code>Controls</code>, which records the parameter each control binds; <code>draw</code> returns that list for the coverage test.</li>
+  <li>Controls that do nothing in the current setting are drawn through plugin-ui's <code>dimmed</code> (the <a href="user-guide.html#layout">user guide</a> lists them).</li>
+</ul>
+
+<h2 id="realtime">Real-time rules</h2>
+
+<ul>
+  <li><code>Synth::new</code> allocates the voices (a boxed slice of six). Nothing in vox-core allocates after it: an <code>Utterance</code> is a fixed array of 32 sounds, a <code>Score</code> three fixed arrays of keys (40, 160 and 48), and both are <code>Copy</code>.</li>
+  <li>A note-on parses a built-in word and compiles a score on the audio thread; both are bounded by the 32 sounds.</li>
+  <li>The glottis solves a new pulse at most once a period, and only when Rd or the return time has moved: 40 fixed-point steps and 60 bisection steps.</li>
+  <li>There are no locks in vox-core, and no panicking paths: <code>set_patch</code> clamps every value (NaN becomes the range's minimum), keys and velocities are clamped.</li>
+  <li>In the plugin, <code>process</code> only try-locks the custom word, after a change (<a href="#custom-word">above</a>). nih-plug's <code>assert_process_allocs</code> is on in debug builds.</li>
+</ul>
+
+<h2 id="tests">Tests</h2>
+
+<p>vox-core's tests are in <code>crates/vox-core/tests/synth/</code>, one binary of two modules; they render through the public API at 48&nbsp;kHz. <code>common.rs</code> has the render helpers and how long a signal sounds.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>words</code></td><td>Every built-in word said by four very different voices: it ends, stays finite, lasts a sensible time, peaks with headroom and leaves exact silence</td></tr>
+    <tr><td><code>robustness</code></td><td>Wild patches and notes stay finite and under the ceiling</td></tr>
+  </tbody>
+</table></div>
+
+<p>The plugin crate's unit tests check the id list (spelled out independently of the structs), unique CLAP id hashes, every word once under its own id and the core's name, and every value text round-tripping through a host; every parameter having exactly one control, and every layout and factory preset fitting the window; the custom text reaching the synth whether typed or restored, and being saved; and the factory presets loading cleanly, each saying Hello, Hmm and Psst (the Choir as a held chord) with headroom and falling to exact silence.</p>
+
+<h2 id="changing">Changing things</h2>
+
+<p><strong>Add a word.</strong> A line in the <code>words!</code> list in <code>word.rs</code>: the variant, the name shown in the list, and the spelling in the notation. <code>Word::BUILT_IN</code> follows that list. In the plugin, list the word at the end of <code>word_ids!</code> in <code>params.rs</code>, after Custom, with a new id: songs store the word's position, so the order there never changes. The tests then check that it is said by four voices with headroom and ends, and has one id.</p>
+
+<p><strong>Add a sound.</strong> A <code>Phone</code> variant and its <code>Spec</code> in <code>Phone::spec</code>: its <code>Class</code>, its tract shape (five formants for a man's mouth, their bandwidths, the nasal coupling), its voicing, its <code>Hiss</code> and its usual length; a puff in <code>puff_ms</code> if it is a voiceless plosive. Then its letter in <code>phone_of</code> in <code>text.rs</code> (or a pair of letters in <code>Parser::letter</code>, as <code>sh</code> and <code>ng</code>), and its letter in the editor's <code>letter</code> and docs-gen's <code>sound_name</code>, which the compiler asks for. The class decides how it joins its neighbours (<code>transition</code> in <code>score.rs</code>), how it drives the source (<code>Layout::drive</code>), whether it has a shape of its own (<code>Class::has_shape</code>) and how well it carries a syllable without a vowel (<code>sonority</code> in <code>text.rs</code>); a new class needs an arm in each.</p>
+
+<p><strong>Add a mood.</strong> A <code>Mood</code> variant in <code>patch.rs</code>, also in <code>Mood::ALL</code>, and its <code>MoodShift</code> in <code>Mood::shift</code> in <code>timbre.rs</code>, giving only what differs from <code>CALM</code>. In the plugin, a <code>MoodParam</code> variant with a new stable <code>#[id]</code> at the end, and its <code>same_variants!</code> line; the editor's list picks it up.</p>
+
+<p><strong>Change the timing or the melody.</strong> <code>Layout::duration</code> and <code>final_stretch</code> hold the lengths, <code>transition</code> the joins, <code>Layout::intone</code> the levels and the endings' turns, and <code>PITCH_REACH</code> the bound. <code>Layout::fade_out</code> is the end of the word. The charts in <code>docs-gen</code> show the result next to the measured sound: regenerate them.</p>
+
+<p><strong>Change a character slider.</strong> <code>Patch::timbre</code> in <code>timbre.rs</code>. Keep a slider's effect a single, monotone move.</p>
+
+<p><strong>Add a factory preset.</strong> Write its file in <code>presets/</code> (only the values that differ from Init, never <code>sp_word</code>, after a comment on the voice) and list it in <code>LIBRARY</code>. The tests then check its ids and values, that it speaks with headroom and ends, and that it fits the editor.</p>
+</main>
+</body>
+</html>

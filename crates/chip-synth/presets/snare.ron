@@ -1,0 +1,35 @@
+// A snare for D3: bright noise (oscillators 1 and 3, two octaves up so the noise register runs
+// fast) over a short triangle body that drum mode drops an octave in 40 ms. Two frames of
+// noise on every oscillator start it with a crack; the noise rings a little longer than the
+// body.
+(
+    format: 1,
+    name: "Snare",
+    params: {
+        "o1_wave": "noise",
+        "o1_crs": 24,
+        "o1_atk": 0,
+        "o1_dec": 5,
+        "o1_sus": 0,
+        "o1_rel": 5,
+        "o2_on": true,
+        "o2_wave": "tri",
+        "o2_atk": 0,
+        "o2_dec": 3,
+        "o2_sus": 0,
+        "o2_rel": 3,
+        "o3_on": true,
+        "o3_wave": "noise",
+        "o3_crs": 24,
+        "o3_fine": 40,
+        "o3_lvl": 0.8,
+        "o3_atk": 0,
+        "o3_dec": 4,
+        "o3_sus": 0,
+        "o3_rel": 4,
+        "drm_on": true,
+        "drm_drop": 12,
+        "drm_time": 40,
+        "drm_noise": 2,
+    },
+)

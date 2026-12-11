@@ -1,0 +1,47 @@
+// Approximates Helm's factory patch "CM Hard (Style)" (joku melodia, never alone, the
+// cauldron): two detuned saws through a band-pass that closes and slowly reopens.
+// Chain 1 and chain 2 are plain saws, 24 cents flat and 25 cents sharp. The voice filter is
+// Helm's: 12 dB band-pass at 4.15 kHz with full key tracking, no resonance, pulled down
+// 4.25 octaves (-19.5 st depth plus the -32 st mod-matrix route) by an envelope that peaks
+// at 0.5 s and decays over 16 s, so the cutoff falls to about 220 Hz and creeps back up.
+// Mono with a short glide stands in for Helm's always-on portamento; velocity is ignored.
+// Approximate: Helm's 5-voice unison has zero detune, so it only adds level and is left out.
+// Its soft-clip distortion at full drive is the main grit: put a Drive (soft, high drive)
+// after this. Its delay and reverb are only a few percent wet and are left out.
+(
+    format: 1,
+    name: "CM Hard (Style)",
+    params: {
+        "vc_mode": "mono",
+        "vc_glide": 70,
+        "c1_ft": -24,
+        "c1_car_wave": "saw",
+        "c1_car_vel": 0,
+        "c1_car_atk": 10,
+        "c1_car_dec": 2250,
+        "c1_car_sus": 1,
+        "c1_car_rel": 90,
+        "c1_ma_on": false,
+        "c2_on": true,
+        "c2_ft": 25,
+        "c2_car_wave": "saw",
+        "c2_car_vel": 0,
+        "c2_car_atk": 10,
+        "c2_car_dec": 2250,
+        "c2_car_sus": 1,
+        "c2_car_rel": 90,
+        "c2_ma_on": false,
+        "flt_on": true,
+        "flt_type": "bp",
+        "flt_slope": "12",
+        "flt_cut": 4150,
+        "flt_res": 0,
+        "flt_key": 1,
+        "flt_env": -4.25,
+        "flt_atk": 500,
+        "flt_dec": 16000,
+        "flt_sus": 0,
+        "flt_rel": 120,
+        "mx_gain": 0.2,
+    },
+)

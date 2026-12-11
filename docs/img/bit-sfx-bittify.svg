@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="258" viewBox="0 0 720 258" role="img">
+<title>Bittify's input-to-output staircase at 1, 2, 2.5 and 4 bits</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="258" rx="6"/>
+<clipPath id="clip0"><rect x="36" y="48" width="148" height="176"/></clipPath>
+<line x1="51.7" y1="52" x2="51.7" y2="220" class="grid"/>
+<text x="51.7" y="235" class="muted small" text-anchor="middle">−1</text>
+<line x1="110" y1="52" x2="110" y2="220" class="grid"/>
+<text x="110" y="235" class="muted small" text-anchor="middle">0</text>
+<line x1="168.3" y1="52" x2="168.3" y2="220" class="grid"/>
+<text x="168.3" y="235" class="muted small" text-anchor="middle">1</text>
+<line x1="40" y1="198.2" x2="180" y2="198.2" class="grid"/>
+<text x="34" y="202.2" class="muted small" text-anchor="end">−1</text>
+<line x1="40" y1="136" x2="180" y2="136" class="grid"/>
+<text x="34" y="140" class="muted small" text-anchor="end">0</text>
+<line x1="40" y1="73.8" x2="180" y2="73.8" class="grid"/>
+<text x="34" y="77.8" class="muted small" text-anchor="end">1</text>
+<text x="110" y="252" class="muted small" text-anchor="middle">input</text>
+<text x="180" y="44" class="title" text-anchor="end">1 bit</text>
+<text x="40" y="44" class="muted small" text-anchor="start">output</text>
+<polyline points="40,210.7 180,61.3" class="line ref thin" clip-path="url(#clip0)"/>
+<polyline points="40,198.2 80.8,198.2 80.8,136 139.2,136 139.2,73.8 180,73.8" class="line output" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="202.7" y="48" width="148" height="176"/></clipPath>
+<line x1="218.3" y1="52" x2="218.3" y2="220" class="grid"/>
+<text x="218.3" y="235" class="muted small" text-anchor="middle">−1</text>
+<line x1="276.7" y1="52" x2="276.7" y2="220" class="grid"/>
+<text x="276.7" y="235" class="muted small" text-anchor="middle">0</text>
+<line x1="335" y1="52" x2="335" y2="220" class="grid"/>
+<text x="335" y="235" class="muted small" text-anchor="middle">1</text>
+<line x1="206.7" y1="198.2" x2="346.7" y2="198.2" class="grid"/>
+<text x="200.7" y="202.2" class="muted small" text-anchor="end">−1</text>
+<line x1="206.7" y1="136" x2="346.7" y2="136" class="grid"/>
+<text x="200.7" y="140" class="muted small" text-anchor="end">0</text>
+<line x1="206.7" y1="73.8" x2="346.7" y2="73.8" class="grid"/>
+<text x="200.7" y="77.8" class="muted small" text-anchor="end">1</text>
+<text x="276.7" y="252" class="muted small" text-anchor="middle">input</text>
+<text x="346.7" y="44" class="title" text-anchor="end">2 bits</text>
+<polyline points="206.7,210.7 346.7,61.3" class="line ref thin" clip-path="url(#clip1)"/>
+<polyline points="206.7,198.2 232.9,198.2 232.9,167.1 262.1,167.1 262.1,136 291.3,136 291.3,104.9 320.4,104.9 320.4,73.8 346.7,73.8" class="line output" clip-path="url(#clip1)"/>
+<clipPath id="clip2"><rect x="369.3" y="48" width="148" height="176"/></clipPath>
+<line x1="385" y1="52" x2="385" y2="220" class="grid"/>
+<text x="385" y="235" class="muted small" text-anchor="middle">−1</text>
+<line x1="443.3" y1="52" x2="443.3" y2="220" class="grid"/>
+<text x="443.3" y="235" class="muted small" text-anchor="middle">0</text>
+<line x1="501.7" y1="52" x2="501.7" y2="220" class="grid"/>
+<text x="501.7" y="235" class="muted small" text-anchor="middle">1</text>
+<line x1="373.3" y1="198.2" x2="513.3" y2="198.2" class="grid"/>
+<text x="367.3" y="202.2" class="muted small" text-anchor="end">−1</text>
+<line x1="373.3" y1="136" x2="513.3" y2="136" class="grid"/>
+<text x="367.3" y="140" class="muted small" text-anchor="end">0</text>
+<line x1="373.3" y1="73.8" x2="513.3" y2="73.8" class="grid"/>
+<text x="367.3" y="77.8" class="muted small" text-anchor="end">1</text>
+<text x="443.3" y="252" class="muted small" text-anchor="middle">input</text>
+<text x="513.3" y="44" class="title" text-anchor="end">2.5 bits</text>
+<polyline points="373.3,210.7 513.3,61.3" class="line ref thin" clip-path="url(#clip2)"/>
+<polyline points="373.3,202 391.8,202 391.8,180 412.4,180 412.4,158 433,158 433,136 453.7,136 453.7,114 474.3,114 474.3,92 494.9,92 494.9,70 513.3,70" class="line output" clip-path="url(#clip2)"/>
+<clipPath id="clip3"><rect x="536" y="48" width="148" height="176"/></clipPath>
+<line x1="551.7" y1="52" x2="551.7" y2="220" class="grid"/>
+<text x="551.7" y="235" class="muted small" text-anchor="middle">−1</text>
+<line x1="610" y1="52" x2="610" y2="220" class="grid"/>
+<text x="610" y="235" class="muted small" text-anchor="middle">0</text>
+<line x1="668.3" y1="52" x2="668.3" y2="220" class="grid"/>
+<text x="668.3" y="235" class="muted small" text-anchor="middle">1</text>
+<line x1="540" y1="198.2" x2="680" y2="198.2" class="grid"/>
+<text x="534" y="202.2" class="muted small" text-anchor="end">−1</text>
+<line x1="540" y1="136" x2="680" y2="136" class="grid"/>
+<text x="534" y="140" class="muted small" text-anchor="end">0</text>
+<line x1="540" y1="73.8" x2="680" y2="73.8" class="grid"/>
+<text x="534" y="77.8" class="muted small" text-anchor="end">1</text>
+<text x="610" y="252" class="muted small" text-anchor="middle">input</text>
+<text x="680" y="44" class="title" text-anchor="end">4 bits</text>
+<polyline points="540,210.7 680,61.3" class="line ref thin" clip-path="url(#clip3)"/>
+<polyline points="540,213.8 540.7,213.8 540.7,206 548,206 548,198.2 555.3,198.2 555.3,190.4 562.6,190.4 562.6,182.7 569.9,182.7 569.9,174.9 577.2,174.9 577.2,167.1 584.5,167.1 584.5,159.3 591.8,159.3 591.8,151.6 599.1,151.6 599.1,143.8 606.4,143.8 606.4,136 613.6,136 613.6,128.2 620.9,128.2 620.9,120.4 628.2,120.4 628.2,112.7 635.5,112.7 635.5,104.9 642.8,104.9 642.8,97.1 650.1,97.1 650.1,89.3 657.4,89.3 657.4,81.6 664.7,81.6 664.7,73.8 672,73.8 672,66 679.3,66 679.3,58.2 680,58.2" class="line output" clip-path="url(#clip3)"/>
+</svg>

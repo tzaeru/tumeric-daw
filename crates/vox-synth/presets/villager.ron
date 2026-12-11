@@ -1,0 +1,20 @@
+// An ordinary, friendly grown-up from the village: a middle voice leaning a little male, at an
+// easy pace, with a touch of a smile and a lively melody. The voice to start from.
+(
+    format: 1,
+    name: "Villager",
+    params: {
+        "ch_gender": -0.2,
+        "ch_depth": 0.0,
+        "ch_age": 0.0,
+        "ch_mood": "happy",
+        "ch_amount": 0.4,
+        "src_tension": 0.55,
+        "src_breath": 0.15,
+        "src_rough": 0.1,
+        "sp_speed": 1.0,
+        "sp_expr": 1.1,
+        "sp_clarity": 0.75,
+        "sp_vary": 0.25,
+    },
+)

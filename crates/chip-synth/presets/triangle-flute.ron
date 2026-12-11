@@ -1,0 +1,34 @@
+// A cozy, breathy flute: a triangle that swells in over 68 ms and settles a little lower,
+// with a whisper of noise through the 8580's band-pass around 2 kHz for the breath at the
+// start. Vibrato fades in after 400 ms, smooth rather than frame-stepped. Velocity shades the
+// level.
+(
+    format: 1,
+    name: "Triangle Flute",
+    params: {
+        "o1_wave": "tri",
+        "o1_atk": 6,
+        "o1_dec": 8,
+        "o1_sus": 13,
+        "o1_rel": 7,
+        "o2_on": true,
+        "o2_wave": "noise",
+        "o2_crs": 12,
+        "o2_lvl": 0.35,
+        "o2_atk": 4,
+        "o2_dec": 7,
+        "o2_sus": 3,
+        "o2_rel": 5,
+        "o2_flt": true,
+        "flt_model": "8580",
+        "flt_cut": 350,
+        "flt_res": 6,
+        "flt_lp": false,
+        "flt_bp": true,
+        "frame": "smooth",
+        "vib_depth": 18,
+        "vib_rate": 5,
+        "vib_delay": 400,
+        "out_vel": 0.6,
+    },
+)

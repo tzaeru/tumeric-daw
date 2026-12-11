@@ -1,0 +1,18 @@
+// A child of about eight: high and bright from a small mouth, a little breathy, bouncing
+// with excitement, each word a bit different.
+(
+    format: 1,
+    name: "Kid",
+    params: {
+        "ch_gender": 0.1,
+        "ch_depth": 0.0,
+        "ch_age": -0.85,
+        "ch_mood": "excited",
+        "ch_amount": 0.5,
+        "src_breath": 0.12,
+        "src_rough": 0.05,
+        "sp_expr": 1.2,
+        "sp_clarity": 0.65,
+        "sp_vary": 0.3,
+    },
+)

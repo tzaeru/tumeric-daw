@@ -1,0 +1,44 @@
+// A DX7-style electric piano from two chains on every note:
+// chain 1 is the body, a 1:1 pair whose index fades with A1's envelope;
+// chain 2 is the tine, a carrier at the note struck by A2 at 14x for a short metallic attack.
+// Velocity mostly changes brightness (both A's), and higher notes are a little darker and
+// decay faster (key level on the A's, key rate on the carriers).
+(
+    format: 1,
+    name: "Tine E-Piano",
+    params: {
+        "c1_car_vel": 0.6,
+        "c1_car_atk": 1.5,
+        "c1_car_dec": 3200,
+        "c1_car_sus": 0,
+        "c1_car_rel": 350,
+        "c1_car_kr": 0.35,
+        "c1_ma_vel": 0.8,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 1400,
+        "c1_ma_sus": 0.15,
+        "c1_ma_rel": 350,
+        "c1_ma_kl": -0.35,
+        "in_c1_pm": 1.6,
+        "c2_on": true,
+        "c2_ft": 3,
+        "c2_car_lvl": 0.45,
+        "c2_car_vel": 0.6,
+        "c2_car_atk": 0.5,
+        "c2_car_dec": 1600,
+        "c2_car_sus": 0,
+        "c2_car_rel": 250,
+        "c2_car_kr": 0.35,
+        "c2_ma_crs": 14,
+        "c2_ma_vel": 1,
+        "c2_ma_atk": 0,
+        "c2_ma_dec": 140,
+        "c2_ma_sus": 0,
+        "c2_ma_rel": 90,
+        "c2_ma_kl": -0.5,
+        "in_c2_pm": 2.8,
+        "mx_c1_lvl": 0.9,
+        "mx_c2_lvl": 0.8,
+        "mx_gain": 0.3,
+    },
+)

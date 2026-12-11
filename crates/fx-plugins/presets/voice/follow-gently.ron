@@ -1,0 +1,17 @@
+// Nudges the voice toward the chord another track plays, and keeps it human. Choose that track as
+// this effect's sidechain in Music Maker. Half the way to the nearest of the chord's three
+// strongest notes, if it is within 1.5 semitones; the pull grows over 150 ms, so the start of each
+// note comes through as sung, and it follows slowly, so vibrato and slides stay.
+(
+    format: 1,
+    name: "Follow Gently",
+    params: {
+        "tune_to": "sidechain",
+        "notes": 3,
+        "amount": 0.5,
+        "reach": 1.5,
+        "attack": 150,
+        "smooth": 250,
+        "release": 400,
+    },
+)

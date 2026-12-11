@@ -1,0 +1,12 @@
+// A man's sung line as a woman would sing it: an octave up, so it stays in key, with Gender all
+// the way for her higher resonances. Not twice as high in the vowels too, which would sound like
+// a cartoon. Tuning is off.
+(
+    format: 1,
+    name: "Octave Up Singing",
+    params: {
+        "gender": 1,
+        "semitones": 12,
+        "amount": 0,
+    },
+)

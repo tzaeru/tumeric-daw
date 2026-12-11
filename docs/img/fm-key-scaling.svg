@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img">
+<title>Keyboard scaling measured at every fourth key: level in dB and envelope time relative to C4, for several Key Level and Key Rate settings</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="330" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="60" width="272" height="208"/></clipPath>
+<line x1="56" y1="64" x2="56" y2="264" class="grid"/>
+<text x="56" y="279" class="muted small" text-anchor="middle">C0</text>
+<line x1="114.7" y1="64" x2="114.7" y2="264" class="grid"/>
+<text x="114.7" y="279" class="muted small" text-anchor="middle">C2</text>
+<line x1="173.3" y1="64" x2="173.3" y2="264" class="grid"/>
+<text x="173.3" y="279" class="muted small" text-anchor="middle">C4</text>
+<line x1="232" y1="64" x2="232" y2="264" class="grid"/>
+<text x="232" y="279" class="muted small" text-anchor="middle">C6</text>
+<line x1="290.7" y1="64" x2="290.7" y2="264" class="grid"/>
+<text x="290.7" y="279" class="muted small" text-anchor="middle">C8</text>
+<line x1="56" y1="71.7" x2="320" y2="71.7" class="grid"/>
+<text x="50" y="75.7" class="muted small" text-anchor="end">+24</text>
+<line x1="56" y1="117.8" x2="320" y2="117.8" class="grid"/>
+<text x="50" y="121.8" class="muted small" text-anchor="end">+12</text>
+<line x1="56" y1="164" x2="320" y2="164" class="grid"/>
+<text x="50" y="168" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="210.2" x2="320" y2="210.2" class="grid"/>
+<text x="50" y="214.2" class="muted small" text-anchor="end">−12</text>
+<line x1="56" y1="256.3" x2="320" y2="256.3" class="grid"/>
+<text x="50" y="260.3" class="muted small" text-anchor="end">−24</text>
+<text x="188" y="296" class="muted small" text-anchor="middle">key</text>
+<text x="56" y="56" class="muted small" text-anchor="start">level vs C4 (dB)</text>
+<text x="320" y="56" class="title" text-anchor="end">Key Level</text>
+<polyline points="56,70.6 65.8,79.1 75.6,86.5 85.3,94.5 95.1,102 104.9,110 134.2,133.3 144,140.8 290.7,256.7 320,256.7" class="line r0" clip-path="url(#clip0)"/>
+<text x="324" y="260.7" class="small" text-anchor="start">−6 dB</text>
+<polyline points="56,117 65.8,121.6 75.6,125.1 85.3,129.2 95.1,132.8 104.9,137 134.2,148.7 144,152.4 290.7,210.3 320,210.3" class="line r1" clip-path="url(#clip0)"/>
+<text x="324" y="214.3" class="small" text-anchor="start">−3 dB</text>
+<polyline points="56,209.6 65.8,206.5 75.6,202.3 85.3,198.7 95.1,194.6 104.9,191.1 134.2,179.6 144,175.6 290.7,117.7 320,117.7" class="line r2" clip-path="url(#clip0)"/>
+<text x="324" y="121.7" class="small" text-anchor="start">+3 dB</text>
+<polyline points="56,255.9 65.8,249 75.6,240.9 85.3,233.4 95.1,225.5 104.9,218.1 134.2,195 144,187.1 290.7,71.4 320,71.4" class="line r3" clip-path="url(#clip0)"/>
+<text x="324" y="75.4" class="small" text-anchor="start">+6 dB</text>
+<clipPath id="clip1"><rect x="416" y="60" width="272" height="208"/></clipPath>
+<line x1="420" y1="64" x2="420" y2="264" class="grid"/>
+<text x="420" y="279" class="muted small" text-anchor="middle">C0</text>
+<line x1="478.7" y1="64" x2="478.7" y2="264" class="grid"/>
+<text x="478.7" y="279" class="muted small" text-anchor="middle">C2</text>
+<line x1="537.3" y1="64" x2="537.3" y2="264" class="grid"/>
+<text x="537.3" y="279" class="muted small" text-anchor="middle">C4</text>
+<line x1="596" y1="64" x2="596" y2="264" class="grid"/>
+<text x="596" y="279" class="muted small" text-anchor="middle">C6</text>
+<line x1="654.7" y1="64" x2="654.7" y2="264" class="grid"/>
+<text x="654.7" y="279" class="muted small" text-anchor="middle">C8</text>
+<line x1="420" y1="73.1" x2="684" y2="73.1" class="grid"/>
+<text x="414" y="77.1" class="muted small" text-anchor="end">×16</text>
+<line x1="420" y1="118.5" x2="684" y2="118.5" class="grid"/>
+<text x="414" y="122.5" class="muted small" text-anchor="end">×4</text>
+<line x1="420" y1="164" x2="684" y2="164" class="grid"/>
+<text x="414" y="168" class="muted small" text-anchor="end">×1</text>
+<line x1="420" y1="209.5" x2="684" y2="209.5" class="grid"/>
+<text x="414" y="213.5" class="muted small" text-anchor="end">×¼</text>
+<line x1="420" y1="254.9" x2="684" y2="254.9" class="grid"/>
+<text x="414" y="258.9" class="muted small" text-anchor="end">×1/16</text>
+<text x="552" y="296" class="muted small" text-anchor="middle">key</text>
+<text x="420" y="56" class="muted small" text-anchor="start">envelope time vs C4</text>
+<text x="684" y="56" class="title" text-anchor="end">Key Rate</text>
+<polyline points="420,141.4 478.7,152.7 508,158.6 527.6,162.1 576.4,171.7 596,175.2 615.6,179.1 625.3,181.3 654.7,186.7 684,186.7" class="line r1" clip-path="url(#clip1)"/>
+<text x="688" y="190.7" class="small" text-anchor="start">25%</text>
+<polyline points="420,118.8 508,152.7 517.8,156.7 537.3,164 556.9,171.7 566.7,175.2 586.2,183 596,186.7 605.8,190.2 615.6,194 625.3,197.5 635.1,201.4 644.9,205.7 654.7,209.5 684,209.5" class="line r2" clip-path="url(#clip1)"/>
+<text x="688" y="213.5" class="small" text-anchor="start">50%</text>
+<polyline points="420,73.4 527.6,156.7 537.3,164 547.1,171.7 566.7,186.7 586.2,201.4 596,209.5 615.6,224.1 625.3,230.9 635.1,239.5 644.9,246.8 654.7,251.2 684,251.2" class="line r3" clip-path="url(#clip1)"/>
+<text x="688" y="255.2" class="small" text-anchor="start">100%</text>
+</svg>

@@ -1,0 +1,13 @@
+// The shimmer of a vibraphone's motor: a fast (5.5 Hz), gentle volume wobble, the right side a
+// quarter cycle behind the left, and 1.5 dB of output to make up the level it takes.
+(
+    format: 1,
+    name: "Vibes Shimmer",
+    params: {
+        "mode": "tremolo",
+        "rate": 5.5,
+        "depth": 0.35,
+        "stereo": 90,
+        "out": 1.5,
+    },
+)

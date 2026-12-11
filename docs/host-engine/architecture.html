@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host and engine architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Host and engine pages">
+    <span class="component">Host and engine</span>
+    <a href="architecture.html" aria-current="page">Architecture</a>
+    <a href="song-format.html">Song format</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Host and engine architecture</h1>
+
+<p class="lede">How Tumeric DAW hosts CLAP plugins, plays songs and writes exports: the <code>song</code>, <code>host</code>, <code>engine</code>, <code>audio-encode</code>, <code>export-file</code>, <code>audio-out</code> and <code>render</code> crates and the <code>test-plugins</code> fixture. <a href="../player/architecture.html">Music Maker</a> builds on them.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Crate</th><th>Depends on</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td><code>song</code></td><td>serde, ron</td><td>The song model, RON files, musical time and the tempo map (<code>Timing</code>), and a pure sequencer (<code>song::sequence</code>). No audio. <code>song::keys</code> holds black keys and the key-layout preference that Music Maker's piano roll and Tumeric Sampler's key strip share.</td></tr>
+    <tr><td><code>host</code></td><td>clack, rtrb; x11rb, windows-sys or objc2 for editor windows</td><td>CLAP bundles and instances: ports, parameters, state, latency, tails, editor windows. Knows nothing about songs.</td></tr>
+    <tr><td><code>engine</code></td><td>song, host, rtrb, sampler-core</td><td>Real-time playback (<code>EngineHandle</code>, <code>Engine</code>), test signals, meters, offline rendering, WAV files, and songs on disk (<code>engine::song_files</code>: loading and saving with sampler kits' paths, resolving relative paths). Independent of any audio driver. Test-signal files are decoded by sampler-core.</td></tr>
+    <tr><td><code>audio-encode</code></td><td>vorbis_rs, mp3lame-encoder</td><td>Ogg Vorbis and MP3 encoding of stereo float audio (libvorbis with aoTuV, BSD; LAME, LGPL; both built from vendored C sources) and the LAME tag's gapless fields. A plain library, so any crate's tests can make compressed files.</td></tr>
+    <tr><td><code>export-file</code></td><td>engine, audio-encode</td><td>Writes an export as WAV, Ogg Vorbis or MP3 with its loop set up for Godot, in a Godot project also in the file's <code>.import</code>. Shared by the player and <code>mm-render</code>, so the engine (and <code>audio-out</code>, <code>mm-try</code> and the engine's tests) does not link the codecs.</td></tr>
+    <tr><td><code>audio-out</code></td><td>engine, cpal</td><td>Runs the <code>Engine</code> on the sound device and recovers from stream errors (<a href="../tools.html#audio-out">tools</a>).</td></tr>
+    <tr><td><code>render</code></td><td>engine, export-file, analysis, clap</td><td>The <code>mm-render</code> command-line tool (<a href="../tools.html#mm-render">tools</a>).</td></tr>
+    <tr><td><code>test-plugins</code></td><td>nih-plug</td><td>A fixture bundle: <code>tumeric.test.sine</code> (polyphonic, no envelope), <code>tumeric.test.gain</code> (gain, then a hard clip), <code>tumeric.test.echo</code> (one echo, reported as its tail), <code>tumeric.test.key</code> (adds its sidechain input to its main input) and <code>tumeric.test.late</code> (a delay that reports its length as latency). Nothing is smoothed, so tests can predict output to the sample.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="threads">Threads and queues</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 324" role="img" aria-label="Three threads. The main thread holds the EngineHandle, one PluginInstance per slot and the X11 editor windows. The audio thread holds the Engine and one AudioProcessor per slot. Between EngineHandle and Engine: a command ring of 4096 toward the engine; a retired-object ring of 1024, atomics for meters and playhead, and scope and probe rings of 32768 frames back. Between each PluginInstance and its AudioProcessor: parameter-change and report rings of 1024 each way. Plugin threads only set atomic flags and push log lines with try_lock.">
+  <defs>
+    <marker id="tq-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="tq-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="6" y="20" width="252" height="296" rx="10" class="lane"/>
+  <text x="20" y="42" class="key-text">Main (GUI) thread</text>
+  <rect x="22" y="58" width="220" height="92" rx="6" class="box"/>
+  <text x="132" y="96" text-anchor="middle">EngineHandle</text>
+  <text x="132" y="114" text-anchor="middle" class="sub">song mirror · sync · poll</text>
+  <rect x="22" y="170" width="220" height="62" rx="6" class="box"/>
+  <text x="132" y="196" text-anchor="middle">PluginInstance per slot</text>
+  <text x="132" y="214" text-anchor="middle" class="sub">params · state · latency · editor</text>
+  <rect x="22" y="250" width="220" height="52" rx="6" class="box"/>
+  <text x="132" y="272" text-anchor="middle">Editor windows</text>
+  <text x="132" y="290" text-anchor="middle" class="sub">X11, Win32 or Cocoa</text>
+
+  <rect x="522" y="20" width="252" height="216" rx="10" class="lane"/>
+  <text x="536" y="42" class="key-text">Audio thread</text>
+  <rect x="538" y="58" width="220" height="92" rx="6" class="box"/>
+  <text x="648" y="96" text-anchor="middle">Engine</text>
+  <text x="648" y="114" text-anchor="middle" class="sub">tracks · sequencer · meters</text>
+  <rect x="538" y="170" width="220" height="62" rx="6" class="box"/>
+  <text x="648" y="196" text-anchor="middle">AudioProcessor per slot</text>
+  <text x="648" y="214" text-anchor="middle" class="sub">processes blocks in place</text>
+
+  <line x1="243" y1="72" x2="536" y2="72" class="key" marker-end="url(#tq-key)"/>
+  <text x="390" y="67" text-anchor="middle" class="sub">commands · ring of 4096</text>
+  <line x1="537" y1="94" x2="244" y2="94" class="wire" marker-end="url(#tq-arrow)"/>
+  <text x="390" y="89" text-anchor="middle" class="sub">retired objects · ring of 1024</text>
+  <line x1="537" y1="116" x2="244" y2="116" class="wire" marker-end="url(#tq-arrow)"/>
+  <text x="390" y="111" text-anchor="middle" class="sub">playhead, meters, error counts · atomics</text>
+  <line x1="537" y1="138" x2="244" y2="138" class="wire" marker-end="url(#tq-arrow)"/>
+  <text x="390" y="133" text-anchor="middle" class="sub">scope, probe · rings of 32 768 frames</text>
+
+  <line x1="243" y1="190" x2="536" y2="190" class="key" marker-end="url(#tq-key)"/>
+  <text x="390" y="185" text-anchor="middle" class="sub">parameter changes · ring of 1024</text>
+  <line x1="537" y1="214" x2="244" y2="214" class="wire" marker-end="url(#tq-arrow)"/>
+  <text x="390" y="209" text-anchor="middle" class="sub">values, gestures · ring of 1024</text>
+
+  <rect x="304" y="252" width="200" height="56" rx="6" class="box"/>
+  <text x="404" y="274" text-anchor="middle">Plugin threads</text>
+  <text x="404" y="292" text-anchor="middle" class="sub">e.g. nih-plug's editor thread</text>
+  <path d="M304,280 H272 V226 H245" class="wire" marker-end="url(#tq-arrow)"/>
+  <text x="514" y="264" class="sub">sets atomic flags; logs</text>
+  <text x="514" y="280" class="sub">through try_lock, never waits</text>
+</svg>
+<figcaption>The rings are lock-free single-producer, single-consumer queues (rtrb).</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Thread</th><th>Owns</th><th>Rules</th></tr></thead>
+  <tbody>
+    <tr><td>Main (GUI)</td><td><code>EngineHandle</code>, every <code>PluginInstance</code> (not <code>Send</code>), editor windows</td><td>Calls <code>EngineHandle::poll</code> every frame. A plugin instance stays on the thread that created it.</td></tr>
+    <tr><td>Audio</td><td><code>Engine</code>, every <code>AudioProcessor</code> (both <code>Send</code>)</td><td>No allocation, freeing, locks, blocking, I/O or panics; <code>engine/tests/realtime.rs</code> counts heap calls.</td></tr>
+    <tr><td>Plugin threads</td><td>The plugin's own, such as nih-plug's editor thread</td><td>Host callbacks from any thread only set atomic flags (<code>request_callback</code>, <code>request_restart</code>, <code>request_flush</code>, editor resize and close) for the next <code>poll</code>. <code>request_process</code> does nothing: every plugin is processed on every block.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Bounded queues drop rather than wait when full:</p>
+
+<ul>
+  <li>A track takes at most 1024 note and parameter events per block (<code>TRACK_EVENTS</code>); the rest are dropped and counted in <code>EngineEvent::DroppedEvents</code>. An <code>AudioProcessor</code> passes at most 2048 events per block to its plugin.</li>
+  <li>The scope and probe rings drop frames until the GUI drains them.</li>
+  <li>The played-notes ring (1024, <code>EngineHandle::read_played</code>) drops reports while full; Music Maker drains it every frame.</li>
+  <li><code>sync</code> checks that the command ring has room for everything it could send. A command lost anyway is counted in <code>EngineEvent::DroppedCommands</code> and fails the <code>sync</code>; the next one resends the whole song.</li>
+</ul>
+
+<h2 id="lifetimes">Object lifetimes</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 238" role="img" aria-label="A plugin slot's life in two swimlanes: created, loaded, activated and boxed on the main thread; inserted, processed and retired on the audio thread; deactivated and freed on the main thread again.">
+  <defs>
+    <marker id="lt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="lt-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="4" y="12" width="772" height="88" rx="10" class="lane"/>
+  <text x="16" y="32" class="key-text">Main thread</text>
+  <rect x="4" y="128" width="772" height="100" rx="10" class="lane"/>
+  <text x="16" y="148" class="key-text">Audio thread</text>
+
+  <rect x="12" y="44" width="82" height="44" rx="6" class="box"/><text x="53" y="71" text-anchor="middle">create</text>
+  <rect x="108" y="44" width="82" height="44" rx="6" class="box"/><text x="149" y="64" text-anchor="middle">load</text><text x="149" y="80" text-anchor="middle" class="sub">saved state</text>
+  <rect x="204" y="44" width="82" height="44" rx="6" class="box"/><text x="245" y="64" text-anchor="middle">activate</text><text x="245" y="80" text-anchor="middle" class="sub">sample rate</text>
+  <rect x="300" y="44" width="82" height="44" rx="6" class="box"/><text x="341" y="64" text-anchor="middle">box slot</text><text x="341" y="80" text-anchor="middle" class="sub">and buffers</text>
+  <line x1="94" y1="66" x2="107" y2="66" class="wire" marker-end="url(#lt-arrow)"/>
+  <line x1="190" y1="66" x2="203" y2="66" class="wire" marker-end="url(#lt-arrow)"/>
+  <line x1="286" y1="66" x2="299" y2="66" class="wire" marker-end="url(#lt-arrow)"/>
+
+  <line x1="341" y1="88" x2="341" y2="159" class="key" marker-end="url(#lt-key)"/>
+  <text x="348" y="118" class="sub">command</text>
+
+  <rect x="300" y="160" width="82" height="44" rx="6" class="box"/><text x="341" y="180" text-anchor="middle">insert</text><text x="341" y="196" text-anchor="middle" class="sub">reserved Vec</text>
+  <rect x="396" y="160" width="82" height="44" rx="6" class="box"/><text x="437" y="187" text-anchor="middle">process</text>
+  <rect x="492" y="160" width="82" height="44" rx="6" class="box"/><text x="533" y="180" text-anchor="middle">remove</text><text x="533" y="196" text-anchor="middle" class="sub">stop</text>
+  <rect x="588" y="160" width="82" height="44" rx="6" class="box"/><text x="629" y="180" text-anchor="middle">retire</text><text x="629" y="196" text-anchor="middle" class="sub">ring of 1024</text>
+  <line x1="382" y1="182" x2="395" y2="182" class="wire" marker-end="url(#lt-arrow)"/>
+  <line x1="478" y1="182" x2="491" y2="182" class="wire" marker-end="url(#lt-arrow)"/>
+  <line x1="574" y1="182" x2="587" y2="182" class="wire" marker-end="url(#lt-arrow)"/>
+  <text x="676" y="178" class="sub">full: overflow</text>
+  <text x="676" y="192" class="sub">list of 256, else</text>
+  <text x="676" y="206" class="sub">leak, never free</text>
+
+  <line x1="629" y1="159" x2="629" y2="89" class="key" marker-end="url(#lt-key)"/>
+  <text x="636" y="118" class="sub">poll</text>
+  <rect x="588" y="44" width="82" height="44" rx="6" class="box"/><text x="629" y="64" text-anchor="middle">deactivate</text><text x="629" y="80" text-anchor="middle" class="sub">with instance</text>
+  <rect x="684" y="44" width="82" height="44" rx="6" class="box"/><text x="725" y="71" text-anchor="middle">free</text>
+  <line x1="670" y1="66" x2="683" y2="66" class="wire" marker-end="url(#lt-arrow)"/>
+</svg>
+<figcaption>A plugin slot's life. Tracks, sources and replaced songs travel the same way, so everything is allocated and freed on the main thread.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Create</strong> on the main thread: <code>EngineHandle::sync</code> locates the bundle, instantiates the plugin, loads the slot's saved state (if it is damaged or rejected, a fresh instance keeps its defaults; see <a href="#sync">sync</a>) and activates it at the engine's sample rate and maximum block size. The <code>PluginInstance</code> stays in the handle; the <code>AudioProcessor</code> goes into a boxed slot. A new track gets its buffers and event lists here too.</li>
+  <li><strong>Send</strong> the box in a command. The audio thread moves the pointer into a vector with reserved capacity (<code>MAX_TRACKS</code> 128 tracks; <code>MAX_EFFECTS</code> 32 effects per track and on the master bus).</li>
+  <li><strong>Process</strong> from its first block.</li>
+  <li><strong>Retire.</strong> On removal the audio thread stops the processor and queues the box back; if the queue is full it waits in a pre-allocated overflow list of 256, and if that is full too it is leaked rather than freed on the audio thread.</li>
+  <li><strong>Deactivate and free</strong> in <code>EngineHandle::poll</code>, which pairs the processor with its instance. <code>pending_retirements</code> counts plugins whose processor has not come back yet.</li>
+</ol>
+
+<p><strong>Restarting a plugin</strong> (CLAP's <code>request_restart</code>, surfaced as <code>HostEvent::RestartRequested</code>) takes the same path: <code>EngineHandle::restart_plugin</code> swaps the processor out with a <code>ReplaceProcessor</code> command, the handle deactivates and reactivates it when it comes back, and a second <code>ReplaceProcessor</code> puts it in again. Meanwhile the slot is silent or passes audio through; <code>EngineEvent::PluginRestarted</code> or <code>RestartFailed</code> reports the result. The instance, its parameters and its editor stay. The engine never restarts on its own; Music Maker and mm-try call <code>restart_plugin</code> for every request.</p>
+
+<p><strong>Shutdown:</strong> stop the audio stream (dropping the <code>Engine</code>) before dropping the handle, so plugins are deactivated and destroyed on the main thread.</p>
+
+<h2 id="block">One audio block</h2>
+
+<p><code>Engine::process(left, right)</code>, or <code>process_interleaved</code> for a driver's buffer (mono gets the average; channels past the second are silent):</p>
+
+<ol>
+  <li>Requeue overflowed retirees, then apply pending commands.</li>
+  <li>Split into blocks of at most <code>max_block</code> frames, cut exactly at the loop end and at every tempo change, so each block has one tempo. At the loop end (or past it, after a seek or a loop change) sequenced notes end, the playhead jumps to the loop start and automation is chased. A loop lasts its duration rounded to whole samples (<code>Timing::loop_samples</code>), so every pass is equally long.</li>
+  <li>While playing, <code>song::sequence::events_within</code> yields the block's notes, placed and scaled by the patterns' <a href="#note-lanes">note lanes</a>, and parameter values with their sample offsets, routed to the tracks. Linear automation arrives as steps every <code>ramp_interval</code> samples (64 by default).</li>
+  <li>Each track runs as below, in <a href="#sidechains">render order</a>; then each adds itself through its fader to the master bus, held back to the slowest track (<a href="#latency">latency compensation</a>). Its own buffers keep the sound before the fader and the wait, for sidechains.</li>
+  <li>The <a href="#master">master bus</a> runs its effects on the sum, in order and in place, then its fader. Its effects get no events, so they cannot be automated, but their sidechains hear any track.</li>
+  <li>Meter the master, copy it to the scope ring and the probed track to the probe ring, advance the playhead. A driver's own gain (Music Maker's monitor volume in <code>audio-out</code>) comes after this.</li>
+</ol>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 160" role="img" aria-label="One track in a block: sorted events feed the source, the probe can tap the signal before and after the effect chain, then come fader, balance, mute and solo, the meter and the sum into the master bus.">
+  <defs>
+    <marker id="tr-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="8" y="40" width="110" height="56" rx="6" class="box"/>
+  <text x="63" y="62" text-anchor="middle">events</text>
+  <text x="63" y="80" text-anchor="middle" class="sub">sorted, ≤ 1024</text>
+  <line x1="118" y1="68" x2="141" y2="68" class="wire" marker-end="url(#tr-arrow)"/>
+  <rect x="142" y="40" width="132" height="56" rx="6" class="box"/>
+  <text x="208" y="62" text-anchor="middle">source</text>
+  <text x="208" y="80" text-anchor="middle" class="sub">instrument or signal</text>
+  <line x1="274" y1="68" x2="319" y2="68" class="wire" marker-end="url(#tr-arrow)"/>
+  <circle cx="296" cy="68" r="4" class="key-fill"/>
+  <text x="296" y="116" text-anchor="middle" class="key-text">probe pre</text>
+  <line x1="296" y1="72" x2="296" y2="102" class="key"/>
+  <rect x="320" y="40" width="150" height="56" rx="6" class="box"/>
+  <text x="395" y="62" text-anchor="middle">effects, in order</text>
+  <text x="395" y="80" text-anchor="middle" class="sub">in place, up to 32</text>
+  <line x1="470" y1="68" x2="515" y2="68" class="wire" marker-end="url(#tr-arrow)"/>
+  <circle cx="492" cy="68" r="4" class="key-fill"/>
+  <text x="492" y="116" text-anchor="middle" class="key-text">probe post</text>
+  <line x1="492" y1="72" x2="492" y2="102" class="key"/>
+  <rect x="516" y="40" width="140" height="56" rx="6" class="box"/>
+  <text x="586" y="62" text-anchor="middle">fader, balance</text>
+  <text x="586" y="80" text-anchor="middle" class="sub">mute, solo · meter</text>
+  <line x1="656" y1="68" x2="699" y2="68" class="wire" marker-end="url(#tr-arrow)"/>
+  <circle cx="714" cy="68" r="14" class="box"/>
+  <text x="714" y="73" text-anchor="middle">+</text>
+  <text x="714" y="106" text-anchor="middle" class="sub">master</text>
+  <text x="208" y="30" text-anchor="middle" class="sub">a test signal follows its gate</text>
+  <text x="395" y="30" text-anchor="middle" class="sub">bypassed: run into scratch</text>
+</svg>
+<figcaption>A track within a block. The probe (<code>EngineHandle::set_probe</code>) copies one chosen track's pre- and post-chain audio for comparing an effect's input and output.</figcaption>
+</figure>
+
+<ul>
+  <li>At equal times sequenced note-offs come first, then parameter changes, then sequenced note-ons; live notes keep the order they were played in, ahead of the parameter changes. The instrument gets the notes and its own parameters; each effect gets only its parameters.</li>
+  <li>A sequenced note on a key that an earlier sequenced note on the track still holds ends that note first (an off, then the on, at the same sample), as a keyboard would. Each sequenced event carries the tick its note is drawn on (<code>Event::note</code>) and the track keeps, per key, the note holding it (<code>HeldKeys</code>), so the earlier note's own off then ends nothing.</li>
+  <li>Live notes land at offset 0 of the next block, so an offline session that renders in pieces places them on exact samples.</li>
+  <li>A live note sent with <code>note_on_reported</code> or <code>note_off_reported</code> is reported back while the transport plays, for recording: a <code>PlayedNote</code> (track, key, velocity or none for an off) pushed onto a lock-free ring as the command is applied, with the tick it sounds on (the block's start, or the loop start when the playhead is about to wrap) and <code>elapsed</code>, the ticks played since Play, which the engine adds up block by block across loop wraps, seeks and tempo changes (also in <code>Playhead::elapsed</code>). A note's length is the difference of its on's and off's <code>elapsed</code>.</li>
+  <li>Stop, seek, loop wraps and changed patterns, clips or loop end sequenced notes. A change of tempo or time signature alone keeps them sounding and the playhead on its tick, so no event is skipped or repeated. Live notes sound until released, or until the track's source is replaced or <code>all_notes_off</code>.</li>
+  <li>A plugin with a <a href="#sidechains">sidechain</a> gets the sound of the track it listens to on its sidechain input, from the same block.</li>
+  <li>Bypassed plugins still process, into scratch buffers, so automation and voices stay current. A bypassed instrument is silent; a bypassed effect passes its input.</li>
+  <li>A failing <code>process</code> silences that plugin's block and counts in <code>EngineEvent::ProcessErrors</code>. A block holding NaN or infinite samples, from a plugin or a signal file, is silenced before it reaches the next plugin, the meters or the mixer, and reported as <code>EngineEvent::InvalidOutput</code> with the slot that made it.</li>
+  <li>Plugins get a CLAP transport each block: the tempo at the block's start, position in beats and seconds, bar, time signature (denominator always 4) and the loop.</li>
+</ul>
+
+<p class="note"><strong>nih-plug workaround.</strong> nih-plug applies a block's first event at sample 0, whatever its time. When the first event is later, <code>AudioProcessor::process</code> puts a transport event at sample 0 ahead of it, which keeps parameter changes sample-accurate.</p>
+
+<h2 id="host">Host layer</h2>
+
+<ul>
+  <li><strong>Discovery</strong> (<code>host::discovery</code>): the caller's directories first, then every entry of <code>$CLAP_PATH</code>, a <code>plugins</code> folder beside the executable and the platform's <a href="../tools.html#platforms">standard CLAP folders</a>, recursively. On macOS a <code>.clap</code> is a folder with the library inside. <code>locate</code> tries a slot's bundle hint before scanning.</li>
+  <li><strong><code>Bundle</code></strong> loads a <code>.clap</code> and lists its <code>PluginDescriptor</code>s; <code>instantiate(id)</code> creates a <code>PluginInstance</code> on the calling thread.</li>
+  <li><strong><code>PluginInstance</code></strong> (main thread):
+    <ul>
+      <li><code>ports</code>, and <code>kind</code>: instrument, effect or other, judged from the audio ports;</li>
+      <li><code>params</code> (id, name, module, range, default; stepped, enum, automatable, hidden, read-only, bypass; <code>ParamInfo::sanitized</code> makes the range finite and ordered with the default inside, whatever the plugin reports), <code>find_param</code> by id, name or module/name, <code>param_value</code>, <code>set_param</code>, <code>value_to_text</code>, <code>text_to_value</code>, <code>parse_param_value</code> (a number in range, else the plugin's text parser). Changes to an inactive plugin are flushed to it at once;</li>
+      <li><code>can_save_state</code>, <code>save_state</code>, <code>load_state</code>, <code>latency</code>, <code>activate</code>, <code>deactivate</code>;</li>
+      <li><code>open_gui</code>, <code>close_gui</code>, <code>gui_window_id</code>, and <code>poll</code>, which services callbacks, timers, the editor window and logs and returns <code>HostEvent</code>s.</li>
+    </ul>
+  </li>
+  <li><strong><code>AudioProcessor</code></strong> (audio thread): <code>process(left, right, events, transport)</code> in place, adapting mono plugins, or <code>process_keyed</code> with a key signal (<code>host::Key</code>: two channels and a gain each) for the plugin's sidechain input (<code>Ports::sidechain</code>: its first audio input besides the main one; silent otherwise); an effect without a usable main output passes its input on, an instrument without one is silent. It tracks the plugin's tail (<code>host::Tail</code>). <code>stop_processing</code> ends processing before it goes back to be deactivated.</li>
+  <li><strong>Libraries stay loaded</strong> until the process exits: plugins (Rust ones in particular) leave thread-exit destructors behind, and unloading their code first crashes the threads that used them. Loading the same path again reuses the library, so a plugin rebuilt while a host runs is picked up only after a restart. <code>host::dropped_while_active()</code> counts instances dropped without being deactivated; it should stay 0.</li>
+</ul>
+
+<p>Parameter values are CLAP plain values. nih-plug reports continuous parameters as 0..1 and stepped ones as 0..step count; <code>value_to_text</code> gives the display text.</p>
+
+<h3 id="editors">Editors</h3>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 132" role="img" aria-label="On Linux, on a KDE Wayland desktop, the Music Maker window is a native Wayland window. Opening a plugin's editor creates a separate X11 parent window through x11rb on XWayland, with its own X connection, and the plugin's editor embeds into it.">
+  <defs>
+    <marker id="ed-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="6" y="14" width="248" height="108" rx="10" class="lane"/>
+  <text x="18" y="34" class="key-text">Wayland</text>
+  <rect x="22" y="48" width="216" height="58" rx="6" class="box"/>
+  <text x="130" y="72" text-anchor="middle">Music Maker window</text>
+  <text x="130" y="90" text-anchor="middle" class="sub">eframe, native Wayland</text>
+  <line x1="238" y1="77" x2="321" y2="77" class="wire" marker-end="url(#ed-arrow)"/>
+  <text x="280" y="70" text-anchor="middle" class="sub">open_gui</text>
+  <rect x="322" y="14" width="452" height="108" rx="10" class="lane"/>
+  <text x="334" y="34" class="key-text">XWayland</text>
+  <rect x="338" y="44" width="420" height="68" rx="6" class="box"/>
+  <text x="352" y="64" class="sub">x11rb parent window, its own connection, polled without blocking</text>
+  <rect x="352" y="72" width="392" height="30" rx="4" class="box"/>
+  <text x="548" y="92" text-anchor="middle">plugin editor (nih-plug, baseview), embedded</text>
+</svg>
+<figcaption>On Linux nih-plug editors only embed into X11, so <code>open_gui</code> makes an X11 parent window with x11rb. On KDE Wayland it lives on XWayland beside the Music Maker window. Plugins that only offer floating editors get those.</figcaption>
+</figure>
+
+<p><code>open_gui</code> makes the parent window with the platform's own API, so it does not depend on the application's toolkit: <code>host::window</code> has one <code>ParentWindow</code> per platform (<code>x11.rs</code>, <code>win32.rs</code>, <code>cocoa.rs</code>) with the same few functions, and the editor is asked for that platform's CLAP window type. The Win32 and Cocoa windows belong to the thread that opens them. Music Maker's event loop serves them; in a program without one (<code>mm-render gui</code>) <code>poll</code> dispatches their messages itself. Only the X11 code has been run.</p>
+
+<p><code>close_gui</code> destroys the plugin's GUI, then waits (at most a second, polling the X11 window tree) until the editor's own window has left the parent before destroying the parent. baseview editors close on their own thread some time after being told to, tearing down their GL context first; destroying the parent at once pulls the window from under that context (<code>GLXBadDrawable</code> on quit).</p>
+
+<h2 id="driving">Driving the engine</h2>
+
+<pre><code>// The device fixes the sample rate, so pick it first.
+let plan = audio_out::OutputPlan::new(audio_out::OutputOptions::default())?;
+// 512-frame blocks and automation steps every 64 samples by default.
+let config = engine::EngineConfig {
+    plugin_dirs: vec![workspace.join("target/bundled")],
+    ..engine::EngineConfig::new(plan.sample_rate())
+};
+let (mut handle, engine) = engine::create(config);
+let mut output = plan.start(engine, audio_out::MasterGain::new(-12.0));
+// Relative paths refer to the song's folder: load resolves sampler kits' sample paths, and
+// resolve_paths test-signal files and bundle hints, on the copy the engine plays.
+let mut song = engine::song_files::load(&amp;song_path)?;
+let dir = engine::song_files::song_dir(&amp;song_path);
+let playable = |song: &amp;song::Song| {
+    let mut song = song.clone();
+    engine::song_files::resolve_paths(&amp;mut song, &amp;dir);
+    song
+};
+let report = handle.sync(&amp;playable(&amp;song))?; // report.errors: slots that failed
+
+// Every GUI frame:
+output.poll();                        // stream recovery
+let events = handle.poll();           // plugin events, errors, restarts
+let playhead = handle.playhead();     // sample, seconds, tick, bar/beat
+let levels = handle.master_meter();   // peak since last call, RMS ~300 ms
+handle.read_scope(&amp;mut scope_frames); // drain every frame
+handle.read_probe(&amp;mut probe_frames); // after handle.set_probe(Some(track))
+
+// After editing the song:
+handle.sync(&amp;playable(&amp;song))?;
+// Piano keys and MIDI:
+handle.note_on(track_id, key, velocity)?;
+handle.note_off(track_id, key)?;
+// Transport:
+handle.play()?; handle.stop()?; handle.seek(tick)?; handle.set_loop_enabled(on)?;
+// Knobs and editors:
+for param in handle.plugin(slot_id).unwrap().params() { /* id, name, range */ }
+handle.set_param(slot_id, param_id, value)?;
+handle.plugin_mut(slot_id).unwrap().open_gui("FM synth")?;
+// On HostEvent::RestartRequested:
+handle.restart_plugin(slot_id)?;
+// Saving: slots whose state cannot be stored keep their old one.
+if let Err(errors) = handle.store_plugin_states(&amp;mut song) { /* errors.slots() */ }
+// Kit paths inside the song's folder written relative; validates, then replaces atomically.
+engine::song_files::for_saving(&amp;song, &amp;song_path).save(&amp;song_path)?;
+// A saved state that did not load: the plugin runs with defaults, the slot keeps it.
+let why = handle.state_problem(slot_id); // Some(reason)
+handle.accept_plugin_state(slot_id);     // store the current settings over it instead
+// Quitting: unload(), wait_for_retirements(timeout) until pending_retirements() is 0,
+// then drop `output` (and the engine with it) before `handle`.</code></pre>
+
+<p>To record automation from a plugin's editor, use the <code>GestureBegin</code>, <code>ParamChanged</code> and <code>GestureEnd</code> events from <code>poll</code>. <code>ParamChanged</code> carries <code>previous</code>, the value the instance knew before: the audio thread passes on only the plugin's id and value (<code>processor::Report</code>), and <code>PluginInstance::poll</code> fills in the old value as it stores the new one. Music Maker's undo of knob turns is built on it.</p>
+
+<h3 id="sync">What <code>sync</code> does</h3>
+
+<p><code>sync</code> compares the song with what the engine already plays, matching tracks and slots by id, so call it after edits, not every frame. It fails only when the audio thread is not consuming commands or a command was lost; then call it again.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Change in the song</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>New track or slot</td><td>Built on the main thread, saved state applied, sent in</td></tr>
+    <tr><td>Saved state damaged or rejected</td><td>The plugin runs with its defaults, reported in <code>SyncReport</code>; the slot's saved state is kept and stored back until <code>accept_plugin_state</code></td></tr>
+    <tr><td>Removed track or slot</td><td>Editor closed, slot retired, freed in a later <code>poll</code></td></tr>
+    <tr><td>Effect reordered</td><td>Moved; the plugin keeps running with its state</td></tr>
+    <tr><td>Effect moved to another chain (a track's or the master's; same slot id and plugin id)</td><td>Its runtime box moves there (<code>TransferEffect</code>), so the plugin keeps running with its state, tail and open editor. Into a full chain or a track new in this sync it is built afresh instead</td></tr>
+    <tr><td>Different plugin id, or a changed test signal</td><td>The source or slot is replaced</td></tr>
+    <tr><td>Bypass, sidechain, volume, pan, mute, solo, master volume</td><td>A small command; nothing restarts</td></tr>
+    <tr><td>A sidechain that changes which tracks wait for which, or a new track</td><td>The render order is resent (<code>SetOrder</code>)</td></tr>
+    <tr><td>A sidechain naming a missing track, its own track or closing a loop (only in a song that skipped validation)</td><td>Reported in <code>SyncReport</code>; the sidechain hears silence where no order serves it</td></tr>
+    <tr><td>Tempo or time signature only</td><td>The song is resent; the playhead keeps its tick and sounding notes carry on</td></tr>
+    <tr><td>Patterns, clips, loop</td><td>The song is resent to the sequencer, which ends held sequenced notes</td></tr>
+    <tr><td>Plugin fails to load</td><td>Reported in <code>SyncReport</code> and <code>slot_error</code> (<code>SlotError::track</code> is <code>None</code> for a master slot); a silent instrument or a pass-through effect is left</td></tr>
+    <tr><td>More than 128 tracks or 32 effects in a chain</td><td>The rest are left out and reported</td></tr>
+  </tbody>
+</table></div>
+
+<p><strong>Moving an effect between chains.</strong> Before it puts each chain in order, <code>sync</code> finds effects that the song now has in another kept chain (<code>transfer_effects</code>) and sends <code>Command::TransferEffect</code>. The audio thread moves the <code>Box&lt;SlotRuntime&gt;</code> to the end of the target chain, within its reserved capacity, and <code>update_chain</code> then moves it to its index as for a reorder. The handle's slot and key maps do not change. A move that changes no events does not resend the sequencer, so sounding notes carry on.</p>
+
+<h2 id="master">Master bus</h2>
+
+<p>The song's <code>master</code> is an effect chain and a fader that the summed tracks run through (<code>MasterRuntime</code> on the audio thread). The handle mirrors it (<code>MasterMirror</code>) and syncs its chain with the same code as a track's (<code>update_chain</code>, addressing <code>Chain::Track</code> or <code>Chain::Master</code> in <code>InsertEffect</code>, <code>RemoveEffect</code> and <code>MoveEffect</code>). So master slots are created, kept by id, moved, bypassed, restarted, stored, reported (<code>slot_error</code>, <code>state_problem</code>) and retired like a track's; <code>unload</code> retires them too. Slot ids are unique across the tracks and the master, so commands that address a slot by id find master slots without knowing where they are. A missing master effect passes audio through. Master effects' tails count in <code>tail_frames</code>, so an export waits for a master reverb to ring out.</p>
+
+<h2 id="sidechains">Sidechains</h2>
+
+<p>A slot's <code>sidechain</code> names the track its plugin listens to (<a href="song-format.html#sidechain">song format</a>). The engine serves it within the block, with no delay, by rendering the tracks in an order where every track comes after the tracks its slots listen to: <code>Song::render_order</code>, a stable topological sort that otherwise keeps song order. The handle sends that order (<code>Command::SetOrder</code>, a list that goes back to be freed) whenever it changes or a track joins, and the audio thread rotates its track list into it without allocating. Rendering track <em>i</em>, the engine hands it the tracks before it (<code>split_at_mut</code>); a slot finds its key track among them by id and passes that track's buffers to <code>AudioProcessor::process_keyed</code>. Only after every track has rendered are they added to the master bus, without touching their buffers (the meter scales by the fader instead), so the master's effects can listen to any track too.</p>
+
+<p>The key is the track's sound after its effects. Before its fader (<code>SidechainTap::PreFader</code>, the default) it is the track's buffer as it is, whatever its mute and solo. After its fader (<code>PostFader</code>) it is the track as mixed: <code>sidechain_key</code> hands the plugin the same buffer with the track's per-channel fader, balance, mute and solo gains in a <code>host::Key</code>, and <code>AudioProcessor::process_keyed</code> applies them as it copies the key into the plugin's input, so no buffer is needed. Solo needs the whole block's view, so <code>BlockContext</code> carries <code>any_solo</code>. <code>Song::can_listen</code> says whether a slot may listen to a track without a loop, <code>Song::listeners</code> which slots listen to a track, and <code>Song::broken_sidechains</code> what validation refuses. A sidechain change is a <code>SetSidechain</code> command like a bypass change: the plugin keeps running.</p>
+
+<h2 id="latency">Latency compensation</h2>
+
+<p>A plugin that reports latency puts out its sound that many samples late. The engine makes up for it with delay lines, so that every track reaches the mix together and every sidechain hears its key in step with the sound it shapes. The main thread plans the delays (<code>latency.rs</code>); the audio thread only reads delay lines (<code>delay.rs</code>).</p>
+
+<ul>
+  <li><strong>What counts.</strong> The handle reads each plugin's latency when it activates it, when the plugin says it changed (<code>HostEvent::LatencyChanged</code>) and after a restart, which is how a running nih-plug plugin announces a new one. A bypassed plugin and one that did not load pass their input on at once and count as 0. Mute and solo change nothing, so layers exported one by one line up.</li>
+  <li><strong>The plan</strong> (<code>latency::plan</code>, a pure function) walks the tracks in render order and adds up each chain: instrument first, then the effects. Every track then waits for the latest one: its <code>delay</code> is the latest chain's latency less its own.</li>
+  <li><strong>Sidechains.</strong> A plugin's key should be as late as the plugin's own input. A key that is earlier is read late (<code>key_delay</code>). For a key that is later, the input waits in front of the plugin (<code>input_delay</code>), which makes the rest of that chain later too. An instrument has no input to hold back, so a later key stays later. The master bus's input is as late as the latest track, so its keys only ever wait.</li>
+  <li><strong>On the audio thread</strong> each track keeps the last second of its chain's output in a <code>History</code>. <code>mix_into</code> reads the track from it <code>delay</code> frames back, and the meter shows what joins the mix. <code>sidechain_key</code> reads a late key from the key track's history into a buffer of the listener. An input waits in a <code>Hold</code>, a fixed delay as long as the wait, which the handle allocates and sends, and the audio thread retires the one it replaces.</li>
+  <li><strong>Commands.</strong> <code>sync</code> plans at its end; <code>poll</code> plans again after a latency change. Only what changed is sent: <code>SetTrackDelay</code>, <code>SetKeyDelay</code>, <code>SetInputDelay</code>, the last two by the plugin instance's key. The mirrors remember what was sent. Without room in the queue nothing is sent and the next <code>poll</code> tries again.</li>
+  <li><strong>The output is late</strong> by <code>EngineHandle::output_latency</code>: the latest track's chain plus the master's. The transport runs that far ahead of what is heard. <code>track_latency</code> gives one track's chain.</li>
+  <li><strong>Limits.</strong> No delay is longer than one second (<code>MAX_COMPENSATION_SECONDS</code>); chains further apart stay that much apart. A changed delay jumps, which can click while playing. A live note is heard as late as the output is.</li>
+</ul>
+
+<h2 id="note-lanes">Note lanes in the sequencer</h2>
+
+<p><code>song::sequence::events_within</code> applies a pattern's <a href="song-format.html#note-lanes">note lanes</a> as it places notes in samples: it reads them at each note's drawn start (<code>Lane::value_at</code>), scales the velocity and adds the timing lane's milliseconds to the start and end. Tick ranges (<code>collect_ticks</code>) give the notes as drawn.</p>
+
+<ul>
+  <li>A moved note can sound up to 100&nbsp;ms from its drawn place, so the notes of patterns with a timing lane are looked for in a window widened by twice that. Each note's samples are computed the same way in every block, so consecutive blocks still see each event once.</li>
+  <li>Moved notes stay within <code>Bounds</code>, which the engine passes each block: <code>from</code>, the sample playback started from or last jumped to, and <code>looping</code>, the loop region while playback wraps. A note moved before <code>from</code>, or before the loop start when drawn inside the loop, starts there, keeping its length. Notes drawn at or after the loop end do not play while looping, so a note pulled earlier cannot sound just before the wrap.</li>
+  <li>Parameter events of a tick at or after the loop end do not play while looping either: the loop's rounded length can end a sample after the end tick's own sample.</li>
+  <li>A note whose end would fall on its start (shorter than a sample) is left out.</li>
+  <li><code>offline::render_song</code> runs on past the last clip by the longest delay a timing lane holds (<code>latest_note_delay</code>).</li>
+</ul>
+
+<h2 id="offline">Offline rendering</h2>
+
+<p><code>OfflineSession</code> drives a handle and an engine on one thread: <code>sync</code>, send notes or parameter changes, <code>render(frames)</code>, <code>render_tail</code>, <code>finish</code>. Commands take effect at the start of the next <code>render</code>, so scripted changes land on exact samples.</p>
+
+<ul>
+  <li><code>render_song</code> renders from tick 0 to the end of the last clip, ignoring the loop, then the tail: while any audible plugin still reports one, then until the output stays below −90&nbsp;dBFS for 2&nbsp;s, at most 30&nbsp;s (<code>TailOptions</code>), trimming the final silence to 0.1&nbsp;s. It first renders and drops as many frames as the output is late (<code>OfflineSession::skip_latency</code>), so the audio starts on the song's first frame whatever <a href="#latency">latency</a> its plugins have; loop renders do the same, and count the latency into how far a tail reaches. A scripted <code>OfflineSession</code> does not: its output is the engine's, late by <code>output_latency</code>.</li>
+  <li>A plugin's tail comes from its process status and the CLAP tail extension (<code>host::Tail</code>). A finite tail counts from when its input (audio for an effect, notes for an instrument) last went silent; an open one (held or releasing voices) lasts while reported; a failed block leaves none. <code>EngineHandle::tail_frames</code> gives the longest left.</li>
+  <li><code>RenderOptions::progress</code> takes an <code>Arc&lt;RenderProgress&gt;</code> that another thread reads (<code>fraction</code>, <code>in_tail</code>, <code>loop_pass</code>) and can <code>cancel</code>: the render then fails with &ldquo;cancelled&rdquo; at its next tenth-of-a-second chunk.</li>
+  <li><code>render_export</code> takes a <code>LoopExport</code>: <code>Off</code> for <code>render_song</code>, <code>Loop</code> or <code>IntroAndLoop</code> for a <a href="#loop-export">seamless loop</a> (the private <code>render_loop</code>). Music Maker's export and <a href="../tools.html#mm-render"><code>mm-render</code></a> are built on it, through <code>export_file::export</code>.</li>
+</ul>
+
+<h3 id="loop-export">Seamless loops</h3>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 248" role="img" aria-label="The render plays the intro, then the loop over and over, and keeps the last pass and a 20 ms head of the pass after it. The file holds the intro, the kept pass as the loop and one extra frame, with 20 ms crossfades at both joins.">
+  <defs>
+    <marker id="le-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="4" y="12" width="772" height="88" rx="10" class="lane"/>
+  <text x="16" y="32" class="key-text">Render: the loop, played over and over</text>
+  <text x="330" y="32" class="sub">until a pass repeats the one before, or the longest tail is covered</text>
+  <rect x="20" y="44" width="130" height="44" rx="6" class="box"/>
+  <text x="85" y="63" text-anchor="middle">intro</text>
+  <text x="85" y="79" text-anchor="middle" class="sub">to the loop start</text>
+  <rect x="160" y="44" width="130" height="44" rx="6" class="box"/>
+  <text x="225" y="71" text-anchor="middle">pass 1</text>
+  <rect x="300" y="44" width="130" height="44" rx="6" class="box"/>
+  <text x="365" y="71" text-anchor="middle">pass 2</text>
+  <text x="455" y="71" text-anchor="middle">…</text>
+  <rect x="480" y="44" width="130" height="44" rx="6" class="box"/>
+  <rect x="480" y="44" width="130" height="44" rx="6" class="key"/>
+  <text x="545" y="63" text-anchor="middle">pass N</text>
+  <text x="545" y="79" text-anchor="middle" class="key-text">kept</text>
+  <rect x="620" y="44" width="60" height="44" rx="6" class="box"/>
+  <text x="650" y="63" text-anchor="middle">head</text>
+  <text x="650" y="79" text-anchor="middle" class="sub">20 ms</text>
+
+  <line x1="85" y1="88" x2="403" y2="148" class="wire" marker-end="url(#le-arrow)"/>
+  <path d="M650,88 V114 H492 V148" class="wire" marker-end="url(#le-arrow)"/>
+
+  <rect x="4" y="128" width="772" height="112" rx="10" class="lane"/>
+  <text x="16" y="148" class="key-text">File</text>
+  <rect x="340" y="150" width="130" height="40" rx="6" class="box"/>
+  <text x="405" y="175" text-anchor="middle">intro</text>
+  <rect x="480" y="150" width="130" height="40" rx="6" class="box"/>
+  <rect x="480" y="150" width="130" height="40" rx="6" class="key"/>
+  <text x="545" y="166" text-anchor="middle">loop</text>
+  <text x="545" y="182" text-anchor="middle" class="key-text">the kept pass</text>
+  <rect x="614" y="150" width="26" height="40" rx="4" class="box"/>
+  <text x="627" y="174" text-anchor="middle" class="sub">+1</text>
+  <text x="405" y="210" text-anchor="middle" class="sub">last 20 ms fade into</text>
+  <text x="405" y="224" text-anchor="middle" class="sub">the pass's last 20 ms</text>
+  <text x="545" y="210" text-anchor="middle" class="sub">first 20 ms faded in</text>
+  <text x="545" y="224" text-anchor="middle" class="sub">from the head</text>
+  <text x="16" y="210" class="sub">WAV: loop points start and end at the</text>
+  <text x="16" y="224" class="sub">loop's edges; +1 copies its first frame</text>
+</svg>
+<figcaption>A loop export with an intro (<code>render_loop</code>, behind <code>render_export</code>). Ogg Vorbis and MP3 files end at the loop's end, without the extra frame (<a href="#export-file">below</a>).</figcaption>
+</figure>
+
+<p><code>render_loop</code> renders one pass of the loop (<code>export_loop_region</code>: the song's loop region, or else from 0 to the end of the last clip rounded up to a bar) that loops without a seam, with the loop's tails in it:</p>
+
+<ol>
+  <li>The engine plays the song with looping on, from the loop start (or from 0, for an intro), exactly as looping playback does: each pass's tails ring into the next, and held notes end at the wrap.</li>
+  <li>The intro (the frames up to the loop start) is taken first, then passes of <code>loop_samples</code> frames; <code>OfflineSession::take_output</code> hands each over, so only two are kept.</li>
+  <li>The number of passes covers the longest a tail may ring, plus one, at least two: the tail cap of <code>RenderOptions::tail</code> (30&nbsp;s), or the longest finite tail plugins report if longer (counted up to 120&nbsp;s). The render stops sooner when a pass repeats the one before within −90&nbsp;dBFS over its head, the frames the previous pass's tails can reach (at least the 2&nbsp;s silence window; the whole pass while a tail is open), since what plays later may never repeat (free-running LFOs). The last pass is kept.</li>
+  <li>Twenty milliseconds more are rendered: the head of the next pass, what really follows the kept pass. The kept pass's first 20&nbsp;ms are crossfaded from it, so the wrap is continuous even when passes never repeat exactly. An intro's last 20&nbsp;ms are crossfaded into the kept pass's last 20&nbsp;ms, which precede the loop start on every repeat. The fades are raised cosines whose gains sum to one: both sides render the same music, so equal-power gains would swell by up to 3&nbsp;dB.</li>
+  <li>One more frame follows the pass, a copy of its first. The loop points are <code>start</code> (the intro's length) and <code>end = start + loop length</code>.</li>
+</ol>
+
+<p><code>engine::wav::write_wav</code> writes 16-bit PCM (rounded and clipped) or 32-bit float, and with <code>LoopPoints</code> a <code>smpl</code> chunk before the data: one forward loop, its start and end in frames; <code>read_loop_points</code> reads it back. Godot's <em>Loop Mode: Detect From WAV</em> takes the first loop's start and end as they are; measured on Godot 4.7.2 with <code>AudioStreamPlayback.mix_audio</code>, a loop from <var>b</var> to <var>e</var> plays frames <var>b</var>+1 to <var>e</var> on each repeat, and an end at the file's length reads silence. So the end is written exclusive (not inclusive, as the <code>smpl</code> specification has it) and the frame at it repeats the loop's first; a sampler following the specification plays that frame twice per repeat.</p>
+
+<h3 id="export-file">Export files</h3>
+
+<p><code>export_file::export</code> renders a song with <code>render_export</code> and writes it; <code>export_file::write_export</code> is the writing half. It writes an <code>Export</code> (rendered audio and its loop) as an <code>ExportFormat</code>: <code>Wav(WavFormat)</code> through <code>write_wav</code>, <code>Vorbis { quality }</code> (0 to 10, default 6) or <code>Mp3 { vbr }</code> (V0 to V9, default V2) through <code>audio-encode</code>. It returns a <code>Written</code>: the audio as written, its loop, and a <code>GodotLoop</code> (<code>DetectFromWav</code>, or <code>Offset { millis, frame }</code>) whose <code>describe</code> gives the log's and mm-render's sentence. <code>ExportFormat</code> also has the menu's labels and hints, <code>clips</code> (16-bit WAV and MP3) and <code>check_sample_rate</code> (MP3 has only MPEG audio's nine rates, 8 to 48&nbsp;kHz, so mm-render checks before rendering).</p>
+
+<ul>
+  <li><strong>Encoding</strong> runs on the export's thread after the render. <code>write_export</code> calls the render's <code>RenderProgress::start_encoding</code> (the status bar's <em>encoding</em>, or <em>writing</em> for a WAV), and the encoders check <code>is_cancelled</code> between blocks of 4096 (Vorbis) or 8192 (MP3) frames.</li>
+  <li><strong>Part files.</strong> Every format is written to <code>&lt;path&gt;.part</code> (<code>part_path</code>) and renamed over the path once whole, unless cancelled by then; after an error or a cancel the part file is removed. A crash midway may leave a <code>.part</code> file, never a damaged export.</li>
+</ul>
+
+<p>Godot reads no loop points from Ogg Vorbis or MP3: it plays to the end of the file and seeks to the import's <em>Offset</em>. Measured on Godot 4.7.2:</p>
+
+<ul>
+  <li><strong>Both decoders are gapless</strong> and wrap on the exact frame every pass: the Ogg player stops at the last page's granule position; the MP3 player (minimp3) drops the LAME tag's delay and padding plus its 529-frame decoder delay. Output matches ffmpeg's decode within 2&times;10<sup>&minus;6</sup>, two frames late (resampler history).</li>
+  <li><strong>Offsets.</strong> A seek truncates offset × rate to a frame, in double precision for Ogg and from a 32-bit float (MP3's <code>loop_offset</code>), and the import dock snaps Offset to 0.001&nbsp;s. So <code>fit_for_godot</code> drops the WAV's extra frame (the file ends at the loop end) and pads an intro with silence up to the frame that the smallest whole-millisecond offset at or after the loop start lands on (<code>godot_offset</code>, <code>godot_landing</code>): at most a millisecond.</li>
+  <li><strong>MP3 seam context.</strong> Encoders code a file's first and last milliseconds against silence; on a loop of steady tones the MP3 seam's error was 7&nbsp;dB above the worst elsewhere, a click. <code>SeamContext</code> gives <code>encode_mp3</code> 1152 frames of what plays around the file when it loops (the loop's start after its end, and the loop's end before a file that starts with the loop; tiled for short loops); the encoder codes them and adds them to the LAME tag's delay and padding, updating the tag's CRC (<code>audio_encode::read_gapless</code> reads them back). The seam then measures within 3&nbsp;dB of the same wrap coded mid-file.</li>
+  <li><strong>No Vorbis context.</strong> Trimming context by granule position is valid Ogg, but after a seek libvorbis trims only within the last packet, so Godot would play extra frames on every later pass. The Vorbis seam measures 4 to 7&nbsp;dB above the same wrap mid-file on steady tones.</li>
+  <li><strong>16-bit input to LAME</strong>, rounded and clipped, as its own front end feeds it. Given float samples its VBR spent a quarter fewer bits on steady tones, with errors some 15&nbsp;dB larger. Vorbis gains nothing from it and gets floats.</li>
+  <li>Godot ignores Vorbis comments; the Ogg export still writes <code>LOOPSTART</code> and <code>LOOPLENGTH</code> (in frames) for other engines.</li>
+</ul>
+
+<p><strong>The <code>.import</code> file.</strong> After an Ogg Vorbis or MP3 file is in place, <code>write_export</code> sets Godot's loop for it (<code>godot_import::set_import_loop</code>) when Godot imports it: a folder at or above it holds <code>project.godot</code>, and none on the way holds <code>.gdignore</code> (this repository has one at its root). <code>loop</code> and <code>loop_offset</code> (<code>true</code> and the <code>GodotLoop</code>'s offset in seconds, or <code>false</code> and <code>0</code> without a loop) replace those two lines of the <code>[params]</code> section of <code>&lt;file&gt;.import</code>, every other byte kept (<code>with_params</code>; missing keys and a missing section are added). Without one, it writes the least Godot accepts, <code>[remap]</code> with the importer (<code>oggvorbisstr</code> or <code>mp3</code>) and type, and <code>[params]</code> with the two keys; Godot 4.7.2's <code>--import</code> completes it (uid, paths, the other params) and loads the stream with that loop and offset, as it does for an edited one (keeping its uid and hand-set params). Godot also reimports when only the <code>.import</code> changed: an export that writes the same bytes again still switches a loop turned off in the dock back on. A failure becomes <code>GodotImport::Failed</code>, not an error: the audio is written. <code>Written::godot_import</code> reports it; <code>godot_note</code> turns it and the <code>GodotLoop</code> into the log's and mm-render's sentence. WAV files' <code>.import</code> files are left alone.</p>
+
+<p><strong>Layers.</strong> <code>export_file::export_layers</code> writes a layered export for Godot's adaptive music: <code>layer_song</code> mutes the tracks of other layers (<code>Track::layer_name</code>; muted rather than removed, so every plugin runs and a sidechain before a fader still hears its track), <code>render_export</code> renders each layer of <code>Song::layers</code> (main first, then by name) with <code>RenderProgress::start_layer</code> telling the status bar which, and the renders are padded with silence to the longest (only tails differ: a loop's length and points come from the whole song's timing). All are rendered before anything is written, so a failed or cancelled render leaves the old files; then each goes through <code>write_export</code> as <code>&lt;name&gt;-&lt;layer&gt;.&lt;ext&gt;</code> (<code>layer_path</code>), <code>.import</code> included. Last, <code>&lt;name&gt;.tres</code>, an <code>AudioStreamSynchronized</code> naming each file by its <code>res://</code> path from the project root (<code>godot_project</code>, the same walk as the <code>.import</code> check; <code>project_of</code> refuses a folder outside a project), through a part file, with the header's <code>uid</code> kept from the file it replaces. Its text, in <code>layers.rs</code>'s module documentation, is what Godot 4.7.2 itself saves for such a resource (<code>type="AudioStream"</code> on each <code>ext_resource</code>).</p>
+
+<h3 id="signal-files">Test-signal files</h3>
+
+<p><code>SignalSource</code> decodes test-signal files (WAV, FLAC, MP3, Ogg Vorbis, AIFF) on the main thread with sampler-core's <code>decode_file_up_to</code>, which refuses a file longer than 2<sup>24</sup> frames at the engine rate (5.8 minutes at 48&nbsp;kHz) by its header or as soon as decoding passes that, and resamples linearly to the engine rate. <code>SignalFiles</code>, kept by the handle, remembers the last file loaded (path, rate, size, modification time) with a weak reference to its frames, which sources share: a level or gate change rebuilds the source without decoding again, while a changed file, or one no source plays any more, is decoded afresh.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p><code>host::fixture::test_plugins()</code> builds <code>test-plugins</code> with cargo on first use and links it as <code>target/test-plugins/tumeric-test-plugins.clap</code>, so <code>cargo test</code> works from a clean checkout. Tests measure the audio (onsets, pitch, levels) rather than compare samples.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Tests</th><th>Cover</th></tr></thead>
+  <tbody>
+    <tr><td><code>song/tests</code>, <code>song/src</code></td><td>The format page's and examples' songs and older files; tempo changes, labels, the master, note lanes, sidechains, layers and the last export round-tripping; plugin state checksums, damage and version 1 files; sequencing whatever the blocks and the tempo; notes and automation inside their clips</td></tr>
+    <tr><td><code>host/tests</code></td><td>A key reaching the sidechain input, threads that used a plugin exiting cleanly</td></tr>
+    <tr><td><code>engine/tests/rendering</code>: <code>mixing.rs</code></td><td>The mixer (volume, pan, solo, mute) and signal gates</td></tr>
+    <tr><td><code>effects.rs</code></td><td>Effects moving between tracks and the master with no plugin rebuilt and live settings kept</td></tr>
+    <tr><td><code>latency.rs</code></td><td>Tracks with different latency landing on the same sample, in a song and a loop render; the output's and a track's latency reported, a bypassed plugin counting for nothing; a key lined up with a later and an earlier input and on the master bus</td></tr>
+    <tr><td><code>timing.rs</code></td><td>Onsets on the tempo map's samples, also looping; mixer and tempo edits while playing not cutting notes; the playhead wrapping in a loop, also one shrunk or moved behind it</td></tr>
+    <tr><td><code>exports.rs</code></td><td>Loop exports' lengths, joins without steps and intros</td></tr>
+    <tr><td><code>engine/src</code></td><td>A song folder moved with its samples and its last export (<code>song_files</code>)</td></tr>
+    <tr><td><code>engine/tests/realtime.rs</code></td><td>No heap calls in <code>Engine::process</code>, also while probing, restarting, moving master effects, rerouting sidechains and applying note lanes</td></tr>
+    <tr><td><code>export-file/tests</code></td><td>Ogg Vorbis and MP3 decoded back with their length, pitch, level and stereo; seams within bounds at 44.1 and 48&nbsp;kHz, also on a loop shorter than the MP3 context</td></tr>
+    <tr><td><code>render/tests/end_to_end</code></td><td><code>mm-render</code>'s <code>note</code>, <code>effect</code> and <code>render</code> commands and each export format; Tumeric FM's saved state through the engine; reopened editors (need X: <code>cargo test -p render -- --ignored</code>)</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="gaps">Known gaps</h2>
+
+<ul>
+  <li>There is no low-latency monitoring, and toggling a bypass moves the other tracks (<a href="#latency">latency compensation</a>).</li>
+  <li>Tempo changes are steps; a ramp has to be written as many small steps.</li>
+  <li>Note expressions, polyphonic modulation and plugin note output are unused.</li>
+  <li><code>store_plugin_states</code> writes absolute bundle paths as hints.</li>
+  <li>Live and sequenced notes on the same key reach the plugin as one key: a note-off from either ends the note.</li>
+  <li>Master effects get no automation; lanes live in a track's patterns.</li>
+  <li>While looping, a note a timing lane moves past the loop end does not play, rather than wrapping round to the loop's start.</li>
+  <li>Automation leaves its last value in the plugin, and the plugin's state, saved with the song, then holds that value as the parameter's base.</li>
+  <li>nih-plug plugins allocate on the audio thread when one block brings them more than about 1000 events; the engine allows 1024 per track per block.</li>
+  <li>The checksum catches damaged state, not foreign state: a well-formed blob from another plugin or version can still abort a nih-plug plugin that loads it.</li>
+  <li>No automated test covers a plugin editor's own changes reaching <code>HostEvent::ParamChanged</code>, since synthetic pointer input does not reach editors on XWayland; it was checked by hand.</li>
+</ul>
+
+</main>
+</body>
+</html>

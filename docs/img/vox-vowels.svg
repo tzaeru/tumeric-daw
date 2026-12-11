@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="410" viewBox="0 0 720 410" role="img">
+<title>The vowels' first two formants for the table's adult man, a woman and a child</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="410" rx="6"/>
+<circle cx="79" cy="18" r="4" class="output-fill ring"/>
+<text x="94" y="22" class="" text-anchor="start">the table: an adult man</text>
+<circle cx="286" cy="18" r="4" class="hollow r1"/>
+<text x="301" y="22" class="" text-anchor="start">a woman, Gender +1: ×1.17</text>
+<circle cx="507" cy="18" r="4" class="hollow r3"/>
+<text x="522" y="22" class="" text-anchor="start">a child, Age −1: ×1.40</text>
+<clipPath id="clip0"><rect x="66" y="54" width="628" height="308"/></clipPath>
+<line x1="130.7" y1="58" x2="130.7" y2="358" class="grid"/>
+<text x="130.7" y="373" class="muted small" text-anchor="middle">3000</text>
+<line x1="265.8" y1="58" x2="265.8" y2="358" class="grid"/>
+<text x="265.8" y="373" class="muted small" text-anchor="middle">2000</text>
+<line x1="361.7" y1="58" x2="361.7" y2="358" class="grid"/>
+<text x="361.7" y="373" class="muted small" text-anchor="middle">1500</text>
+<line x1="496.8" y1="58" x2="496.8" y2="358" class="grid"/>
+<text x="496.8" y="373" class="muted small" text-anchor="middle">1000</text>
+<line x1="615.6" y1="58" x2="615.6" y2="358" class="grid"/>
+<text x="615.6" y="373" class="muted small" text-anchor="middle">700</text>
+<line x1="70" y1="74.5" x2="690" y2="74.5" class="grid"/>
+<text x="64" y="78.5" class="muted small" text-anchor="end">250</text>
+<line x1="70" y1="110.5" x2="690" y2="110.5" class="grid"/>
+<text x="64" y="114.5" class="muted small" text-anchor="end">300</text>
+<line x1="70" y1="167.3" x2="690" y2="167.3" class="grid"/>
+<text x="64" y="171.3" class="muted small" text-anchor="end">400</text>
+<line x1="70" y1="211.4" x2="690" y2="211.4" class="grid"/>
+<text x="64" y="215.4" class="muted small" text-anchor="end">500</text>
+<line x1="70" y1="277.9" x2="690" y2="277.9" class="grid"/>
+<text x="64" y="281.9" class="muted small" text-anchor="end">700</text>
+<line x1="70" y1="348.4" x2="690" y2="348.4" class="grid"/>
+<text x="64" y="352.4" class="muted small" text-anchor="end">1000</text>
+<text x="380" y="390" class="muted small" text-anchor="middle">F2 (Hz, log scale): front vowels on the left, back vowels on the right</text>
+<text x="70" y="50" class="muted small" text-anchor="start">F1 (Hz): open vowels lower</text>
+<polyline points="436.1,272.2 323.8,338.7" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="383.8" cy="303.2" r="3.5" class="hollow r1"/>
+<circle cx="323.8" cy="338.7" r="3.5" class="hollow r3"/>
+<polyline points="274.3,190.6 162,257.2" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="222" cy="221.6" r="3.5" class="hollow r1"/>
+<circle cx="162" cy="257.2" r="3.5" class="hollow r3"/>
+<polyline points="219.3,110.5 107,177.1" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="167" cy="141.5" r="3.5" class="hollow r1"/>
+<circle cx="107" cy="177.1" r="3.5" class="hollow r3"/>
+<polyline points="524.6,199.2 412.3,265.8" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="472.3" cy="230.2" r="3.5" class="hollow r1"/>
+<circle cx="412.3" cy="265.8" r="3.5" class="hollow r3"/>
+<polyline points="615.6,123.2 503.4,189.8" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="563.3" cy="154.3" r="3.5" class="hollow r1"/>
+<circle cx="503.4" cy="189.8" r="3.5" class="hollow r3"/>
+<polyline points="310.3,117 198.1,183.5" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="258" cy="148" r="3.5" class="hollow r1"/>
+<circle cx="198.1" cy="183.5" r="3.5" class="hollow r3"/>
+<polyline points="344.4,272.2 232.1,338.7" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="292.1" cy="303.2" r="3.5" class="hollow r1"/>
+<circle cx="232.1" cy="338.7" r="3.5" class="hollow r3"/>
+<polyline points="344.4,190.6 232.1,257.2" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="292.1" cy="221.6" r="3.5" class="hollow r1"/>
+<circle cx="232.1" cy="257.2" r="3.5" class="hollow r3"/>
+<polyline points="361.7,211.4 249.4,278" class="line ref thin" clip-path="url(#clip0)"/>
+<circle cx="309.4" cy="242.4" r="3.5" class="hollow r1"/>
+<circle cx="249.4" cy="278" r="3.5" class="hollow r3"/>
+<circle cx="436.1" cy="272.2" r="4" class="output-fill ring"/>
+<text x="444.1" y="266.2" class="title" text-anchor="start">a</text>
+<circle cx="274.3" cy="190.6" r="4" class="output-fill ring"/>
+<text x="282.3" y="184.6" class="title" text-anchor="start">e</text>
+<circle cx="219.3" cy="110.5" r="4" class="output-fill ring"/>
+<text x="227.3" y="104.5" class="title" text-anchor="start">i</text>
+<circle cx="524.6" cy="199.2" r="4" class="output-fill ring"/>
+<text x="532.6" y="193.2" class="title" text-anchor="start">o</text>
+<circle cx="615.6" cy="123.2" r="4" class="output-fill ring"/>
+<text x="623.6" y="117.2" class="title" text-anchor="start">u</text>
+<circle cx="310.3" cy="117" r="4" class="output-fill ring"/>
+<text x="318.3" y="111" class="title" text-anchor="start">y</text>
+<circle cx="344.4" cy="272.2" r="4" class="output-fill ring"/>
+<text x="352.4" y="266.2" class="title" text-anchor="start">ä</text>
+<circle cx="344.4" cy="190.6" r="4" class="output-fill ring"/>
+<text x="352.4" y="184.6" class="title" text-anchor="start">ö</text>
+<circle cx="361.7" cy="211.4" r="4" class="output-fill ring"/>
+<text x="369.7" y="205.4" class="title" text-anchor="start">@</text>
+</svg>

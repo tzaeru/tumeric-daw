@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric LA user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric LA pages">
+    <span class="component">Tumeric LA</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric LA: user guide</h1>
+
+<p class="lede">An instrument in the spirit of the Roland MT-32 and its linear arithmetic synthesis, the sound of late-80s Sierra adventures: short sampled-sounding attacks over plain synthesized waves, resonant filters, and detuned or ring-modulated pairs of partials. A CLAP instrument with stereo output, 16 voices, and a Legato mode with portamento.</p>
+
+<p>It is not an emulation: there is no Roland ROM data and there are no sample files. The plugin synthesizes its attacks and loops itself when it starts.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/la-synth-editor.png"><img src="../img/la-synth-editor.png" width="1562" height="710" alt="The Tumeric LA editor with the Fantasy Pad preset loaded: the preset bar in the header, the two pair boxes over four partial strips, each with Wave, Pitch, Filter and Amp groups, and a column on the right with LFO, Voice, Master and Vintage."></a>
+  <figcaption>The Fantasy Pad preset: a PCM bell strike (partial 1) over a saw that swells in (partial 2), with a square an octave up and the choir loop in pair 2. Click for full size.</figcaption>
+</figure>
+
+<h2 id="layout">How it is laid out</h2>
+
+<p>A patch is four <strong>partials</strong> in two <strong>pairs</strong>, 1+2 and 3+4. Each partial is a small synth voice, read top to bottom in its strip: a <a href="#wave">wave</a>, its <a href="#pitch">pitch</a>, a <a href="#filter">filter</a> (the TVF, time-variant filter) and an <a href="#amp">amplifier</a> (the TVA, time-variant amplifier), each with its own envelope. The box above each pair sets its <a href="#structures">structure</a>: how its two partials combine. The right-hand column holds what the whole patch shares: the <a href="#common">LFO, voice mode, master and Vintage</a>.</p>
+
+<ul>
+  <li><strong>A partial's switch</strong> fades it in or out over 10&nbsp;ms. A partial that is off is silent and costs nothing. Switched on during a held note, it starts as if the note had just been played on it; switched on after the key is up, it waits for the next note.</li>
+  <li>Knobs that do nothing in the current setting are dimmed but stay editable: pulse width on a PCM partial, the pitch and filter envelopes' times at zero depth, the second partial's pan in a ring structure, portamento in Poly, and the LFO while no partial takes vibrato or pulse width from it.</li>
+  <li>Knobs: drag up or down (<kbd>Shift</kbd> for fine steps), double-click or <kbd>Ctrl</kbd>-click to reset, scroll to step. Hover for a hint.</li>
+</ul>
+
+<figure class="screenshot bleed">
+  <a href="../img/la-synth-editor-ring.png"><img src="../img/la-synth-editor-ring.png" width="1562" height="710" alt="The editor with the Chime Bells preset: partial 2 off and dimmed, pair 2 set to Ring + dry, and partial 4's pan and the LFO dimmed, since nothing uses them."></a>
+  <figcaption>The Chime Bells preset: pair 2 rings two squares 2.89 times apart and keeps the lower one (Ring + dry, so partial 4's pan is unused and dimmed). Click for full size.</figcaption>
+</figure>
+
+<h2 id="presets">Presets</h2>
+
+<p>The <a href="../plugin-ui.html#preset-use">preset bar</a> in the header steps through, loads and saves presets; the project remembers which one is loaded. Its <strong>Init</strong> sets every control to its default: partial 1, a saw through a resonant low-pass with a filter envelope, and partial 2, the PCM breath on the attack; pair 2 (a square and a square an octave up) is off.</p>
+
+<p><strong>User presets</strong> are files in <code>$TUMERIC_LA_PRESETS</code>, else <code>$XDG_DATA_HOME/tumeric-daw/la-synth/presets</code>, else <code>~/.local/share/tumeric-daw/la-synth/presets</code>, named after the preset (<em>My Pad</em> becomes <code>my-pad.ron</code>). The editor rereads the folder each time it opens. A preset lists parameters by <a href="#ids">id</a> with plain values (milliseconds, percentages as 0–1, hertz, semitones, the volume as linear gain, choices by id); ids it leaves out take their defaults.</p>
+
+<p>The <strong>factory presets</strong> are starting points: pads and choirs, bowed and plucked strings, harpsichord, flutes, pipes and organ, brass, bass, and bells. Each file in <code>crates/la-synth/presets/</code> opens with a comment on how it is built, so they double as worked examples of the <a href="#recipes">recipes below</a>.</p>
+
+<h2 id="structures">Pairs and structures</h2>
+
+<ul>
+  <li><strong>Mix</strong>: both partials summed, each at its own pan. Two layers: a body and an attack, two detuned copies for width, an octave or a fifth for an organ.</li>
+  <li><strong>Ring</strong>: the first partial multiplied by the second, at the first partial's pan. Only the product is heard: the sums and differences of the two partials' frequencies, and neither input. Unless the interval is simple, these are inharmonic: bells, gongs, metallic and robotic sounds.</li>
+  <li><strong>Ring + dry</strong>: the product plus the first partial, at the first partial's pan. The plain tone stays and the ring adds a clangour over it.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-structures.svg" width="720" height="370" alt="Three spectra of two squares at 440 and 622 Hz: Mix has both notes and their harmonics, Ring only their difference, sum and smaller products, and Ring + dry the ring's peaks plus 440 Hz.">
+  <figcaption>Measured spectra of two squares a tritone apart in each structure. In Ring the two notes themselves are gone; their difference (182&nbsp;Hz) and sum (1062&nbsp;Hz) are the strongest products.</figcaption>
+</figure>
+
+<p>The product follows both partials' amplifier envelopes. A partial that is off counts as silence: in Ring it silences the pair, in Ring + dry it leaves the first partial alone, and the pair box says so. Changing the structure while notes sound crossfades over 10&nbsp;ms.</p>
+
+<h2 id="wave">Wave</h2>
+
+<p><strong>Source</strong> picks a <em>Synth</em> wave or a <em>PCM</em> wave.</p>
+
+<ul>
+  <li><strong>Synth: Square or Saw</strong>, both band-limited, so high notes stay clean. <strong>PW</strong> (pulse width) narrows them. The square's high part goes from half the cycle down to 3%, from hollow to thin and nasal. The saw's ramp is squeezed from the whole cycle down to 6% of it, resting at the bottom for the rest, which first fills out the low end and then thins and brightens it.</li>
+  <li><strong>PW Vel</strong> adds to the pulse width in proportion to velocity: at +50%, a full-velocity note gets 50% more, a soft one less. Negative values subtract instead.</li>
+  <li><strong>PW LFO</strong> swings the pulse width with the LFO, up to the whole range either way: the classic pulse-width-modulation chorus.</li>
+</ul>
+
+<p><strong>PCM</strong> plays one of the built-in waves: <em>transients</em> that play once, and <em>loops</em> that repeat while the note sounds.</p>
+
+<figure>
+  <img src="../img/la-pcm-set.svg" width="720" height="364" alt="Twelve small plots: the peak level of each of the nine transients, falling from an early peak over 0.25 s (flute chiff) to 1.5 s (bell strike), and 15 ms of waveform for each of the three loops.">
+  <figcaption>The PCM set as the plugin generates it: the peak level of each transient over its length, and a few cycles of each loop.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Wave</th><th>What it is</th><th>Use it for</th></tr></thead>
+  <tbody>
+    <tr><td>Breath</td><td>Band-passed noise swelling in over 25&nbsp;ms and dying away</td><td>The air at the start of flutes, pipes, voices and pads</td></tr>
+    <tr><td>Pluck</td><td>A plucked string at C4 that rings for about a second</td><td>Harps, guitars, plucked basses</td></tr>
+    <tr><td>Hammer</td><td>A felt thud and the slightly stretched partials of a struck string</td><td>Piano and clavinet attacks</td></tr>
+    <tr><td>Mallet</td><td>A marimba bar: modes at 1, 3.93 and 9.2 times the note, and a click</td><td>Marimba, xylophone, kalimba</td></tr>
+    <tr><td>Bow scrape</td><td>A rough saw shaken by noise, with rosin hiss</td><td>The bite at the start of strings</td></tr>
+    <tr><td>Brass blat</td><td>A burst of harmonics that brightens for 30&nbsp;ms while it rises onto pitch</td><td>Brass and horn attacks</td></tr>
+    <tr><td>Bell strike</td><td>A church bell's hum, prime, tierce, quint and nominal, with a clang</td><td>Bells, chimes, celesta</td></tr>
+    <tr><td>Flute chiff</td><td>Breath ringing at the note and its octave, with an overblown blip</td><td>Flutes, recorders, organ pipes</td></tr>
+    <tr><td>Thump</td><td>A sine sweeping down from 180 to 55&nbsp;Hz, and a soft click</td><td>Kicks, toms, the knock of a bass</td></tr>
+    <tr><td>Noise loop</td><td>White noise under 14&nbsp;kHz</td><td>Wind, surf, snares, breath that lasts</td></tr>
+    <tr><td>Choir loop</td><td>Three voices a few cents apart singing "ah"</td><td>Choirs and vocal pads</td></tr>
+    <tr><td>Buzz loop</td><td>A bright, nasal harmonic series</td><td>Reeds, strings and brass bodies, through the filter</td></tr>
+  </tbody>
+</table></div>
+
+<p>Each PCM wave is made at C4 and follows the key like a synth wave; set the pitch's Key to 0 to keep a thump or a breath at the same pitch on every key. High notes do not alias, even while the pitch glides. Changing the source or wave while a note sounds crossfades over 10&nbsp;ms; a PCM wave that comes in starts from its beginning.</p>
+
+<h2 id="pitch">Pitch</h2>
+
+<ul>
+  <li><strong>Coarse</strong> (±36 semitones) and <strong>Fine</strong> (±50 cents) tune the partial.</li>
+  <li><strong>Key</strong> is how far the pitch follows the keyboard, around C4: 100% is normal, 0% holds the partial's C4 pitch on every key, 50% makes an octave on the keyboard a tritone, and 200% two octaves.</li>
+  <li><strong>Vibrato</strong> is how far the LFO swings this partial's pitch, up to 200 cents either way.</li>
+  <li>The <strong>pitch envelope</strong> runs once per note. <strong>Env</strong> is how far it moves the pitch (±36 semitones), <strong>Env Atk</strong> how long it takes to get there in a straight line, and <strong>Env Dec</strong> how long it takes to fall back onto the note, fast at first and landing exactly at the set time. With no attack the note starts at the offset and falls: a positive depth is a blip from above (a pluck's snap, a tom), a negative one a scoop from below (a brass fall-in).</li>
+</ul>
+
+<p>Pitch bend (±2 semitones) and the master tune move every partial, whatever its Key.</p>
+
+<h2 id="filter">Filter (TVF)</h2>
+
+<p>A resonant 12&nbsp;dB/octave low-pass for each partial, with its own envelope.</p>
+
+<ul>
+  <li><strong>Cutoff</strong> (20&nbsp;Hz to 20&nbsp;kHz) is set for C4, at full velocity, with the envelope at rest. At 20&nbsp;kHz the filter is wide open.</li>
+  <li><strong>Res</strong> raises a peak at the cutoff and lowers the rest to make room for it: at 50% the cutoff is +3.8&nbsp;dB and everything below it −6.8&nbsp;dB; at 100%, which whistles, +10.5 and −13.5&nbsp;dB.</li>
+  <li><strong>Key</strong> moves the cutoff with the note: at 100% an octave per octave from C4, so every note keeps the same brightness; at 0% it stays put and high notes sound duller; up to 200%.</li>
+  <li><strong>Velocity</strong> darkens soft notes: at 100%, velocity 0 lowers the cutoff by four octaves, half velocity by two.</li>
+  <li><strong>Env</strong> is how far the envelope moves the cutoff at its peak, ±8 octaves. <strong>Attack, Decay, Sustain, Release</strong> work like the amplifier's attack, first decay, sustain and release; the drawing beside them shows the shape.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-tvf.svg" width="720" height="300" alt="Left: measured filter curves at a 1.1 kHz cutoff: flat below, 3 dB down at the cutoff and falling 12 dB per octave above at resonance 0; at 50 and 100 percent the passband is about 7 and 13 dB lower and the cutoff about 4 and 10 dB higher. Right: the cutoff of a note over 1.3 seconds as its envelope sweeps it: up to about 3.2 kHz at 50 ms, down to about 400 Hz by 0.45 s, then falling after the key goes up at 0.8 s.">
+  <figcaption>Left: measured curves at a 1.1&nbsp;kHz cutoff. Right: a 200&nbsp;Hz cutoff swept 4 octaves up by an envelope with a 50&nbsp;ms attack, a 400&nbsp;ms decay to 25% and a release when the key goes up at 0.8&nbsp;s, read from the brightness of noise through it.</figcaption>
+</figure>
+
+<p>A low cutoff with a few octaves of envelope and no sustain is the plucked "bwow" of synth basses and brass.</p>
+
+<h2 id="amp">Amplifier (TVA)</h2>
+
+<ul>
+  <li><strong>Level</strong>, <strong>Velocity</strong> (how much velocity scales the level) and <strong>Pan</strong> (constant power).</li>
+  <li>The envelope: <strong>Attack</strong> rises in a straight line to full level, <strong>Decay 1</strong> falls to the <strong>Break</strong> level, <strong>Decay 2</strong> moves on to <strong>Sustain</strong> (up or down), which holds while the key is down, and <strong>Release</strong> falls to silence. Each decay and the release is a curve that lands exactly on its target at the set time, 30&nbsp;dB short of it halfway. Times go up to 30&nbsp;s.</li>
+  <li><strong>Time Key</strong> shortens envelope times for higher notes, as on the MT-32: at 100% each octave above C4 halves them and each octave below doubles them, within five octaves. It speeds up the filter envelope by the same amount, so the timbre keeps pace with the level.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-tva.svg" width="720" height="410" alt="A measured envelope on linear and decibel scales: a straight rise to 1 in 80 ms, a curve down to the break level 0.5, a second curve down to the sustain level 0.25, a hold, and a release that reaches exactly zero at 1.15 s.">
+  <figcaption>A measured amplifier envelope: attack 80&nbsp;ms, decay 1 200&nbsp;ms to a break of 50%, decay 2 250&nbsp;ms to a sustain of 25%, release 400&nbsp;ms.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/la-time-key-follow.svg" width="720" height="280" alt="Time for a decay set to 400 ms to fall 30 dB, from C1 to C7, on a log scale: flat at 200 ms with Time Key 0; at 100 percent it halves per octave above C4, from 1.6 s at C1 to 25 ms at C7; 50 percent is half as steep.">
+  <figcaption>Measured: how long a 400&nbsp;ms decay takes to fall 30&nbsp;dB across the keyboard at three Time Key settings.</figcaption>
+</figure>
+
+<p>A fast first decay to a break is the accent of a piano or a plucked string, and a long second decay the ring that follows. A break above the sustain level gives a swell that sags; below it, a dip that recovers.</p>
+
+<h2 id="common">LFO, voice, master and Vintage</h2>
+
+<h3 id="lfo">LFO</h3>
+
+<p>One sine for the whole patch, run separately for each note. <strong>Rate</strong> is 0.1 to 20&nbsp;Hz; <strong>Delay</strong> fades it in over up to 5&nbsp;s after each note starts, so held notes start plain and bloom into vibrato. Each partial takes as much as its Vibrato and PW LFO knobs say. Tied notes in Legato keep the LFO running.</p>
+
+<p>With <strong>Sync</strong> on, Rate is a note value at the host tempo, from 1/1 to 1/32 with dotted and triplet values: a 1/16 vibrato is 5.3–6.7&nbsp;Hz at 80–100&nbsp;BPM. Each note still starts its own cycle; only the speed follows the tempo, tempo changes included, and it stays within 0.1–20&nbsp;Hz.</p>
+
+<h3 id="voice">Voice</h3>
+
+<ul>
+  <li><strong>Poly</strong> plays up to 16 notes at once. A key that is still sounding restarts its own voice; when all are busy, the quietest released note is reused first, then the oldest held one, without a click.</li>
+  <li><strong>Legato</strong> plays one note. A key pressed while another is held glides there in the <strong>Porta</strong> (portamento) time without restarting anything; letting it go glides back to the newest key still held. A detached note starts over on its own pitch. Changing the mode releases every note.</li>
+</ul>
+
+<h3 id="master">Master</h3>
+
+<p><strong>Volume</strong> (up to +6&nbsp;dB) starts at −12&nbsp;dB: four partials, sixteen voices and resonant peaks add up, and there is no limiter. <strong>Tune</strong> moves everything by ±100 cents.</p>
+
+<h3 id="vintage">Vintage</h3>
+
+<p>Brings in the era's converter as one amount, from clean at 0% to all of it at 100%:</p>
+
+<ul>
+  <li>a <strong>lower internal rate</strong>, from 48 down to 32&nbsp;kHz whatever the host's rate: anything above half the internal rate (16&nbsp;kHz at 100%) folds back into the audio band as inharmonic grit;</li>
+  <li><strong>fewer bits</strong>, 16 just above 0% down to 12 at 100%, without dither: quiet tails and low master volumes get grainy;</li>
+  <li>a <strong>gentle output low-pass</strong>, 12&nbsp;dB/octave, from 20&nbsp;kHz down to 10&nbsp;kHz.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-vintage.svg" width="720" height="520" alt="Three spectra of the buzz loop at C6 through Vintage at 0, 50 and 100 percent: at 100 percent the treble falls and harmonics above 16 kHz reappear folded between harmonics 12 and 16.">
+  <figcaption>Measured: the buzz loop at C6 through Vintage at 0, 50 and 100%.</figcaption>
+</figure>
+
+<p>Vintage works on the whole output, after the master volume. At 0% the output is the input exactly. The converter always runs half a millisecond behind (23 samples at 48&nbsp;kHz), at every amount; the plugin reports this to the host, which lines it up. For the other half of the MT-32 sound, put <a href="../effects/user-guide.html">Tumeric Effects</a>' Vintage Reverb and Chorus after it.</p>
+
+<h2 id="recipes">Reasoning about LA sounds</h2>
+
+<ul>
+  <li><strong>Attack plus body.</strong> The MT-32's trick, and the init patch: a PCM transient on one partial (Pluck, Hammer, Mallet, Brass blat, Bow scrape, Flute chiff, Breath) mixed with a synth wave on the other. Keep the transient's amplifier short (decay 1 of 100–300&nbsp;ms to a break of 0) and let the synth partial carry the sustain. The ear takes the attack as the instrument.</li>
+  <li><strong>Filtered bodies.</strong> A saw through a low cutoff with a filter envelope is brass or strings; a square with some pulse width a reed or a clarinet; a narrow pulse is nasal. Resonance at 30–50% gives the era's slightly vocal edge.</li>
+  <li><strong>Bells and metal.</strong> Ring two synth partials at a non-simple interval (Coarse +7 with Fine +15, or +6, or +11), give both a long decay with no sustain, and use Ring + dry to keep a fundamental under the clang. Or mix a Bell strike with a ringing square.</li>
+  <li><strong>Pads and choirs.</strong> The Choir or Buzz loop through a slowly opening filter, with a slow attack and delayed vibrato; detune pair 2 a few cents against pair 1 and pan the pairs apart for width.</li>
+  <li><strong>Detuned pairs.</strong> Two identical partials a few cents apart beat slowly, the cheapest chorus there is.</li>
+  <li><strong>Percussion.</strong> Thump with Key at 0 for kicks, the Noise loop with a short amplifier for snares and hats, Mallet or Bell strike for tuned percussion.</li>
+  <li><strong>Keyboard-tracked envelopes.</strong> Time Key at 30–60% makes plucked and struck sounds die faster up high, as acoustic instruments do.</li>
+</ul>
+
+<h2 id="playing">Playing</h2>
+
+<ul>
+  <li>Notes respond to velocity and pitch bend on every MIDI channel. The sustain pedal (CC 64) holds released notes in both modes. CC 123 releases all notes; CC 120 silences everything at once.</li>
+  <li>Knobs glide over 10&nbsp;ms, except times and rates, which apply at once.</li>
+  <li>With no note sounding, the synth costs nothing.</li>
+</ul>
+
+<h2 id="ids">Ranges and parameter ids</h2>
+
+<p>Songs refer to parameters by these ids, so they do not change. Partial parameters are <code>pN_</code> (N from 1 to 4), the group and the suffix below: <code>p2_tvf_cut</code> is partial 2's cutoff, <code>p1_pt_vib</code> partial 1's vibrato. Init values are given for partial 1, then partial 2, then partials 3 and 4 where they differ.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Wave (<code>wg_</code>)</th><th>Range</th><th>Init</th><th>Suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Switch</td><td>on, off</td><td>on; on; off</td><td><code>on</code> (no group)</td></tr>
+    <tr><td>Source</td><td>Synth, PCM</td><td>Synth; PCM; Synth</td><td><code>src</code></td></tr>
+    <tr><td>Wave</td><td>Square, Saw</td><td>Saw; Square; Square</td><td><code>wave</code></td></tr>
+    <tr><td>PCM</td><td>the PCM waves above</td><td>Breath</td><td><code>pcm</code></td></tr>
+    <tr><td>PW</td><td>0–100%</td><td>0%</td><td><code>pw</code></td></tr>
+    <tr><td>PW Vel</td><td>−100–100%</td><td>0%</td><td><code>pwv</code></td></tr>
+    <tr><td>PW LFO</td><td>0–100%</td><td>0%</td><td><code>pwl</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Pitch (<code>pt_</code>)</th><th>Range</th><th>Init</th><th>Suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Coarse</td><td>±36 semitones</td><td>0 (+12 on partial 4)</td><td><code>crs</code></td></tr>
+    <tr><td>Fine</td><td>±50 cents</td><td>0 (+6 on partial 4)</td><td><code>fine</code></td></tr>
+    <tr><td>Key</td><td>0–200%</td><td>100%</td><td><code>key</code></td></tr>
+    <tr><td>Vibrato</td><td>0–200 cents</td><td>0</td><td><code>vib</code></td></tr>
+    <tr><td>Env</td><td>±36 semitones</td><td>0</td><td><code>env</code></td></tr>
+    <tr><td>Env Atk, Env Dec</td><td>0–30 s</td><td>0, 100 ms</td><td><code>atk</code>, <code>dec</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Filter (<code>tvf_</code>)</th><th>Range</th><th>Init</th><th>Suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Cutoff</td><td>20 Hz – 20 kHz</td><td>500 Hz; 20 kHz; 2 kHz</td><td><code>cut</code></td></tr>
+    <tr><td>Res</td><td>0–100%</td><td>35%; 0%; 0%</td><td><code>res</code></td></tr>
+    <tr><td>Key</td><td>0–200%</td><td>50%; 0%; 100%</td><td><code>key</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>30%; 0%; 0%</td><td><code>vel</code></td></tr>
+    <tr><td>Env</td><td>±8 octaves</td><td>+3; 0; 0</td><td><code>env</code></td></tr>
+    <tr><td>Attack, Decay, Release</td><td>0–30 s</td><td>2, 500, 300 ms; 2, 300, 300 ms</td><td><code>atk</code>, <code>dec</code>, <code>rel</code></td></tr>
+    <tr><td>Sustain</td><td>0–100%</td><td>30%; 0%; 0%</td><td><code>sus</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Amp (<code>tva_</code>)</th><th>Range</th><th>Init</th><th>Suffix</th></tr></thead>
+  <tbody>
+    <tr><td>Level</td><td>0–100%</td><td>80%; 50%; 40% (30% on partial 4)</td><td><code>lvl</code></td></tr>
+    <tr><td>Velocity</td><td>0–100%</td><td>50%</td><td><code>vel</code></td></tr>
+    <tr><td>Pan</td><td>100L – C – 100R</td><td>C</td><td><code>pan</code></td></tr>
+    <tr><td>Attack</td><td>0–30 s</td><td>5 ms; 0; 5 ms</td><td><code>atk</code></td></tr>
+    <tr><td>Decay 1, Decay 2</td><td>0–30 s</td><td>300 ms, 2 s; 250 ms, 0; 200, 500 ms</td><td><code>dec1</code>, <code>dec2</code></td></tr>
+    <tr><td>Break, Sustain</td><td>0–100%</td><td>80, 60%; 0, 0%; 100, 100%</td><td><code>brk</code>, <code>sus</code></td></tr>
+    <tr><td>Release</td><td>0–30 s</td><td>300 ms; 100 ms; 200 ms</td><td><code>rel</code></td></tr>
+    <tr><td>Time Key</td><td>0–100%</td><td>0%</td><td><code>tkf</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Common</th><th>Range</th><th>Init</th><th>Id</th></tr></thead>
+  <tbody>
+    <tr><td>Pair structures</td><td>Mix, Ring, Ring + dry</td><td>Mix</td><td><code>st_12</code>, <code>st_34</code></td></tr>
+    <tr><td>LFO Rate</td><td>0.1–20 Hz</td><td>5 Hz</td><td><code>lfo_rate</code></td></tr>
+    <tr><td>LFO Sync</td><td>on, off</td><td>off</td><td><code>lfo_sync</code></td></tr>
+    <tr><td>LFO Rate, synced</td><td>1/1 (<code>1</code>), 1/2 (<code>2</code>), 1/4. (<code>4d</code>), 1/4 (<code>4</code>), 1/4T (<code>4t</code>), 1/8. (<code>8d</code>), 1/8 (<code>8</code>), 1/8T (<code>8t</code>), 1/16 (<code>16</code>), 1/16T (<code>16t</code>), 1/32 (<code>32</code>)</td><td>1/16</td><td><code>lfo_div</code></td></tr>
+    <tr><td>LFO Delay</td><td>0–5 s</td><td>500 ms</td><td><code>lfo_dly</code></td></tr>
+    <tr><td>Voice mode</td><td>Poly, Legato</td><td>Poly</td><td><code>vc_mode</code></td></tr>
+    <tr><td>Portamento</td><td>0–5 s</td><td>100 ms</td><td><code>vc_porta</code></td></tr>
+    <tr><td>Master volume</td><td>−inf – +6 dB</td><td>−12 dB</td><td><code>mst_vol</code></td></tr>
+    <tr><td>Master tune</td><td>±100 cents</td><td>0</td><td><code>mst_tune</code></td></tr>
+    <tr><td>Vintage</td><td>0–100%</td><td>0%</td><td><code>mst_vint</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>Hosts show names such as <em>P1 Cutoff</em>, <em>P2 Break Level</em> and <em>Pair 1+2 Structure</em>, grouped as <em>Partial N/Wave</em>, <em>Partial N/Pitch</em>, <em>Partial N/TVF</em> and <em>Partial N/TVA</em>. Choices are stored by id:</p>
+
+<ul>
+  <li>sources <code>synth</code>, <code>pcm</code>; waves <code>square</code>, <code>saw</code>; structures <code>mix</code>, <code>ring</code>, <code>ringdry</code>; voice modes <code>poly</code>, <code>legato</code>;</li>
+  <li>PCM waves <code>breath</code>, <code>pluck</code>, <code>hammer</code>, <code>mallet</code>, <code>bow</code>, <code>brass</code>, <code>bell</code>, <code>chiff</code>, <code>thump</code>, <code>noise</code>, <code>choir</code>, <code>buzz</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>

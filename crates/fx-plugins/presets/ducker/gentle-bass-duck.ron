@@ -1,0 +1,16 @@
+// Makes room for the kick without a pumping sound: on a bass, with the kick's track as the
+// sidechain, each kick (its lows below 150 Hz) dips the bass by 6 dB over 5 ms and lets it back
+// within about a tenth of a second, so the two stop masking each other and the bass still
+// sounds steady.
+(
+    format: 1,
+    name: "Gentle Bass Duck",
+    params: {
+        "threshold": -24,
+        "depth": 6,
+        "attack": 5,
+        "hold": 30,
+        "release": 120,
+        "key_filter": 150,
+    },
+)

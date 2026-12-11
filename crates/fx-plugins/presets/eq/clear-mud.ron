@@ -1,0 +1,15 @@
+// Clears the mud from pads, strings and reverbs so a mix stays airy: a low cut at 100 Hz, a broad
+// -3 dB bell at 300 Hz, a little air above 9 kHz, and 1 dB of output to make up.
+(
+    format: 1,
+    name: "Clear Mud",
+    params: {
+        "lowcut": 100,
+        "mid_hz": 300,
+        "mid_db": -3,
+        "mid_q": 1.0,
+        "high_hz": 9000,
+        "high_db": 1.5,
+        "out": 1,
+    },
+)

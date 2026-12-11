@@ -1,0 +1,19 @@
+// A giant, slow and booming: as large a mouth as the sliders make, a pitch near 80 Hz, a
+// heavy, slightly rough voice that takes its time and barely moves its melody.
+(
+    format: 1,
+    name: "Giant",
+    params: {
+        "ch_gender": -0.6,
+        "ch_depth": 1.0,
+        "ch_age": 0.0,
+        "ch_mood": "neutral",
+        "src_pitch": -5.0,
+        "src_tension": 0.6,
+        "src_breath": 0.1,
+        "src_rough": 0.15,
+        "sp_speed": 0.7,
+        "sp_expr": 0.7,
+        "sp_clarity": 0.6,
+    },
+)

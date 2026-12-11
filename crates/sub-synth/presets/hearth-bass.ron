@@ -1,0 +1,37 @@
+// A warm analog bass: a saw a few cents wide with a sine sub under it, through a resonant
+// 24 dB low-pass that its envelope opens a little on every note and that settles to a round
+// tone. Soft drive in front of the filter thickens it without fizz. Mono with a short glide;
+// Phantom keeps it on small speakers.
+(
+    format: 1,
+    name: "Hearth Bass",
+    params: {
+        "vc_mode": "mono",
+        "vc_glide": 25,
+        "src_saw": 0.8,
+        "src_sub": 0.5,
+        "src_det": 6,
+        "drv_amt": 0.3,
+        "drv_curve": "soft",
+        "hp_cut": 30,
+        "lp_cut": 520,
+        "lp_res": 0.25,
+        "lp_key": 0.5,
+        "lp_env": 2,
+        "lp_vel": 0.4,
+        "lp_atk": 2,
+        "lp_dec": 350,
+        "lp_sus": 0.3,
+        "lp_rel": 150,
+        "amp_atk": 3,
+        "amp_dec": 500,
+        "amp_sus": 0.8,
+        "amp_rel": 100,
+        "amp_vel": 0.35,
+        "ph_amt": 0.4,
+        "ph_spk": 180,
+        "eq_low": 1.5,
+        "eq_lowhz": 90,
+        "out_level": 0.23,
+    },
+)

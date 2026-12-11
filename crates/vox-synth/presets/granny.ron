@@ -1,0 +1,19 @@
+// A kindly old woman: her voice gone lower and breathier with the years, a slow tremble and
+// some creak, unhurried, and smiling.
+(
+    format: 1,
+    name: "Granny",
+    params: {
+        "ch_gender": 0.6,
+        "ch_depth": 0.0,
+        "ch_age": 0.75,
+        "ch_mood": "happy",
+        "ch_amount": 0.5,
+        "src_tension": 0.5,
+        "src_breath": 0.1,
+        "src_rough": 0.1,
+        "sp_speed": 0.95,
+        "sp_expr": 1.1,
+        "sp_clarity": 0.6,
+    },
+)

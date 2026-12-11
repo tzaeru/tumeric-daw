@@ -1,0 +1,19 @@
+// A whisper: breath through the mouth with the folds still, so the vowels are shaped noise.
+// Crisp, calm and a little louder at the output to sit level with the voiced presets.
+(
+    format: 1,
+    name: "Whisper",
+    params: {
+        "ch_gender": 0.0,
+        "ch_depth": 0.0,
+        "ch_age": 0.0,
+        "ch_mood": "neutral",
+        "src_tension": 0.4,
+        "src_breath": 1.0,
+        "src_rough": 0.0,
+        "sp_speed": 0.95,
+        "sp_expr": 0.6,
+        "sp_clarity": 0.8,
+        "out_level": 1.6,
+    },
+)

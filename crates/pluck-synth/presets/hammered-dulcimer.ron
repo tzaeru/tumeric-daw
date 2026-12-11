@@ -1,0 +1,26 @@
+// A hammered dulcimer: triple courses of steel strings a few cents apart, struck near the
+// bridge with light, fairly hard hammers. Steel is a little stiff, so the partials stretch.
+// The box rings brightly, the notes are never damped, and the many open strings shimmer along.
+(
+    format: 1,
+    name: "Hammered Dulcimer",
+    params: {
+        "exc_mode": "strike",
+        "exc_width": 0.4,
+        "exc_pos": 0.12,
+        "exc_vel": 0.7,
+        "str_decay": 5000,
+        "str_damp": 0.35,
+        "str_stiff": 0.00025,
+        "str_courses": 3,
+        "str_detune": 3,
+        "str_spread": 0.35,
+        "rel_ring": true,
+        "body_type": "box",
+        "body_amt": 0.7,
+        "sym_amt": 1.0,
+        "sym_root": "d",
+        "sym_set": "fifths",
+        "out_level": 0.56,
+    },
+)

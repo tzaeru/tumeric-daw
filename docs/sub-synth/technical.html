@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Sub works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sub pages">
+    <span class="component">Tumeric Sub</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Sub works</h1>
+
+<p class="lede">All DSP lives in <code>crates/sub-core</code>, built from Tumeric FM's band-limited waves, envelopes and voice handling and Tumeric Effects' filter, drive curves and EQ; <code>crates/sub-synth</code> maps parameters and note events and draws the editor. This page gives the algorithms and the reasons behind them; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 250" role="img" aria-label="One voice, left to right: Source, Drive, the high-pass, the low-pass and the Amp, with Phantom fed from the low-pass and adding its harmonics before the Amp; all voices are then summed into the level and the EQ. Two LFOs reach the source, the cutoff, the level and the pan.">
+  <defs>
+    <marker id="sub-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="sub-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+
+  <rect x="12" y="20" width="150" height="74" rx="6" class="box"/>
+  <text x="87" y="40" text-anchor="middle">Source</text>
+  <text x="87" y="57" text-anchor="middle" class="sub">sine · tri · saw · square</text>
+  <text x="87" y="72" text-anchor="middle" class="sub">one phase, mixed</text>
+  <text x="87" y="87" text-anchor="middle" class="sub">+ sub + noise</text>
+
+  <rect x="190" y="34" width="90" height="46" rx="6" class="box"/>
+  <text x="235" y="54" text-anchor="middle">Drive</text>
+  <text x="235" y="70" text-anchor="middle" class="sub">soft · warm · fold</text>
+
+  <rect x="308" y="34" width="100" height="46" rx="6" class="box"/>
+  <text x="358" y="54" text-anchor="middle">High-pass</text>
+  <text x="358" y="70" text-anchor="middle" class="sub">12 dB · res</text>
+
+  <rect x="436" y="34" width="110" height="46" rx="6" class="box"/>
+  <text x="491" y="54" text-anchor="middle">Low-pass</text>
+  <text x="491" y="70" text-anchor="middle" class="sub">12/24 dB · env</text>
+
+  <rect x="580" y="34" width="70" height="46" rx="6" class="box"/>
+  <text x="615" y="54" text-anchor="middle">Amp</text>
+  <text x="615" y="70" text-anchor="middle" class="sub">ADSR · pan</text>
+
+  <rect x="676" y="20" width="92" height="74" rx="6" class="box"/>
+  <text x="722" y="44" text-anchor="middle">Σ voices</text>
+  <text x="722" y="62" text-anchor="middle" class="sub">EQ</text>
+  <text x="722" y="78" text-anchor="middle" class="sub">level</text>
+
+  <rect x="436" y="118" width="214" height="46" rx="6" class="box"/>
+  <text x="543" y="138" text-anchor="middle" class="key-text">Phantom</text>
+  <text x="543" y="154" text-anchor="middle" class="sub">measures the fundamental, adds harmonics</text>
+
+  <line x1="162" y1="57" x2="189" y2="57" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="280" y1="57" x2="307" y2="57" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="408" y1="57" x2="435" y2="57" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="546" y1="57" x2="579" y2="57" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="650" y1="57" x2="675" y2="57" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="491" y1="80" x2="491" y2="117" class="key" marker-end="url(#sub-key)"/>
+  <polyline points="615,118 615,81" class="key" marker-end="url(#sub-key)"/>
+
+  <rect x="12" y="190" width="534" height="46" rx="6" class="box"/>
+  <text x="279" y="210" text-anchor="middle">LFO 1 · LFO 2</text>
+  <text x="279" y="226" text-anchor="middle" class="sub">two routes each: pitch, harmonics, pulse width, noise · cutoff · level, pan</text>
+  <line x1="87" y1="189" x2="87" y2="95" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="491" y1="189" x2="491" y2="165" class="wire" marker-end="url(#sub-arrow)"/>
+  <line x1="530" y1="189" x2="600" y2="81" class="wire" marker-end="url(#sub-arrow)"/>
+</svg>
+<figcaption>One voice. Phantom measures the low-pass's output and adds its harmonics before the amp, so they follow the amp envelope exactly. The level and the EQ act on the sum of every voice.</figcaption>
+</figure>
+
+<p>Per sample, <code>Synth::render</code> advances the shared controls (every ramp, the high-pass coefficients while they glide, and the free-running LFOs), lets every active voice add its stereo output and scales the sum by the level; after the block it runs the EQ and the speaker check over it. Within a voice, <code>Voice::render</code> runs:</p>
+
+<ol>
+  <li>the velocity ramp and both LFOs, giving the sample's <a href="#lfos">modulation</a>: a pitch offset, a cutoff offset, a level factor, a pan, and offsets to the pulse width, the harmonics and the noise;</li>
+  <li>the glide, then the note's frequency;</li>
+  <li>the source, one or two channels (two once <a href="#detune">Detune</a> asks for two copies);</li>
+  <li>the filter envelope, and the low-pass coefficients for this sample's cutoff (cached while it stands still);</li>
+  <li>per channel, the drive, the high-pass and the low-pass;</li>
+  <li><a href="#phantom">Phantom</a> on the mono sum of the filtered channels, if its amount is above zero;</li>
+  <li>the amp envelope, the velocity gain and the LFO level, and the pan, applied to the filtered signal plus Phantom's harmonics.</li>
+</ol>
+
+<p>A voice stays mono (one channel through the drive and filters, copied to both sides) until its source turns stereo, which halves its cost for the usual bass patch.</p>
+
+<h2 id="pitch">Pitch</h2>
+
+<pre><code>key     = the note's key, or the glide's position while gliding (semitones)
+        + 12 · Octave + pitch bend · Bend
+note_hz = 440 · 2^((key + LFO pitch − 69) / 12)</code></pre>
+
+<p>Glide is fm-core's constant-time portamento in semitones, in mono and legato only. Pitch bend glides over 10&nbsp;ms like every continuous value. The low-pass's key tracking uses <code>key</code>, so it follows the glide, the octave and the bend but not the vibrato.</p>
+
+<h2 id="source">The oscillator</h2>
+
+<p>Sine, triangle, saw and square read <strong>one phase</strong>, advanced by <code>note_hz / sample_rate</code> each sample, and are summed by their levels. The triangle, saw and square are fm-core's band-limited waves (<code>fm_core::parts::periodic</code>: PolyBLEP steps for the saw and the pulse, PolyBLAMP corners for the triangle, see <a href="../fm-synth/technical.html">Tumeric FM's technical page</a>). fm-core draws every wave with its fundamental in phase with a sine, so the mix of any two waves is one stable waveform and their fundamentals add: half triangle and half square has the fundamental of both together, not a cancelled one. The mix is not normalised.</p>
+
+<p>The <strong>pulse width</strong> knob maps onto fm-core's pulse shape, which narrows exponentially from 50&nbsp;% to 1&nbsp;% (<code>width = 0.5 · 0.02^shape</code>), so <code>shape = ln(2 · width) / ln(0.02)</code>. The knob runs from 50&nbsp;% to 10&nbsp;%; LFO modulation can narrow it to 5&nbsp;%. The pulse is AC-coupled (its DC is removed), so narrowing it does not shift the level.</p>
+
+<figure>
+  <img src="../img/sub-waves.svg" width="720" height="230" alt="Two cycles each of three mixes: a sine at Harmonics 50 %, a softened saw; half triangle and half square; and a saw at 80 % riding on a sub at 50 % an octave down.">
+  <figcaption>Two cycles of three mixes from <code>sub_core::waveform</code>, at the level they leave the source: a sine at Harmonics 50&nbsp;%; half triangle and half square, whose fundamentals add (peak 1.0); a saw at 80&nbsp;% with the sub at 50&nbsp;% an octave down, which makes every second cycle different.</figcaption>
+</figure>
+
+<h3 id="harmonics">The sine's harmonics</h3>
+
+<p><em>Harmonics</em> gives the sine every harmonic that fits below the band limit, each <code>a</code> times the level of the one below, summed in closed form with Moorer's discrete summation formula (<code>harmonic_sine.rs</code>):</p>
+
+<pre><code>Σ_{k=1}^{M} a^(k−1) · sin(kθ) = (sin θ − a^M · (sin((M+1)θ) − a · sin(Mθ))) / (1 + a² − 2a · cos θ)
+
+a      = 0.85 · Harmonics              0 is a pure sine; 0.85 falls 1.4 dB a harmonic
+x      = 0.4 · sample_rate / note_hz   how many harmonics fit below 0.4 · sample rate
+M      = ⌊x⌋
+out    = (sum + (x − M) · a^M · sin((M+1)θ)) / √(Σ a^(2(k−1)) + ((x − M) · a^M)²)</code></pre>
+
+<p>Two sine-and-cosine evaluations a sample (of <code>θ</code> and of <code>Mθ</code>; <code>sin((M+1)θ)</code> follows by angle addition), however many harmonics there are: a bass note at 41&nbsp;Hz gets hundreds for the cost of a few. The sum is divided by its RMS, so every setting of the knob is as loud as the plain sine. The harmonic that would fit next fades in by how close it is to fitting (<code>x − M</code>), so the count changes without a step while the pitch glides or bends. With the band limit at 0.4 of the sample rate that next harmonic stays below Nyquist whenever four or more fit, which is every note below a tenth of the sample rate; nothing aliases.</p>
+
+<p>At full Harmonics the spectrum is brighter than a saw's in the low harmonics (a saw falls 6&nbsp;dB per octave, this 1.4&nbsp;dB per harmonic) and darker high up, which reads as a full, round tone. Every harmonic is used, not only octaves (2×, 4×, 8×): without the third and fifth the sine would sound like a hollow organ stop rather than a fuller sine.</p>
+
+<figure>
+  <img src="../img/sub-harmonics.svg" width="720" height="250" alt="Three stem plots of the sine's first 16 harmonics on A2, at Harmonics 25, 50 and 100 %, each over a saw's harmonics as grey marks: the harmonics fall 13.5, 7.4 and 1.4 dB a step.">
+  <figcaption>Measured on A2 through the synth: at Harmonics 25, 50 and 100&nbsp;% (<code>a</code> = 0.21, 0.43 and 0.85) each harmonic is 13.5, 7.4 and 1.4&nbsp;dB below the one beneath it, a straight line in decibels; a saw's (marks) falls 6&nbsp;dB per octave, from −6&nbsp;dB at the 2nd to −24&nbsp;dB at the 16th.</figcaption>
+</figure>
+
+<h3 id="sub-noise">Sub and noise</h3>
+
+<p>The <strong>sub</strong> is a plain sine at half or a quarter of the note frequency, reading a phase that starts with the note's, so the sub and the waves are locked. It is mono and centred, and never detuned: low frequencies stay in phase on both channels.</p>
+
+<p>The <strong>noise</strong> is pink: white noise through Paul Kellet's economy filter, three one-poles at 16&nbsp;Hz, 264&nbsp;Hz and 3.9&nbsp;kHz plus a little of the white. The published coefficients are for 44.1&nbsp;kHz; the poles are recomputed for the actual rate and each gain scaled to keep its one-pole's DC gain, so the slope holds at every rate (within ±1.5&nbsp;dB per octave band from 62&nbsp;Hz to 16&nbsp;kHz, measured at 44.1, 48 and 96&nbsp;kHz). Its RMS at full level is 0.34, under a full-scale saw's 0.58, since noise sounds louder than a tone of the same RMS.</p>
+
+<h3 id="detune">Detune</h3>
+
+<p>Above 0 cents the waves (not the sub or the noise) play as two copies, one <code>Detune / 2</code> flat and one as sharp, panned apart:</p>
+
+<pre><code>s     = 0.6 · min(1, Detune / 8 ct)              spread either side of the centre
+g     = 0.5 · (1 + (√2 − 1) · s / 0.6)           0.5 in step, 1/√2 fully spread
+left  = g · (flat · (1 + s) + sharp · (1 − s)) + sub + noise
+right = g · (flat · (1 − s) + sharp · (1 + s)) + sub + noise</code></pre>
+
+<p>Two copies that drift apart lose 3&nbsp;dB on average against two in step; <code>g</code> makes that up as the spread grows. The second copy starts from the first one's phase the moment it is needed, so it fades in without a click, and every note starts with both copies in step: each attack has its full fundamental, which keeps a detuned bass even from note to note. Once a note has two copies it keeps them until it restarts, even if Detune returns to 0 (they then stay a fixed phase apart).</p>
+
+<h2 id="drive">Drive</h2>
+
+<p>The drive sits between the source and the filters, one per voice and channel, so chords do not intermodulate and the low-pass smooths what the curve adds (<code>drive.rs</code>). It uses fx-core's waveshaping curves with first-order antiderivative anti-aliasing (<a href="../effects/technical.html">Tumeric Drive</a>), the same recipe as Tumeric Hybrid's filter drive:</p>
+
+<pre><code>g       = 16^Amount                   Soft and Warm; Fold uses 6^Amount
+shaped  = curve(g · x) / tanh(g)      Fold is not scaled
+aligned = (x[n] + x[n−1]) / 2         the clean signal, half a sample late like the curve
+out     = aligned + Amount · (shaped − aligned)</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Curve</th><th>fx-core curve</th><th>Character</th></tr></thead>
+  <tbody>
+    <tr><td>Soft</td><td><code>Soft</code>: tanh</td><td>Symmetric, odd harmonics: rounder and fuller, then compressed</td></tr>
+    <tr><td>Warm</td><td><code>Tube</code>: tanh, the negative half saturating at half the level</td><td>Asymmetric: even harmonics, strongest in the knob's lower half</td></tr>
+    <tr><td>Fold</td><td><code>Fold</code>: sin</td><td>Past full scale the wave folds back: metallic, for textures</td></tr>
+  </tbody>
+</table></div>
+
+<p>The gain is exponential in the amount so that the lower half of the knob is gentle saturation. On a full-scale sine, Soft's third harmonic comes up to −34&nbsp;dB at 15&nbsp;%, −24&nbsp;dB at 30&nbsp;% and −17&nbsp;dB at 50&nbsp;%; Warm has the same odd harmonics plus a second harmonic of about −30&nbsp;dB from 15&nbsp;% up, an octave of body rather than an edge. It does not grow further: driven hard, both halves of any curve flatten into a square-like wave whose two levels differ, and an asymmetry in level alone gives DC, not even harmonics. The Warm curve's DC is removed by the high-pass, which never goes below 10&nbsp;Hz.</p>
+
+<h2 id="filters">Filters</h2>
+
+<p>Both filters are fx-core's topology-preserving state-variable filter (Simper and Zavalishin's trapezoidal form), stable while the cutoff moves every sample. Resonance 0 to 1 maps to Q evenly in octaves from the Butterworth value (no peak) to 24, just short of self-oscillation (<code>fx_core::svf::resonance_to_q</code>).</p>
+
+<p>The <strong>high-pass</strong> is one 12&nbsp;dB stage. It has no key tracking or modulation, so its coefficients are the same for every voice and are computed once per sample in the shared controls, only while its cutoff or resonance glides. Resonance on it gives the low end a bump just above the cutoff.</p>
+
+<p>The <strong>low-pass</strong> is one stage (12&nbsp;dB) or two in series (24&nbsp;dB, the first Butterworth, the second carrying the resonance: as flat as the 12&nbsp;dB one without it, with a peak up to 5&nbsp;dB lower). Its cutoff is worked out in octaves every sample:</p>
+
+<pre><code>octaves = log2(Cutoff) + Key · (key − 60) / 12             the knob is the cutoff at C4
+        + Env · envelope · (1 − Velocity · (1 − velocity))
+        + LFO cutoff
+cutoff  = 2^octaves, clamped to 10 Hz … 0.9 · Nyquist</code></pre>
+
+<p>Each voice caches its coefficients and recomputes them only when the cutoff or resonance actually changed, which during a moving envelope is every sample. Switching to 24&nbsp;dB clears the second stage, which kept stale state while it was unused.</p>
+
+<p><code>sub_core::filter_response_db</code> gives both filters' gain at rest (the envelope and the LFOs at zero) for a key, for the editor's curve; it is the analog prototype at the prewarped frequency, which the trapezoidal filter matches exactly.</p>
+
+<figure>
+  <img src="../img/sub-filters.svg" width="720" height="280" alt="Gain from 20 Hz to 20 kHz at C4 for four settings: Init; a 24 dB low-pass at 800 Hz with a +15 dB resonant peak; a 12 dB low-pass at 3 kHz over a high-pass at 120 Hz with a +15 dB peak there; and Pine Wind's band, peaking +10 dB at 1.1 kHz.">
+  <figcaption><code>filter_response_db</code> at C4 for four settings: the init patch (+1.1&nbsp;dB at 1.6&nbsp;kHz); a 24&nbsp;dB low-pass at 800&nbsp;Hz with Resonance 70&nbsp;% (+14.7&nbsp;dB at its cutoff); a 12&nbsp;dB low-pass at 3&nbsp;kHz after the high-pass at 120&nbsp;Hz with Resonance 60&nbsp;% (+15.4&nbsp;dB at 121&nbsp;Hz); and Pine Wind's band between the two (+9.7&nbsp;dB at 1.07&nbsp;kHz).</figcaption>
+</figure>
+
+<h2 id="amp">Amp, envelopes and how voices end</h2>
+
+<p>The amp and filter envelopes are fm-core's ADSR: a linear attack, then exponential decay and release that fall 60&nbsp;dB in their set times and land exactly on their targets, every stage starting from the current level so a retrigger never jumps. The amp gain is</p>
+
+<pre><code>gain = envelope · (1 − Velocity · (1 − velocity)) · LFO level</code></pre>
+
+<p>Because the amp comes after the filters and Phantom, the voice is exactly silent the moment its amp envelope finishes, and it ends then; nothing rings on. Voice allocation, stealing (the quietest released voice, else the oldest), retriggering a sounding voice without a click, the sustain pedal and the held-key stack for mono and legato are fm-core's, used as Tumeric Hybrid uses them.</p>
+
+<h2 id="lfos">LFOs</h2>
+
+<p>Each LFO is a phase in cycles and two random levels, the current cycle's and the one before (<code>lfo.rs</code>). Its value is −1 to 1:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Wave</th><th>Value at phase p</th></tr></thead>
+  <tbody>
+    <tr><td>Sine</td><td><code>sin(2πp)</code></td></tr>
+    <tr><td>Triangle</td><td>0 at the start, rising to 1 at a quarter cycle</td></tr>
+    <tr><td>Saw</td><td>falling from 1 to −1 over the cycle; a negative depth makes it rise</td></tr>
+    <tr><td>Square</td><td>1 for the first half, −1 for the second</td></tr>
+    <tr><td>Random</td><td>a new random level each cycle</td></tr>
+    <tr><td>Drift</td><td>a glide from the previous cycle's random level to this one's, along an S-curve</td></tr>
+  </tbody>
+</table></div>
+
+<p>The square's edges, the saw's reset and the random steps move over 2&nbsp;ms instead of jumping (<code>edge = rate · 2 ms</code> cycles), so a square on the level or a random walk on the pan never clicks. The rate is in hertz, or with Sync one cycle per division at the host tempo. With <strong>Key sync</strong> each voice runs its own LFO from phase 0 (re-started on a retrigger); without it every voice reads one free-running LFO in the shared controls, so all notes move together. The <strong>fade</strong> scales the depth by <code>t² (3 − 2t)</code> with <code>t</code> the time since the note started over the fade time: it lingers near zero and then rises, so there is no separate delay.</p>
+
+<figure>
+  <img src="../img/sub-lfo-waves.svg" width="720" height="300" alt="Three cycles of each LFO wave, from −1 to 1: Sine and Triangle start at 0 and rise, Saw falls from 1 to −1, Square is 1 then −1, Random holds one level per cycle, and Drift glides into each of those levels.">
+  <figcaption>Measured through the synth: LFO 1 at 2&nbsp;Hz with key sync, on Level at depth 1, on a sine at A6. Every 2&nbsp;ms the note's RMS level relative to the same note without the LFO is <code>(1 + v) / 2</code>, which gives <code>v</code>. Random and Drift drew the same random levels.</figcaption>
+</figure>
+
+<p>Each LFO has two routes, a target and a depth from −1 to 1. Routes add up, from both LFOs:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Target</th><th>At depth d and LFO value v</th></tr></thead>
+  <tbody>
+    <tr><td>Pitch</td><td><code>+ 12 · d · v</code> semitones</td></tr>
+    <tr><td>Cutoff</td><td><code>+ 4 · d · v</code> octaves on the low-pass</td></tr>
+    <tr><td>Level</td><td><code>× 1 − |d| · (1 − v · sign d) / 2</code>: full at the LFO's peak (its trough for a negative depth), down by <code>|d|</code></td></tr>
+    <tr><td>Pan</td><td><code>+ d · v</code>, −1 left to 1 right, constant power with both sides at unity in the centre</td></tr>
+    <tr><td>Pulse width</td><td><code>+ 0.4 · d · v</code>, clamped to 5 % … 50 %</td></tr>
+    <tr><td>Harmonics</td><td><code>+ d · v</code> on the Harmonics knob, clamped to 0 … 1</td></tr>
+    <tr><td>Noise</td><td><code>+ d · v</code> on the noise level, clamped to 0 … 1: gusts</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="phantom">Phantom</h2>
+
+<p>Phantom adds harmonics of each low note in the band a small speaker plays (<code>phantom.rs</code>; the <a href="user-guide.html#phantom">user guide</a> says what for). It relies on the missing-fundamental effect: the ear hears a note's pitch from its harmonics when the fundamental is missing, which organ builders use for "resultant" bass stops.</p>
+
+<p>Bass enhancers made as effects derive their harmonics with a distortion, which also intermodulates everything else in the signal. A synth knows each voice's exact pitch and phase, so here the harmonics are clean sines locked to the oscillator. How much to add comes from a model of the speaker: a 24&nbsp;dB Butterworth high-pass at <em>Speaker</em>, the same filter the speaker check plays through. At full Amount the harmonics give back, through that speaker, exactly the energy it takes from the note's fundamental:</p>
+
+<pre><code>H²(f)    = r⁸ / (1 + r⁸),  r = f / Speaker         the share of a sine's energy the speaker passes
+A        = k · √(band² + low²)                     a band-pass at the note, Q 3 (k = 1/3), on the filtered signal
+level    = one-pole smoothing of A at a quarter of the note frequency
+w_note   = √(1 − H²(note_hz)), faded to 0 between 1.5 and 2 × Speaker
+w_n      ∝ band(n · note_hz / Speaker) / √n,        n = 2 … 16, below 0.45 · sample rate,
+           scaled so that Σ w_n² · H²(n · note_hz) = 1
+φ_n      = −2π · Σ_{l&lt;n} (n − l) · w_l²            Schroeder's phases
+phantom  = Amount · w_note · level · Σ w_n · sin(n · θ + φ_n)      θ the oscillator's own phase</code></pre>
+
+<p><strong>The level.</strong> At its centre a state-variable band-pass's band and low outputs are equal in size and a quarter cycle apart, so together they give the amplitude of the note's fundamental with no ripple from the fundamental itself; the smoothing takes out what leaks through from the second harmonic or a sub. The detector runs on the drive's and filters' output, so the harmonics follow the fundamental that is actually there: close the low-pass below the note and there is nothing to imply.</p>
+
+<p><strong>How much.</strong> The speaker takes the share <code>1 − H²</code> of the fundamental's energy, so the harmonics carry that much: nearly all of it from an octave below Speaker down (<code>w_note</code> 0.998), half at Speaker (0.71), a little just above it (0.43 at 1.2 × Speaker), fading to nothing between 1.5 and 2 × Speaker so that no note is touched from there up. Their weights are scaled for what the speaker passes of them in turn, so the energy that comes through is exactly the energy lost. Played on a full-range speaker the harmonics are an addition: at full Amount the lowest notes get up to 3&nbsp;dB louder there.</p>
+
+<p><strong>Which harmonics.</strong> <code>band</code> places them where the speaker plays, relative to its lowest frequency: rising over the half octave above it, flat for an octave, falling to nothing an octave further up (two S-curves in octaves, so from Speaker to 2.5 octaves above it). Weighting by <code>1/√n</code> favours the lower harmonics in it, which carry pitch best. For E1 (41&nbsp;Hz) on a 180&nbsp;Hz speaker that is harmonics 5 to 16, the 6th to the 11th strongest; for A2 (110&nbsp;Hz), harmonics 2 to 8. Harmonics that all start in sine phase line up once a cycle into a spike more than three times their RMS, which eats headroom and buzzes, so each starts at Schroeder's phase for its share of the energy (Schroeder, "Synthesis of low-peak-factor signals and binary sequences with low autocorrelation", 1970), which keeps the peak under twice the RMS with the same spectrum and so the same pitch.</p>
+
+<p><strong>The cost.</strong> <code>sin(nθ)</code> and <code>cos(nθ)</code> come from <code>sin θ</code> and <code>cos θ</code> by the Chebyshev recurrence <code>x((n+1)θ) = 2 cos θ · x(nθ) − x((n−1)θ)</code>, and each harmonic is <code>a_n · sin(nθ) + b_n · cos(nθ)</code> with <code>a_n = w_n cos φ_n</code>, <code>b_n = w_n sin φ_n</code>: about sixty multiply-adds a sample for sixteen harmonics. The weights, phases and detector are retuned at most every 32 samples while the pitch moves.</p>
+
+<p><strong>Where it sits.</strong> Before the amp: its harmonics rise and fall with the amp envelope exactly, and end with the note.</p>
+
+<figure>
+  <img src="../img/sub-phantom.svg" width="720" height="270" alt="RMS level of every semitone from E1 to E3: flat at −3 dBFS on a full-range speaker; through the small speaker a ramp from −43 dBFS on E1 to −8 on E3 with Phantom off, and back on the full-range line with Phantom at 100 %.">
+  <figcaption>Every semitone from E1 to E3 of a round bass (a sine at Harmonics 20&nbsp;%, a 24&nbsp;dB low-pass at 400&nbsp;Hz without key tracking, Speaker 180&nbsp;Hz), its steady RMS level through a 24&nbsp;dB Butterworth high-pass at 180&nbsp;Hz standing in for the speaker. Without Phantom the notes lose 39.7&nbsp;dB (E1) to 4.6&nbsp;dB (E3) against the full-range level; with it at full, between −0.1 and 0.6&nbsp;dB.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/sub-phantom-spectrum.svg" width="720" height="270" alt="The spectrum of E1 through the small speaker. With Phantom off nothing rises above −60 dBFS in the band the speaker plays; with Phantom at 100 % the note's harmonics 5 to 16 stand there at −9 to −16 dBFS.">
+  <figcaption>E1 of the same bass through the 180&nbsp;Hz stand-in, one second, Hann-windowed. Without Phantom the fundamental is at −51.6&nbsp;dBFS and the strongest harmonic, the 2nd, at −43.6; Phantom adds harmonics 5 to 16 (206 to 659&nbsp;Hz), the 6th to the 11th within 2.2&nbsp;dB of each other at −8.8 to −11.0&nbsp;dBFS, and a pitch detector hears 41.2&nbsp;Hz in the result.</figcaption>
+</figure>
+
+<p><strong>Speaker check</strong> (<code>Synth::set_speaker_check</code>) plays the summed output through a 24&nbsp;dB Butterworth high-pass at Speaker, crossfaded in and out over 10&nbsp;ms. It is not part of the patch, so a song or preset can never be saved with it on.</p>
+
+<h2 id="eq">EQ and output</h2>
+
+<p>The EQ is Tumeric EQ's (<code>fx_core::eq</code>): RBJ biquads for a low shelf, a mid bell (Q 0.8, a little over an octave and a half wide) and a high shelf, ±12&nbsp;dB, with its cut filters left off. It acts on the sum of every voice, which sounds the same as an EQ per voice because the EQ and everything after the voices are linear. Its coefficients glide every 16 samples while a knob moves. The level is a linear gain up to 2 (+6&nbsp;dB).</p>
+
+<h2 id="smoothing">Smoothing, real-time safety and cost</h2>
+
+<p>Every level, mix, depth, cutoff, resonance and gain glides to a new setting over 10&nbsp;ms (fm-core's ramps), and the EQ glides on its own. Switches (waves, curves, slope, targets, sub octave, voice mode) take effect at once, as do times and rates (envelope times, glide, the LFOs' rates and fades), which nothing could step audibly; changing the voice mode releases every note. A new envelope time applies from the envelope's next sample, from where it is. After <code>new</code> or <code>reset</code> the next patch applies without gliding. <code>Synth::set_patch</code> clamps every value into <code>limits</code> and replaces NaNs, so broken automation cannot reach the DSP.</p>
+
+<p>Nothing on the audio path allocates, locks or does I/O: the voices are a fixed array, and a test counts allocations through notes, patch changes, the sustain pedal and rendering. As a guide to the cost (<code>sub_cpu</code> in <a href="architecture.html#tests">Code architecture</a> measures it on your machine), sixteen voices with every wave, Detune, the sub, the noise, drive, a moving 24&nbsp;dB low-pass, Phantom and both LFOs take about 24&nbsp;% of one core at 48&nbsp;kHz, 1.5&nbsp;% per voice; without Detune 1.0&nbsp;%, and a plain saw 0.2&nbsp;%. The harmonic sine and the second copy cost the most.</p>
+
+</main>
+</body>
+</html>

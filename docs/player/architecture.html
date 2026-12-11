@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Maker architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Music Maker pages">
+    <span class="component">Music Maker</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Music Maker: code architecture</h1>
+
+<p class="lede"><code>crates/player</code> is a library with a thin binary (<code>music-maker</code>). It builds on <code>song</code>, <code>engine</code> (with <code>engine::song_files</code> for songs on disk), <code>host</code> and <code>export-file</code> (see the <a href="../host-engine/architecture.html">host and engine architecture</a>), <code>analysis</code>, <code>als-import</code> for Ableton Live sets, <code>sampler-core</code>'s <code>state</code> module for Tumeric Sampler kits in saved states, and <code>audio-out</code> for the sound device (see <a href="../tools.html#audio-out">tools</a>). <a href="#propose">Proposing patterns</a> runs Claude Code's <code>claude</code> command as a separate process; nothing of it is linked in.</p>
+
+<h2 id="data-flow">Data flow</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 236" role="img" aria-label="Views call Studio to change the song. The Session keeps the song, undo snapshots and a revision number. When the revision or playback options change, playback_song derives the song the engine plays and EngineHandle::sync sends it to the engine, which runs in audio-out's device callback. Back the other way, EngineHandle::poll gives Studio::poll plugin events, meters and probe frames for the bench, which the views draw.">
+  <defs>
+    <marker id="pf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="pf-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="8" y="40" width="112" height="152" rx="6" class="box"/>
+  <text x="64" y="110" text-anchor="middle">views</text>
+  <text x="64" y="128" text-anchor="middle" class="sub">egui, per frame</text>
+
+  <rect x="160" y="36" width="140" height="52" rx="6" class="box"/>
+  <text x="230" y="58" text-anchor="middle">Studio</text>
+  <text x="230" y="76" text-anchor="middle" class="sub">change · edit · gestures</text>
+  <rect x="340" y="36" width="140" height="52" rx="6" class="box"/>
+  <text x="410" y="58" text-anchor="middle">Session</text>
+  <text x="410" y="76" text-anchor="middle" class="sub">song · undo · revision</text>
+  <rect x="520" y="36" width="120" height="52" rx="6" class="box"/>
+  <text x="580" y="58" text-anchor="middle">playback_song</text>
+  <text x="580" y="76" text-anchor="middle" class="sub">pattern mode · A/B</text>
+  <rect x="672" y="36" width="100" height="156" rx="6" class="box"/>
+  <text x="722" y="106" text-anchor="middle">engine</text>
+  <text x="722" y="124" text-anchor="middle" class="sub">in audio-out's</text>
+  <text x="722" y="140" text-anchor="middle" class="sub">callback</text>
+
+  <line x1="120" y1="62" x2="159" y2="62" class="key" marker-end="url(#pf-key)"/>
+  <line x1="300" y1="62" x2="339" y2="62" class="key" marker-end="url(#pf-key)"/>
+  <line x1="480" y1="62" x2="519" y2="62" class="key" marker-end="url(#pf-key)"/>
+  <line x1="640" y1="62" x2="671" y2="62" class="key" marker-end="url(#pf-key)"/>
+  <text x="410" y="22" text-anchor="middle" class="key-text">when the revision or playback options change: EngineHandle::sync</text>
+
+  <rect x="340" y="144" width="200" height="52" rx="6" class="box"/>
+  <text x="440" y="166" text-anchor="middle">Studio::poll</text>
+  <text x="440" y="184" text-anchor="middle" class="sub">events · meters · probe → bench</text>
+  <line x1="671" y1="170" x2="541" y2="170" class="wire" marker-end="url(#pf-arrow)"/>
+  <text x="606" y="162" text-anchor="middle" class="sub">EngineHandle::poll</text>
+  <line x1="339" y1="170" x2="121" y2="170" class="wire" marker-end="url(#pf-arrow)"/>
+  <text x="230" y="162" text-anchor="middle" class="sub">drawn next frame</text>
+  <text x="440" y="224" text-anchor="middle" class="sub">Views never mutate the song themselves; the engine never sees the Session.</text>
+</svg>
+<figcaption>One frame's two directions.</figcaption>
+</figure>
+
+<h2 id="modules">Modules</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>session</code></td><td>The open song, its file, the unsaved flag, undo history (up to 200 steps), and the song's last export, which undo and redo keep</td></tr>
+    <tr><td><code>edit</code></td><td>Song changes as plain functions: <code>tracks</code> (tracks, sources, chains, the master chain, sidechains), <code>chains</code> (moving and copying effects between chains, with their automation), <code>patterns</code>, <code>notes</code> (including pasting), <code>insert</code> (chords, scales, highlights), <code>arrangement</code> (clips, the clip clipboard, loop markers, <em>Make unique</em>), <code>automation</code> (parameter and note lanes), <code>tempo</code></td></tr>
+    <tr><td><code>playback</code></td><td>The song the engine plays: pattern mode and A/B</td></tr>
+    <tr><td><code>templates</code></td><td>Starting songs: empty, or one track with an empty one-bar pattern</td></tr>
+    <tr><td><code>grid</code>, <code>keys</code></td><td>Snapping in ticks from the song's <code>Timing</code>; the computer-keyboard piano map. Black keys and <code>KeyLayout</code> (piano or even semitones, kept in <code>$XDG_CONFIG_HOME/tumeric-daw/key-layout</code>) are <code>song::keys</code>, which Tumeric Sampler's key strip shares</td></tr>
+    <tr><td><code>recent</code></td><td><code>RecentSongs</code>: up to ten paths in <code>$XDG_CONFIG_HOME/tumeric-daw/music-maker-recent</code>, one a line, read again before each change so windows keep each other's songs; a <code>Default</code> list has no file (tests, scripted runs)</td></tr>
+    <tr><td><code>states</code></td><td>Whether two saved states of a plugin hold the same settings (see <a href="#plugins">Plugins</a>)</td></tr>
+    <tr><td><code>catalog</code></td><td>Plugin folders and discovery</td></tr>
+    <tr><td><code>analyser</code>, <code>bench</code></td><td>Spectrum, scope trigger and levels; the bench's histories of the probed track</td></tr>
+    <tr><td><code>knobs</code></td><td><code>KnobTurns</code>: plugin parameter changes gathered into undo steps</td></tr>
+    <tr><td><code>record</code></td><td><code>Take</code>: the notes of a recording pass, from the engine's played-note reports to pattern notes</td></tr>
+    <tr><td><code>export</code></td><td>Export on a background thread, with progress and cancelling; <code>ExportSettings</code> to and from the song's <code>LastExport</code></td></tr>
+    <tr><td><code>import</code></td><td>Ableton Live set import on a background thread, the dialog's fields, and the report split into blocks for its window</td></tr>
+    <tr><td><code>propose</code></td><td>Asking Claude for a pattern (<a href="#propose">below</a>): <code>prompt</code> (the request), <code>answer</code> (the notes out of the reply), <code>assistant</code> (what runs the <code>claude</code> command), <code>Job</code> (a request on a background thread), <code>flow</code> (the studio's part)</td></tr>
+    <tr><td><code>files</code></td><td>State of the built-in file chooser (files of one kind, or a folder)</td></tr>
+    <tr><td><code>midi</code></td><td>midir input on every port, drained by the GUI thread</td></tr>
+    <tr><td><code>automation</code></td><td>Scripted input for automated runs (<a href="#scripted-runs">below</a>)</td></tr>
+    <tr><td><code>studio</code></td><td><code>Studio</code>: the session, engine handle, catalog, selection (a track, or the master bus), live notes, meters, bench, log, clipboards and view states; everything the views touch</td></tr>
+    <tr><td><code>views</code></td><td>One module per view: <code>transport</code> (menus, transport), <code>tracks</code>, <code>arrangement</code>, <code>tempo_strip</code>, <code>piano_roll</code>, <code>automation</code>, <code>plugin_panel</code>, <code>test_bench</code>, <code>signal</code>, <code>files</code> (dialogs and questions), <code>import</code>, <code>propose</code> (the Propose dialog), <code>effect_moves</code> (dragging effects between chains), <code>sidechain</code> (the sidechain picker and a track's listeners)</td></tr>
+    <tr><td><code>app</code></td><td>The eframe app: per-frame service, global shortcuts, the computer-keyboard piano, <code>layout</code>, the status bar</td></tr>
+  </tbody>
+</table></div>
+
+<p>Everything except <code>views</code>, <code>app</code> and the device modules is plain Rust that runs without a window (see <a href="#tests">Tests</a>).</p>
+
+<h2 id="frame">A frame</h2>
+
+<ol>
+  <li><code>PlayerApp::logic</code>, before drawing: drain MIDI notes into live notes; <code>Studio::sync_engine</code>; <code>Studio::poll</code> for engine events, meters, probe frames, recorded notes and the export, import and proposal jobs; <code>AudioOutput::poll</code> for stream recovery.</li>
+  <li><code>PlayerApp::ui</code>: global shortcuts and the keyboard piano, the views (<code>app::layout</code>), the end of the undo gesture if no mouse button is down, and another sync so this frame's edits reach the engine at once.</li>
+</ol>
+
+<p>The app repaints every 16&nbsp;ms for the meters.</p>
+
+<h2 id="editing">Editing and undo</h2>
+
+<p>Views change the song only through:</p>
+
+<ul>
+  <li><code>Studio::change(f)</code>: part of the current <em>gesture</em>. The first change of a gesture pushes an undo snapshot; the gesture ends when the mouse button is released, so a drag is one step. A gesture that changed nothing is dropped and leaves the redo steps alone.</li>
+  <li><code>Studio::edit(f)</code>, <code>edit_pattern(f)</code>: one complete step.</li>
+  <li><code>Studio::update_pattern(f)</code>: applies <code>f</code> to a copy and commits only a real change, so a drag that has not moved causes no resync.</li>
+</ul>
+
+<p>Every change bumps the session's revision, which is how the studio knows to sync.</p>
+
+<ul>
+  <li><strong>Snapshots</strong> are whole <code>Song</code> clones with the plugins' live states stored in them (<code>EngineHandle::store_plugin_states</code>), so undoing a removal recreates the plugin with its sound. Undo and redo store the live states into the song they move off, so a plugin that a later step brings back returns as it sounded; a plugin that stays through a step keeps its settings.</li>
+  <li><strong>Knob steps.</strong> The undo stacks hold <code>Step::Song</code> snapshots and <code>Step::Knobs</code>: a <code>knobs::KnobStep</code>, the parameters' values before and after and a label. <code>knobs::KnobTurns</code> gathers changes until the controls rest: <code>ParamChanged</code> (with the value before, from the host) and <code>GestureBegin</code>/<code>GestureEnd</code> from <code>Studio::handle_event</code>, and <code>Studio::set_param</code> from the panel, held until the mouse button is up. <code>Studio::poll</code> advances its clock by the frame's seconds, and once nothing is held and nothing changed for <code>knobs::QUIET</code> (0.5&nbsp;s) <code>finish_knobs</code> hands the changes to <code>Session::push_knobs</code> (below the open gesture's snapshot, if any). <code>Studio::change</code>, undo and redo finish them at once, so the order of the history is the order of the changes. Undoing a knob step sets each <code>before</code> through <code>EngineHandle::set_param</code>, the same queue the panel uses; the song saves plugin states as they are, so nothing in it changes.</li>
+  <li><strong>Limits.</strong> Edit functions keep values inside <code>song::limits</code>.</li>
+  <li><strong>Selection.</strong> Notes and clips are addressed by index. Edit functions keep the order of what they do not remove, so the selection survives moves and resizes; it is pruned after undo (<code>fix_selection</code>).</li>
+  <li><strong>Showing never changes the song.</strong> The volume and pan sliders use <code>SliderClamping::Edits</code>, so an imported <code>-8.695</code>&nbsp;dB stays as it is until dragged. <code>DragValue</code>s use the song's limits, or <code>clamp_existing_to_range(false)</code> where their range is narrower than a song may hold. Number fields use <code>update_while_editing(false)</code>, so a typed value applies on <kbd>Enter</kbd> or focus loss as one step.</li>
+</ul>
+
+<h2 id="playback">What the engine plays</h2>
+
+<p><code>playback::playback_song</code> derives the engine's song whenever the song or the playback options change:</p>
+
+<ul>
+  <li><strong>Pattern mode</strong> replaces the arrangement with one looped clip of the edited pattern at 0, and clears the tempo changes.</li>
+  <li><strong>A/B</strong> sets <code>bypass</code> on every effect of one chain (<code>edit::chains::Chain</code>: a track's or the master's). Bypassed plugins keep processing, so switching is instant and click-free. <kbd>Ctrl</kbd>+<kbd>B</kbd> (<code>Studio::set_chain_bypassed</code>) takes the chain the track panel shows; the bench's button (<code>set_track_chain_bypassed</code>) the selected track's.</li>
+</ul>
+
+<p>Before syncing, <code>sync_engine</code> makes relative test-signal and bundle paths in that song absolute against the song's folder (<code>engine::song_files::resolve_paths</code>), so one engine plays songs from anywhere; an export does the same. New and Open <code>unload</code> the engine first, so every slot is created afresh and its saved state applies even when ids repeat. <code>sync_engine</code> also keeps the engine's probe (<code>set_probe</code>) on the selected track for the bench.</p>
+
+<h2 id="arrangement">Arrangement view</h2>
+
+<ul>
+  <li><strong>Hit testing.</strong> Clips may overlap. <code>edit::arrangement::clip_at</code> finds the clip under the pointer, the last placed winning. Clips that only automate (<code>is_automation_only</code>: lanes, no notes) are drawn as a strip along the lane's bottom and found only there. <code>clips_at</code> lists every candidate, top first. The selected clip is drawn last and taken on press (<code>pressed_clip</code>); a press on it sets <code>ArrangementState::cycle</code>, and a click that does not move it selects <code>next_clip_at</code>, the clip beneath, wrapping round.</li>
+  <li><strong>Cursor.</strong> A press on empty lane space sets <code>ArrangementState::cursor</code> (a track and a tick floored to the snap) and deselects the clip. A double-click there runs <code>Studio::new_pattern_clip</code> (<code>edit::arrangement::new_pattern_clip</code>: a one-bar pattern and its clip, one step). <code>fix_selection</code> drops a cursor whose track is gone.</li>
+  <li><strong>Lane menu.</strong> <code>lane_menu</code> is an <code>egui::Popup</code> opened on <code>secondary_clicked</code> (the release, so the click does not close it), for the spot kept in <code>ArrangementState::menu_at</code>: <em>New pattern here</em>, <em>Propose pattern here&hellip;</em> (<code>Studio::open_propose</code> with the spot, see <a href="#propose">Proposing patterns</a>), <em>Place pattern</em> (<code>Studio::place_pattern</code>) and <em>Paste &hellip; here</em>. A right-click on a clip removes it, on the press.</li>
+  <li><strong>Make unique.</strong> <code>views::piano_roll::make_unique_button</code> shows while <code>Selection::clip</code> plays the open pattern and <code>edit::arrangement::clips_sharing</code> finds others; <code>Studio::make_clip_unique</code> runs <code>edit::arrangement::make_unique</code> (<code>duplicate_pattern</code>, then the clip pointed at the copy) as one step and opens the copy.</li>
+  <li><strong>Loop strip.</strong> Without a region, <code>loop_or_default</code> puts the markers around the song in whole bars. <code>move_loop_edge</code> and <code>move_loop</code> work on the piano roll's snap grid and stop a marker a grid line short of the other, so the region never empties or turns round. A press in the strip becomes a <code>Drag::Loop</code>; one that never moves toggles looping.</li>
+  <li><strong>Fit.</strong> Opening a song (<code>Studio::replace_song</code>) and <em>Fit</em> set <code>ArrangementState::fit_pending</code>: the next frame fits every bar (at least four) into the lanes' width and, when the tracks do not fit, sets <code>height_request</code>, which <code>app::layout</code> applies with the panel's <code>exact_size</code> for one frame (at most 60&nbsp;% of the central area and 600&nbsp;px).</li>
+</ul>
+
+<h3 id="clipboard">Copying clips</h3>
+
+<p><code>views::arrangement::clipboard_keys</code> handles <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> while <code>Focus::Arrangement</code> holds and no widget wants the keyboard. egui-winit turns those keys into <code>Event::Copy</code> and <code>Event::Paste</code> instead of key events, the latter only while the desktop clipboard holds text, so <code>views::copy_and_paste</code> counts both forms and copying puts the pattern's name on the desktop clipboard.</p>
+
+<ul>
+  <li><code>Studio::copy_clip</code> keeps an <code>edit::arrangement::Clipboard</code>: the copied track, a snapshot of the pattern (its id included), and the pattern each paste made on each track.</li>
+  <li><code>Studio::paste_clip</code> pastes at the cursor, or after the selected clip (<code>after_clip</code>), as one step, and moves the cursor to the clip's end. <code>edit::arrangement::paste</code> places the pattern itself on its own track while it still equals the snapshot, on another track the copy made there while it equals what was made, and otherwise a new pattern from the snapshot (<code>edit::patterns::add_copy</code>, plugin automation kept only on its own track).</li>
+  <li>Contents are compared, not ids: <code>new_pattern_id</code> is the largest id plus one, so after an undo an unrelated pattern can take a freed id. Opening a song clears the cursor and the clipboard.</li>
+</ul>
+
+<h2 id="piano-roll">Piano roll</h2>
+
+<ul>
+  <li><strong>Grid menu.</strong> A right-click in the grid is a <code>Drag::Erase</code> that remembers whether it erased. Released without erasing or moving, on empty space, it opens <code>grid_menu</code> for the spot in <code>RollState::menu_at</code> (a <code>MenuSpot</code>, whose <code>in_pattern</code> decides whether chords and scales are offered). <code>edit::insert</code> holds the chord and scale tables, turns them into notes, and sets <code>Pattern::highlight</code>; inserted notes are added with <code>Studio::edit_pattern</code> and selected.</li>
+  <li><strong>Copying notes.</strong> <code>piano_roll::clipboard_keys</code> takes the keys under <code>Focus::Roll</code> through <code>views::copy_and_paste</code>. <code>Studio::copy_notes</code> keeps the selected notes in <code>Studio::note_clipboard</code> and puts a line of text on the desktop clipboard. <code>Studio::paste_notes</code> shifts them from <code>edit::notes::first_note</code> (earliest, then lowest) to the menu's spot, or for <kbd>Ctrl</kbd>+<kbd>V</kbd> by <code>shift_past_notes</code>, whole snap steps past the last note. <code>edit::notes::paste_notes</code> limits the key shift to the key range, refuses a paste before 0 or past <code>patterns::MAX_LENGTH</code>, lengthens the pattern to whole bars, and selects the copies.</li>
+  <li><strong>Sampler key names.</strong> <code>Studio::key_names</code> reads the kit from the plugin's saved state (<code>sampler_core::state::kit_from_state</code>; the song's state when the plugin is not loaded) and keeps <code>sampler_core::state::key_names</code> for the selected track's instrument. The kit changes only in the Sampler's editor, unreported, so the names are read again every second while that editor is open, when it closes (<code>HostEvent::GuiClosed</code> or the panel's button), and when the unsaved-changes check finds the plugin changed.</li>
+  <li><strong>Ruler.</strong> A click seeks within the pattern (<code>seek_in_pattern</code>): in song mode at the pattern's first clip, else in pattern mode.</li>
+  <li><strong>Quantize.</strong> The toolbar's button runs <code>edit::notes::quantize_starts</code> on the selection with the snap step; recording uses the same <code>grid::quantize</code>, which wraps a start rounded onto the pattern's end to 0.</li>
+</ul>
+
+<h3 id="recording">Recording</h3>
+
+<ol>
+  <li><code>Studio::note_on</code> and <code>note_off</code> send notes from the piano keys, the computer keyboard and MIDI with <code>EngineHandle::note_on_reported</code> (auditioning in the grid sends plain <code>note_on</code>). The engine reports each as a <code>PlayedNote</code> while the transport plays (see <a href="../host-engine/architecture.html#block">one audio block</a>): where it sounded in the song it plays, and the ticks played so far.</li>
+  <li><code>Studio::poll_recording</code>, every frame, drains them. While <code>Studio::recording</code> is armed and the transport plays it keeps a <code>record::Take</code> for the selected pattern (with the roll's snap step when <code>record_quantize</code>); notes on that track go in at <code>pattern_position</code> of their tick (any tick in pattern mode, which plays the pattern from 0; in song mode only inside a clip of it), and their lengths are differences of <code>elapsed</code>, cut at the pattern's end.</li>
+  <li>When the transport stops or Record is disarmed, <code>finish_take</code> ends held notes at <code>Playhead::elapsed</code> and adds the take with one <code>Studio::edit</code>: one undo step, and one resync of the engine. Writing notes as they come would resync on every note, and each sync ends the sequenced notes of every track (<code>jump_to</code>); so until then <code>piano_roll::draw_take</code> draws the take over the grid.</li>
+</ol>
+
+<h2 id="master">Master bus</h2>
+
+<p>The song's <code>master</code> (see the <a href="../host-engine/song-format.html#master">song format</a>) is played by the engine after the tracks are summed. The player only edits it:</p>
+
+<ul>
+  <li><strong>Selection.</strong> <code>Selection::master</code> says the track panel shows the master bus; <code>sel.track</code> stays, so the pattern editor and live notes keep their track. <code>Studio::select_master</code> sets it (showing the first master effect in the plugin panel unless one is shown), <code>select_slot</code> of a master slot selects it, <code>select_track</code> clears it. <code>select_pattern</code>, which the piano roll calls every frame, leaves it while the track does not change.</li>
+  <li><strong>Edits.</strong> <code>edit::tracks::add_master_effect</code> inserts with <code>Song::new_slot_id</code>, which counts master slots, so ids stay unique across tracks and master. <code>remove_slot</code>, <code>move_effect</code>, <code>set_bypass</code> and <code>set_label</code> find a slot in a track or the master chain (the last two through <code>Song::plugin_slot_mut</code>); <code>is_master_slot</code> tells them apart, and <code>track_of_slot</code> is <code>None</code> for master slots.</li>
+  <li><strong>Views.</strong> <code>views::arrangement::master_ui</code> draws the row below the lanes (<code>MASTER_HEIGHT</code>; <code>ArrangementState::lanes</code> holds only tracks): the fader, both channels of the master meter and the chain summary. <code>views::tracks::master</code> shows the fader and the chain with the same <code>slot_row</code> as tracks. The plugin panel names the owner <em>Master</em> and disables <em>Automate</em>; <code>Studio::automate</code> refuses a master slot.</li>
+  <li><strong>Plugins.</strong> The engine hosts master slots like any other, so the plugin panel, editors, state problems, restarts and <code>watch_plugin</code> work by slot id. <code>Studio::slot_label</code> names them &ldquo;Master / &hellip;&rdquo;. Undo snapshots, <code>session::same_ignoring_plugin_states</code> and <code>engine::song_files</code> go through <code>Song::all_slots_mut</code>, which includes them.</li>
+</ul>
+
+<p>The transport's <em>Monitor</em> slider (<code>ViewStates::master_db</code>, <code>--master-db</code>) is <code>audio-out</code>'s <code>MasterGain</code>, applied after the engine, so it never reaches an export.</p>
+
+<h2 id="moving-effects">Moving effects between chains</h2>
+
+<p>An effect moves between a track's chain and the master's, or between tracks, keeping its slot: the same <code>SlotId</code>, plugin, label, bypass and state.</p>
+
+<ul>
+  <li><strong>Edits.</strong> <code>edit::chains::move_effect(song, slot, chain, index, name)</code> takes the effect out and inserts it before the effect at <code>index</code> of the target chain (<code>None</code>: the end); within one chain that is a reorder. <code>landing</code> works out where it ends up and <code>can_move</code> whether that changes anything, so drop targets that would not are not offered. <code>insert_copy</code> inserts a copy under a new slot id.</li>
+  <li><strong>Automation.</strong> Lanes live in the patterns of the effect's track and target it by slot id; the sequencer sends a pattern's events to its own track. So a move to another track carries the lanes (<code>carry_automation</code>): a pattern holding only that effect's lanes moves whole, its clips rewritten to the new track; from any other pattern the lanes go to a new pattern of the same length there (&ldquo;<em>pattern</em> (<em>effect</em>)&rdquo;) with a clip at each of the old pattern's clips. A move into the master bus removes the lanes and the patterns that held nothing else, with their clips (<code>drop_automation</code>); the views ask first (<code>automation_lanes</code>, <code>patterns_only_automating</code>). <code>Moved::lanes</code> counts them for the status bar.</li>
+  <li><strong>Studio.</strong> <code>Studio::move_effect</code> runs the move as one <code>Studio::edit</code>, storing the plugin's live state into the moved slot on the way, in case the engine has to build it afresh. <code>copy_effect</code> copies the slot with the plugin's current state and bundle (<code>live_slot</code>), without automation.</li>
+  <li><strong>Engine.</strong> <code>EngineHandle::sync</code> matches slots by id across chains and moves the running plugin with <code>Command::TransferEffect</code>: nothing is rebuilt, a reverb's tail rings into its new chain, and the editor window stays (with its old title, since <code>host</code> cannot retitle a window). See <a href="../host-engine/architecture.html#sync">what sync does</a>. Undo and redo are just other songs to sync. A move that carries or removes lanes resends the song, which ends held sequenced notes like any pattern edit.</li>
+  <li><strong>Views.</strong> <code>views::effect_moves</code> holds the drag (<code>EffectMoves</code> in <code>ViewStates</code>), started by <code>views::tracks::slot_row</code> on a primary drag of the effect's grip or name. While it is on, views offer drop targets as they draw: <code>chain_rows</code> turns the pointer's height among the track panel's rows into an insertion index; <code>views::arrangement::effect_targets</code> offers each track's row and the master row. <code>offer</code> returns <code>Spot::None</code>, <code>Open</code> or <code>Hovered</code> and records the hovered target. <code>effect_moves::finish</code>, called after every view, draws the ghost and, when the button is up, drops on the recorded target (a copy with <kbd>Ctrl</kbd>). <code>effect_moves::escape</code> runs before the views, so <kbd>Esc</kbd> cancels before the pattern editor sees it. <code>move_menu</code> adds the context menu's moves. All go through <code>move_or_copy</code>, which asks (<em>Move</em> / <em>Cancel</em>) before an automated effect moves into the master bus.</li>
+</ul>
+
+<h2 id="sidechains">Sidechains</h2>
+
+<p>A slot's <code>sidechain</code> is song data like its bypass (<a href="../host-engine/architecture.html#sidechains">how the engine serves it</a>). <code>edit::tracks::set_sidechain</code> sets its track after <code>Song::can_listen</code> allows it, keeping its tap (before or after the fader), and <code>set_sidechain_tap</code> sets the tap; <code>remove_track</code> clears sidechains naming the removed track; <code>move_effect</code> and <code>insert_copy</code> end with <code>drop_broken_sidechain</code>, which clears the moved or copied slot's sidechain when it now sits on its key track or closes a loop (<code>Moved::dropped_sidechain</code> lets the status bar say so). So every edit leaves a song that validates. <code>views::sidechain::picker</code> draws the choice under a slot's row in the track panel (<code>slot_row</code> adds the line when <code>has_picker</code>: the plugin has a sidechain input, or a sidechain is set) and in the plugin panel; tracks that would loop are disabled with the reason on hover, and the list ends with the two taps. <code>views::sidechain::listeners</code> lists, on a track's panel, the slots listening to it (<code>Song::listeners</code>).</p>
+
+<h2 id="note-lanes">Note lanes</h2>
+
+<p>A pattern's <code>note_lanes</code> (see the <a href="../host-engine/song-format.html#note-lanes">song format</a>) are edited like its parameter lanes. <code>edit::automation::LaneKey</code> names either kind; <code>lanes(pattern)</code> lists them, note lanes first, and <code>points_mut(pattern, key)</code> hands a lane's points to the point functions (<code>add_point</code>, <code>move_point</code>, <code>remove_point</code>, <code>toggle_curve</code>). <code>add_note_lane</code> starts a lane at its neutral value (100&nbsp;%, 0&nbsp;ms), so adding one changes nothing; <code>Studio::automate_notes</code> adds it as one step. <code>edit::patterns::copy_pattern_to</code> keeps note lanes and drops parameter lanes.</p>
+
+<p><code>views::automation</code> draws every lane through a <code>Lane&lt;LaneKey&gt;</code>: <code>describe</code> gives a note lane its fixed range and a faint neutral line, and <code>note_value_text</code> shows &ldquo;120 %&rdquo; or &ldquo;+12.5 ms&rdquo;. The velocity lane is <em>Velocity scale</em> (<code>NoteTarget::name</code>; the file says <code>Velocity</code>). The player does not apply the lanes: the engine's sequencer does (see the <a href="../host-engine/architecture.html#note-lanes">engine architecture</a>), so playback, pattern mode and export agree. <code>edit::automation::timing_offset_ms</code> gives a note's offset for the piano roll's marker at its effective start.</p>
+
+<h2 id="tempo">Tempo map</h2>
+
+<p>The song's tempo is its starting <code>bpm</code> plus <code>tempo_changes</code> (see the <a href="../host-engine/song-format.html#tempo">song format</a>). Views convert positions through <code>Song::timing()</code>, a <code>song::Timing</code>: ticks to bars and beats for the ruler, grid and snapping, ticks to seconds for the time display. Timelines are drawn in ticks, so a bar keeps its width whatever its tempo. The transport shows the tempo at the playhead (<code>Playhead::bpm</code>) when the song has changes.</p>
+
+<ul>
+  <li><code>edit::tempo</code> adds, moves, retunes and removes changes, keeping them sorted, one per tick, none at tick 0, and within <code>song::limits</code>. Adding at a tick that has a change retunes it; a move onto another change's tick is refused.</li>
+  <li><code>views::tempo_strip</code> draws the markers and opens a BPM field: <code>TempoField::New</code> on a double-click (added only when a different tempo is entered, <code>Timing::bpm_at</code>), <code>Change</code> on a marker, <code>Start</code> on the starting tempo. A tempo equal to the one before a change removes the change in the same step. The field is drawn before the markers, so what it commits is what the markers see that frame. <code>TempoStripState</code> keeps the drag and the field, which <code>Studio</code> closes when its change is gone (after an undo, say).</li>
+  <li>A sync that changes only tempo keeps the playhead on its tick and sounding notes ringing.</li>
+</ul>
+
+<h2 id="plugins">Plugins</h2>
+
+<p><code>catalog</code> builds the search folders (the command line, then <code>$MUSIC_MAKER_PLUGIN_PATH</code> or both the executable's <code>../bundled</code> and the workspace's <code>target/bundled</code>, then the standard CLAP paths) and scans them at start and on Rescan. New slots get the found bundle as their hint. From <code>EngineHandle::poll</code>:</p>
+
+<ul>
+  <li><code>ParamChanged</code> (the plugin's own editor) marks the song dirty, records the change for the panel, which reads values from the instance, and goes to <code>KnobTurns</code> for undo with the gestures around it. While playing, the panel re-reads its plugin every 100&nbsp;ms, since automation changes values without the plugin reporting back.</li>
+  <li><code>RestartRequested</code> calls <code>EngineHandle::restart_plugin</code>; the log reports the outcome.</li>
+  <li><code>StateDirty</code> marks the song unsaved.</li>
+  <li><code>InvalidOutput</code> (NaN or infinite samples, silenced by the engine) and <code>DroppedCommands</code> are logged as errors.</li>
+</ul>
+
+<p><strong>Log.</strong> Plugin warnings, latency changes and restarts are <code>Notice::Background</code> entries. The status bar (<code>Log::status</code>) keeps a <code>Notice::Summary</code> (save, export and import results) up for <code>Log::HOLD</code> over background messages.</p>
+
+<p><strong>Names.</strong> A slot's <code>label</code> (<code>edit::tracks::set_label</code>, one step) names it wherever the player names a slot: <code>Studio::slot_name</code> gives the label or the catalog's plugin name, which <code>slot_title</code> (editor windows, the log) and the lane headers use.</p>
+
+<p><strong>States that did not load.</strong> <code>plugin_panel</code> shows <code>EngineHandle::state_problem</code> and offers <code>accept_plugin_state</code>, which also marks the song unsaved.</p>
+
+<p><strong>Unreported changes.</strong> Plugins may change settings that are not parameters without telling the host (nih-plug never calls <code>clap_host_state.mark_dirty</code>, so a Sampler kit edit goes unseen).</p>
+
+<ul>
+  <li>Opening a plugin's editor (<code>Studio::watch_plugin</code>) records its state. <code>Studio::unsaved_changes</code> compares each recorded plugin with its state now (<code>states::same_settings</code>) and marks the song unsaved on a difference, without an undo step: before New, Open, Import and Quit, when an import finishes, and from <code>poll</code> every 1.5&nbsp;s while the song looks saved.</li>
+  <li>Saving re-records the plugins whose editors are open and forgets the others; New and Open forget all. The reference is the state when the editor opened, not the bytes in the song, which the importer or an older plugin version may have written differently.</li>
+  <li>For nih-plug states (JSON after an 8-byte length) the comparison leaves out <code>editor-state</code> (window size) and the parameters the song automates (matched by nih-plug's id hash). Other plugins' states are compared as bytes, and not at all while the song automates them.</li>
+</ul>
+
+<p>Closing an editor goes through <code>PluginInstance::close_gui</code>, which waits for a baseview editor to leave its parent window (see <a href="../host-engine/architecture.html#editors">editors</a>).</p>
+
+<h2 id="bench">Effect bench</h2>
+
+<p>Probe frames arrive every frame. <code>Bench</code> keeps 65&nbsp;536 mono samples of input and output and updates peak (falling 20&nbsp;dB/s) and RMS levels. While the bench is shown, <code>Spectrum</code> runs a Hann-windowed real FFT (2048 to 16384 points, one plan per size) on the newest samples and averages power over updates. Magnitudes are scaled by the window's gain so a full-scale sine reads 0&nbsp;dBFS, and the display takes the strongest bin within each pixel's log-frequency span. The residual figure is the power outside the strongest peak (±8 bins) relative to it.</p>
+
+<h2 id="export">Saving and export</h2>
+
+<p><strong>Saving.</strong> <code>Studio::save</code> stores the plugins' states, logs the slots whose state could not be stored (they keep their old one), and writes <code>engine::song_files::for_saving</code> of the song with <code>Song::save</code>, which validates and replaces the file atomically.</p>
+
+<p><strong>Export.</strong></p>
+
+<ol>
+  <li><code>Studio::start_export</code> (the dialog, with File &gt; Export format's <code>ExportSettings</code>) and <code>Studio::export_again</code> (<code>ExportSettings::of</code> the song's <code>last_export</code>) both go through <code>export_with</code>. It has the session remember the file and settings (<code>Session::remember_export</code>: marks the song unsaved without an undo step; <code>undo</code> and <code>redo</code> carry the current one over), copies the song with the plugins' states stored and paths resolved, and hands it to an <code>ExportJob</code> thread.</li>
+  <li>There <code>export_file::export</code> renders and writes it. <code>engine::offline::render_export</code> renders with fresh plugin instances: <code>render_song</code> for <code>LoopExport::Off</code>, a seamless loop for <code>Loop</code> and <code>IntroAndLoop</code> (see the <a href="../host-engine/architecture.html#loop-export">engine architecture</a>).</li>
+  <li><code>export_file::write_export</code> then writes it in <code>ExportSettings::format</code> (see <a href="../host-engine/architecture.html#export-file">export files</a>) through a <code>.part</code> file renamed into place, and sets the loop in the <code>.import</code> file of an Ogg Vorbis or MP3 file in a Godot project.</li>
+  <li>File &gt; Export layers (<code>files::Purpose::ExportLayers</code>, a <code>.tres</code> name) calls <code>Studio::start_layer_export</code>: the same settings with <code>ExportSettings::layers</code>, which <code>export_with</code> checks against <code>export_file::layers::project_of</code> before remembering anything, and which <code>last_export.layers</code> keeps for Export again. The job then runs <code>export_file::export_layers</code> (see <a href="../host-engine/architecture.html#export-file">export files</a>); the summary takes the first layer's loop and Godot note, the loudest peak, any failed <code>.import</code>, and lists the layers. The track panel's <code>tracks::layer_field</code> sets <code>Track::layer</code>, validated by <code>song::check_layer</code>.</li>
+  <li><code>ExportSummary</code> reports the loop points, a <code>GodotLoop</code> and the <code>GodotImport</code> for the log line (<code>export_file::godot_note</code>; a failed <code>.import</code> turns the summary into a warning), and samples beyond full scale (clipped when <code>ExportFormat::clips</code>).</li>
+</ol>
+
+<p>The job shares a <code>RenderProgress</code> with the render and the encoder: the status bar shows its fraction, then &ldquo;tail&rdquo;, &ldquo;loop pass N of M&rdquo; (<code>loop_pass</code>), prefixed with &ldquo;layer N of M:&rdquo; (<code>layer</code>) for layers, and &ldquo;encoding&rdquo; or &ldquo;writing&rdquo;. <code>Studio::cancel_export</code> (on quit, after <code>request_quit</code> asks) stops the render or the encoding before anything is written. <code>ExportSettings</code> are set in File &gt; Export format (<code>views::transport::export_format_menu</code>), a submenu with <code>PopupCloseBehavior::CloseOnClickOutside</code> so everything can be set in one visit; the save dialog is <code>files::Purpose::Export(format)</code>, which lists and adds the format's extension. File &gt; Export again (<code>views::transport::export_again_button</code>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>, checked before <kbd>Ctrl</kbd>+<kbd>E</kbd>, which egui would also match) is disabled without a <code>last_export</code> or while an export runs.</p>
+
+<p><strong>Recent songs.</strong> <code>Studio::open</code> and <code>Studio::save</code>, and <code>run</code> for a song on the command line, put the song first through <code>remember_recent</code>, which logs a list that cannot be written. <code>run</code> loads the kept list unless a script drives the window. <code>views::transport::recent_menu</code> labels entries with <code>recent::labels</code> (the folder too, for shared file names) and disables missing files; a pick goes through <code>files::guarded</code> as <code>Discard::OpenRecent</code>.</p>
+
+<p><strong>Sample paths.</strong> Tumeric Sampler kits name their samples by path inside the plugin's state, so <code>engine::song_files</code> rewrites them where songs meet the disk, with the pure helpers in <code>sampler_core::state</code> (the song crate does not know the sampler). <code>song_files::load</code> (Open, the command line, an import) makes relative paths absolute against the song's folder and falls back to <code>samples/&lt;file name&gt;</code> beside the song (<code>sampler_core::state::resolve_paths</code>) before the states reach the plugins; <code>for_saving</code> writes paths inside the song's folder relative to it (<code>relative_paths</code>). The song's <code>last_export</code> path goes the same way (<code>relative_file</code>), so a song folder that holds its exports can move too. The song in the player keeps the absolute paths the plugins hold, so the unsaved-changes comparison is undisturbed. <code>mm-render</code> resolves the same way. Damaged states are left as read.</p>
+
+<h2 id="import">Importing Live sets</h2>
+
+<p>The import itself is <code>als_import::import</code>, which parses the set, maps it, copies the samples and writes the song and its report. The player wraps it:</p>
+
+<ol>
+  <li>File &gt; Import (or a <code>.als</code> among the frame's <code>dropped_files</code>, read in <code>app::layout</code>) goes through <code>files::guarded</code> with <code>Discard::Import</code>. The chooser picks the set (<code>Purpose::ImportSet</code>); a dropped set skips it.</li>
+  <li><code>views::import::setup_dialog</code> edits an <code>ImportSetup</code> (the set, the song folder from <code>import::default_out_dir</code>, an optional samples folder); <code>ImportSetup::request</code> checks them and gives an <code>ImportRequest</code>. The dialog is drawn before the chooser, so the <kbd>Enter</kbd> that picks a set does not also start its import.</li>
+  <li><code>Studio::start_import</code> starts an <code>ImportJob</code> thread running <code>import::run</code>, which turns a panic in the importer into an error. It records the song (<code>song_number</code>) and its <code>Session::changes</code>, whose loss the user agreed to.</li>
+  <li><code>Studio::poll_import</code> takes the result. An error goes to the log. Success keeps an <code>ImportSummary</code> as <code>last_import</code>; <code>open_imported</code> loads the saved song with <code>Studio::open</code>, logs <code>ImportSummary::status</code> and shows the report. If the song changed since the import started, <code>Discard::OpenImported</code> asks first.</li>
+  <li><code>views::import::report_window</code> draws a <code>ReportView</code>, the blocks <code>import::report_blocks</code> split once (headings, bullets, text, tables), from the finished import or from File &gt; Import report (<code>Studio::show_import_report</code>: <code>&lt;song name&gt;.import.md</code> beside the open song, else this session's last import).</li>
+</ol>
+
+<p><strong>Questions.</strong> Questions about losing unsaved changes go through <code>files::guarded</code>, which queues the action in <code>Dialogs</code>: one question is on screen and later ones wait, so an import finishing, a dropped set or a quit request never replaces an open question. Each waiting action is asked about in turn, or run at once if nothing would be lost by then. Confirming Quit, or cancelling a waiting action, logs what is left undone. <code>request_quit</code> also asks while an import or export runs.</p>
+
+<h2 id="propose">Proposing patterns</h2>
+
+<p>The user describes a pattern in a dialog; Claude answers with notes; they become a plain <code>Pattern</code> on the track. The song format knows nothing of it. Its tests and fixtures are scales and chords.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 150" role="img" aria-label="The Propose dialog's Setup and the Song go into prompt::build, which writes the request as text. An Assistant turns the request into answer text: ClaudeCli by running the claude command, a closure in tests. answer::parse turns the answer into notes, checked against the pattern. Studio::poll_propose adds the pattern in one undo step. The assistant and the parsing run on the Job's thread.">
+  <defs>
+    <marker id="pp-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="8" y="34" width="120" height="56" rx="6" class="box"/>
+  <text x="68" y="58" text-anchor="middle">Setup + Song</text>
+  <text x="68" y="76" text-anchor="middle" class="sub">the dialog's fields</text>
+  <rect x="164" y="34" width="124" height="56" rx="6" class="box"/>
+  <text x="226" y="58" text-anchor="middle">prompt::build</text>
+  <text x="226" y="76" text-anchor="middle" class="sub">pure: text</text>
+  <rect x="324" y="34" width="136" height="56" rx="6" class="box"/>
+  <text x="392" y="58" text-anchor="middle">Assistant</text>
+  <text x="392" y="76" text-anchor="middle" class="sub">ClaudeCli · a closure</text>
+  <rect x="496" y="34" width="124" height="56" rx="6" class="box"/>
+  <text x="558" y="58" text-anchor="middle">answer::parse</text>
+  <text x="558" y="76" text-anchor="middle" class="sub">pure: notes</text>
+  <rect x="656" y="34" width="116" height="56" rx="6" class="box"/>
+  <text x="714" y="58" text-anchor="middle">poll_propose</text>
+  <text x="714" y="76" text-anchor="middle" class="sub">one undo step</text>
+  <line x1="128" y1="62" x2="163" y2="62" class="wire" marker-end="url(#pp-arrow)"/>
+  <line x1="288" y1="62" x2="323" y2="62" class="wire" marker-end="url(#pp-arrow)"/>
+  <line x1="460" y1="62" x2="495" y2="62" class="wire" marker-end="url(#pp-arrow)"/>
+  <line x1="620" y1="62" x2="655" y2="62" class="wire" marker-end="url(#pp-arrow)"/>
+  <line x1="324" y1="112" x2="620" y2="112" class="wire"/>
+  <text x="472" y="132" text-anchor="middle" class="sub">on the Job's thread; the GUI thread polls a channel</text>
+</svg>
+<figcaption>A proposal from the dialog to the song. Only the middle step leaves the process.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Dialog.</strong> <code>Studio::open_propose(track, place_at)</code> puts a <code>propose::Setup</code> in <code>Dialogs::propose</code>: the track, the pattern open on it (<code>pattern_of</code>), the clip's spot when the arrangement's lane menu asked (<code>None</code> from the piano roll's <em>Propose&hellip;</em>), the description, the length in bars (the open pattern's, rounded up, at most <code>MAX_BARS</code>) and the three context switches. <code>views::propose::dialog</code> draws it as an <code>egui::Modal</code>, and while a job runs, the wait with its <em>Cancel</em>. The open pattern's highlight is read from the song each frame (<code>Setup::highlight</code>), so an undo under the dialog cannot leave it stale; a dialog whose track has gone closes.</li>
+  <li><strong>Request.</strong> <code>prompt::build(song, setup, instruments)</code> writes the user prompt: ticks per beat, beats per bar and the tempo at the spot (<code>Timing::bpm_at</code>), the length in bars and ticks, the track's name and instrument, the description (at most <code>MAX_ABOUT_CHARS</code>), the highlight's notes (<code>edit::insert::highlighted_classes</code>), a sampler kit's named keys, the track's patterns that play notes (the open one first, <code>OWN_NOTES</code> notes in all) and <code>sounding</code>: what the other tracks' clips play over the span, in the new pattern's ticks, <code>OTHER_NOTES</code> shared evenly between the tracks that play. Notes are rows of <code>start length key velocity</code>. <code>Instruments</code> carries what the song does not say: plugin names from the catalog and <code>Studio::key_names</code>, gathered by <code>Studio::instruments</code>. <code>prompt::system</code> is the standing instruction: who asks, and the answer's JSON shape.</li>
+  <li><strong>Assistant.</strong> <code>assistant::Assistant</code> is one method, <code>answer(system, prompt, cancel) -&gt; Result&lt;String&gt;</code>. <code>Studio::assistant</code> holds one: <code>ClaudeCli</code> by default; tests assign a closure (the trait is implemented for functions of that signature).</li>
+  <li><strong>Answer.</strong> <code>answer::parse(text, pattern_length)</code> takes JSON only, <code>{"notes":[{"start","length","key","velocity"}]}</code> or the bare list, alone or in one code fence. A note that starts outside the pattern, lasts less than a tick, or has a key beyond 127 or a velocity outside 0..=1 refuses the whole answer, as do an empty list and more than <code>MAX_NOTES</code>; the error names the note. A note running past the end is cut there. <code>answer::SCHEMA</code> is the same shape as a JSON Schema.</li>
+  <li><strong>Job.</strong> <code>Studio::start_propose</code> builds the prompt and the pattern to be (<code>Setup::pattern</code>: the name from <code>name_from</code>, the length, the highlight asked for) and starts a <code>propose::Job</code>: a thread that asks the assistant and parses, a channel for the result, and a cancel flag, set by <code>Job::cancel</code> and when the job is dropped.</li>
+  <li><strong>Result.</strong> <code>Studio::poll_propose</code>, from <code>Studio::poll</code>, takes it. Notes go into the pattern, which <code>edit::arrangement::add_pattern_clip</code> adds under a fresh id, with a clip at the spot if there is one, inside one <code>Studio::edit</code>; the pattern (and clip) is selected, the dialog closes and the log gets a <code>Notice::Summary</code>. An error changes nothing: it goes to <code>Setup::error</code>, which the dialog shows, and to the log. <code>cancel_propose</code> (the dialog's <em>Cancel</em>, <code>replace_song</code>, <code>shut_down</code>) drops the job after waiting up to a second for the assistant to stop.</li>
+</ul>
+
+<p><strong>The command.</strong> <code>ClaudeCli::answer</code> runs, with the prompt on stdin:</p>
+
+<pre><code>claude --print --output-format json --json-schema SCHEMA --system-prompt SYSTEM
+       --tools "" --safe-mode --setting-sources user --no-session-persistence</code></pre>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td class="nowrap"><code>--print</code>, <code>--output-format json</code></td><td>One question from stdin, one answer, then exit; the answer comes inside one JSON <code>result</code> message, which <code>assistant::reply</code> reads: <code>structured_output</code>, else the text in <code>result</code>; <code>is_error</code> with its reason</td></tr>
+    <tr><td class="nowrap"><code>--json-schema</code></td><td>Holds the answer to <code>answer::SCHEMA</code>. The ranges are still checked by <code>parse</code></td></tr>
+    <tr><td class="nowrap"><code>--system-prompt</code></td><td>Replaces Claude Code's own instructions, which are about coding, with <code>prompt::system</code></td></tr>
+    <tr><td class="nowrap"><code>--tools ""</code></td><td>No built-in tools: it can only answer</td></tr>
+    <tr><td class="nowrap"><code>--safe-mode</code></td><td>Leaves out the user's <code>CLAUDE.md</code> files, hooks, plugins, skills and MCP servers, and keeps their login. (<code>--bare</code> would take an API key only.)</td></tr>
+    <tr><td class="nowrap"><code>--setting-sources user</code></td><td>Reads no project or local settings from the working directory</td></tr>
+    <tr><td class="nowrap"><code>--no-session-persistence</code></td><td>Keeps the question out of the sessions <code>claude --resume</code> lists</td></tr>
+  </tbody>
+</table></div>
+
+<p>It runs in <code>music-maker-propose</code> under the temporary folder, never in a project: this repository's <code>CLAUDE.md</code> tells agents not to write music, and would make the answer a refusal. The prompt is written and the output read on threads of their own while the job's thread checks every 40&nbsp;ms for the command's end, the cancel flag and the timeout (five minutes); either of the last two kills the command. A command that is not found, a failed exit status (with the reason from the result message, else the last line of stderr) and no output each become an error with the cause in it. No turn limit is passed: without tools there is nothing to take turns on, and Claude Code 2.1.327, which the flags were written against, lists no such option.</p>
+
+<h2 id="shutdown">Audio and shutdown</h2>
+
+<p><code>audio-out</code> picks the device and sample rate before the engine exists and runs the <code>Engine</code> in the device callback, or on a timer thread with <code>--null-audio</code> or when no device opens. On quit the studio cancels a running export and a pattern proposal, stops, unloads the engine (closing plugin editors) and waits up to a second for every plugin to come back and be deactivated while the audio still runs; then the output, and the <code>Engine</code> with it, is dropped before the <code>EngineHandle</code>.</p>
+
+<h2 id="scripted-runs">Scripted runs</h2>
+
+<p>Synthetic X11 input (XTEST) does not reach windows on XWayland, so the GUI is checked with scripts. <code>--script FILE</code> feeds egui events through <code>App::raw_input_hook</code>, one step per line, in egui points:</p>
+
+<pre><code>wait 0.5                # seconds
+click 400 300           # also: click X Y right, dblclick X Y
+down 400 300 / up 400 300 / move 400 300
+drag 100 200 300 200    # add "right" for the right button
+key Space / key ctrl+S / keydown Z / keyup Z
+type some text
+drop /path/to/set.als   # drops a file on the window
+shot main-window        # prints "SHOT main-window" and pauses for an external capture
+state                   # prints a one-line summary of song, meters, selection and bench
+quit</code></pre>
+
+<p>Real input is suppressed while a script runs, and <code>MUSIC_MAKER_TRACE=1</code> logs each step with its frame number. Plugin editors (baseview) do accept core events sent with <code>XSendEvent</code>. The screenshots in the user guide were taken this way.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>Unit tests sit in the model modules where the views do not reach every case (<code>edit</code>, <code>session</code>): clamps and limits that keep a song valid, stale clipboards, undo and dirty state. The integration tests, one binary in <code>tests/studio</code>, drive the real views with egui_kittest, the engine rendering a block per frame on the <code>test-plugins</code> fixture; they have no renderer, so they cannot take screenshots. <code>common.rs</code> holds their harness.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Test</th><th>Covers</th></tr></thead>
+  <tbody>
+    <tr><td><code>notes.rs</code></td><td>Drawing, moving, erasing and undoing notes; recording a played scale in pattern and song mode, quantized and not, as one undo step, and quantizing the selection</td></tr>
+    <tr><td><code>effects.rs</code></td><td>Dragging and Ctrl-copying effects between a track's chain, the master's and another track's with their live plugin, with undo and redo</td></tr>
+    <tr><td><code>files.rs</code></td><td>Showing a song leaving it clean; exports' loop points (WAV and Ogg Vorbis), progress and cancelling</td></tr>
+    <tr><td><code>plugin_states.rs</code></td><td>Knob turns (a stand-in reporting values and gestures) as undo steps in order with a note edit, with the half-second window</td></tr>
+    <tr><td><code>import.rs</code></td><td>File &gt; Import through the question, chooser and dialog (on the <code>witch4</code> set when <code>$TUMERIC_ALS_SETS</code> has it), the report window and menu, and the question when the song changed during the import</td></tr>
+    <tr><td><code>propose.rs</code></td><td>The Propose dialog from the piano roll, a closure answering for Claude: the pattern added, selected and undone in one step, and what the request said</td></tr>
+  </tbody>
+</table></div>
+
+</main>
+</body>
+</html>

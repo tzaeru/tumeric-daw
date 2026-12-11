@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Vox works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Vox pages">
+    <span class="component">Tumeric Vox</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Vox works</h1>
+
+<p class="lede">All DSP lives in <code>crates/vox-core</code>; <code>crates/vox-synth</code> maps parameters and note events and draws the editor. This page gives the models and their numbers; the <a href="user-guide.html">user guide</a> covers the controls. The design follows published work, named where it is used; it does not replicate any of it exactly.</p>
+
+<h2 id="overview">Source and filter</h2>
+
+<p>The voice is a <em>source</em> and a <em>filter</em>, after Klatt's formant synthesizer (<a href="https://www.fon.hum.uva.nl/david/ba_shs/2009/klatt-1980.pdf">Klatt 1980</a>, "Software for a cascade/parallel formant synthesizer", JASA 67(3)). The source is the vocal folds: a pulse each period, plus breath noise. The filter is the vocal tract: resonators in series whose frequencies, the <em>formants</em>, make the vowels. Everything runs at the host's sample rate.</p>
+
+<p>A word goes through three stages before it makes a sound:</p>
+
+<ol>
+  <li><strong>Text to sounds.</strong> The text becomes up to 32 sounds, each with a length, a syllable and a stress (<a href="#score">below</a>).</li>
+  <li><strong>Sounds to a score.</strong> The sounds are laid out in time as three tracks of targets: the mouth's shape, the levels that drive it, and the melody.</li>
+  <li><strong>The performer</strong> glides from target to target the way a mouth moves, and every 16 samples sets the source and the filter.</li>
+</ol>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 306" role="img" aria-label="Signal flow. A note-on's word becomes up to 32 sounds, then a score of shape, drive and pitch keys, which the performer glides through to set pitch, shape and levels every 16 samples. The glottis' pulse and the breath noise go through the nose's pole-zero pair and the formants (five moving, three fixed, then the rise). The tract's output, times 0.17, is added to the hiss from the narrowing and to the air, noise above 2.5 kHz. The voices are summed, then a DC blocker, the level and the safety stage give left and right.">
+  <defs>
+    <marker id="vf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="vf-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="12" y="8" width="150" height="40" rx="6" class="box"/>
+  <text x="87" y="24" text-anchor="middle">Note-on</text>
+  <text x="87" y="40" text-anchor="middle" class="sub">key · velocity · word</text>
+  <rect x="188" y="8" width="170" height="40" rx="6" class="box"/>
+  <text x="273" y="24" text-anchor="middle">Text → sounds</text>
+  <text x="273" y="40" text-anchor="middle" class="sub">up to 32, with syllables</text>
+  <rect x="384" y="8" width="170" height="40" rx="6" class="box"/>
+  <text x="469" y="24" text-anchor="middle">Score</text>
+  <text x="469" y="40" text-anchor="middle" class="sub">shape · drive · pitch keys</text>
+  <rect x="580" y="8" width="188" height="40" rx="6" class="box"/>
+  <text x="674" y="24" text-anchor="middle">Performer</text>
+  <text x="674" y="40" text-anchor="middle" class="sub">glides, every 16 samples</text>
+  <line x1="162" y1="28" x2="187" y2="28" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="358" y1="28" x2="383" y2="28" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="554" y1="28" x2="579" y2="28" class="wire" marker-end="url(#vf-arrow)"/>
+
+  <path d="M674,48 L674,72 L77,72 L77,99" class="key" marker-end="url(#vf-key)"/>
+  <line x1="418" y1="72" x2="418" y2="99" class="key" marker-end="url(#vf-key)"/>
+  <text x="440" y="88" class="sub">pitch · shape · levels</text>
+
+  <rect x="12" y="100" width="140" height="56" rx="6" class="box"/>
+  <text x="82" y="120" text-anchor="middle">Glottis</text>
+  <text x="82" y="136" text-anchor="middle" class="sub">LF pulse · Rd</text>
+  <text x="82" y="149" text-anchor="middle" class="sub">jitter · shimmer · creak</text>
+  <circle cx="178" cy="128" r="11" class="box"/><text x="178" y="133" text-anchor="middle">+</text>
+  <rect x="204" y="100" width="96" height="56" rx="6" class="box"/>
+  <text x="252" y="124" text-anchor="middle">Nose</text>
+  <text x="252" y="140" text-anchor="middle" class="sub">pole-zero</text>
+  <rect x="318" y="100" width="200" height="56" rx="6" class="box"/>
+  <text x="418" y="124" text-anchor="middle">Formants</text>
+  <text x="418" y="140" text-anchor="middle" class="sub">5 moving + 3 fixed · the rise</text>
+  <circle cx="548" cy="128" r="11" class="box"/><text x="548" y="133" text-anchor="middle">+</text>
+  <rect x="580" y="100" width="188" height="56" rx="6" class="box"/>
+  <text x="674" y="120" text-anchor="middle">Output</text>
+  <text x="674" y="136" text-anchor="middle" class="sub">Σ voices · DC blocker</text>
+  <text x="674" y="149" text-anchor="middle" class="sub">level · safety stage</text>
+  <line x1="152" y1="128" x2="166" y2="128" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="189" y1="128" x2="203" y2="128" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="300" y1="128" x2="317" y2="128" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="518" y1="128" x2="536" y2="128" class="wire" marker-end="url(#vf-arrow)"/>
+  <text x="522" y="120" class="sub">×0.17</text>
+  <line x1="559" y1="128" x2="579" y2="128" class="wire" marker-end="url(#vf-arrow)"/>
+  <line x1="674" y1="156" x2="674" y2="176" class="wire" marker-end="url(#vf-arrow)"/>
+  <text x="674" y="192" text-anchor="middle">left, right</text>
+
+  <rect x="12" y="196" width="140" height="46" rx="6" class="box"/>
+  <text x="82" y="215" text-anchor="middle">Noise</text>
+  <text x="82" y="231" text-anchor="middle" class="sub">breath · hiss · air</text>
+  <path d="M152,210 L178,210 L178,140" class="wire" marker-end="url(#vf-arrow)"/>
+  <text x="186" y="184" class="sub">breath: puffs or steady</text>
+  <line x1="152" y1="226" x2="317" y2="226" class="wire" marker-end="url(#vf-arrow)"/>
+  <rect x="318" y="196" width="200" height="46" rx="6" class="box"/>
+  <text x="418" y="215" text-anchor="middle">Narrowing</text>
+  <text x="418" y="231" text-anchor="middle" class="sub">hiss: a peak + flat noise</text>
+  <path d="M518,219 L548,219 L548,140" class="wire" marker-end="url(#vf-arrow)"/>
+  <path d="M178,210 L178,276 L203,276" class="wire" marker-end="url(#vf-arrow)"/>
+  <rect x="204" y="256" width="96" height="40" rx="6" class="box"/>
+  <text x="252" y="272" text-anchor="middle">Air</text>
+  <text x="252" y="288" text-anchor="middle" class="sub">above 2.5 kHz</text>
+  <path d="M300,276 L548,276 L548,219" class="wire"/>
+</svg>
+<figcaption>One voice, and what all voices share.</figcaption>
+</figure>
+
+<h2 id="source">The source: the vocal folds</h2>
+
+<h3 id="pulse">The Liljencrants-Fant pulse and Rd</h3>
+
+<p>The synth makes one <em>Liljencrants-Fant (LF) pulse</em> per period: the rate of change of the air flow through the folds, which is what the mouth radiates. The pulse rises as a growing sine while the folds open, drops to a sharp negative spike where they snap shut (scaled to −1), and returns to zero along an exponential.</p>
+
+<p>One number shapes it: <em>Rd</em>, after <a href="https://www.speech.kth.se/qpsr/1995/1995_36_2-3_119-156.pdf">Fant 1995</a> ("The LF-model revisited", STL-QPSR 36(2-3)). The pulse's timing comes from Fant's regressions on Rd, as fractions of the period:</p>
+
+<ul>
+  <li><code>Ra = (−1 + 4.8 Rd) / 100</code>, <code>Rk = (22.4 + 11.8 Rd) / 100</code>, <code>Rg = Rk / (4 (0.11 Rd / (0.5 + 1.2 Rk) − Ra))</code>;</li>
+  <li>the flow peaks at <code>tp = 1 / (2 Rg)</code> and the folds shut at <code>te = tp (1 + Rk)</code>, the open quotient.</li>
+</ul>
+
+<p>The return phase is sharper than the regression's: its time constant is 0.35 of <code>Ra</code> up to Rd 0.8, growing in a straight line to all of <code>Ra</code> at Rd 2.7, and at most 0.15 of the period. With the plain regression, the upper formants measured 15 to 20&nbsp;dB weaker than published vowel levels; the sharper return and the tract's rise (<a href="#cascade">below</a>) bring them close (<a href="#levels-check">the check below</a>). At high pitches the return lasts at least half a sample, so the closure does not alias. The open phase's growth is found by bisection so that the flow ends each period where it started: the pulse moves no air on average, and adds no DC.</p>
+
+<p>The <strong>Tension</strong> knob maps to Rd as <code>Rd = 2.7 · (0.3 / 2.7)^tension</code>, after the character and mood have added to it. A new pulse is solved when Rd moves by 0.01 or the return time by 10&nbsp;%, at the start of a period.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Tension</th><th>Rd</th><th>Open quotient</th><th>2nd harmonic</th><th>10th</th><th>40th</th></tr></thead>
+  <tbody>
+    <tr><td>1, pressed</td><td>0.3</td><td>0.35</td><td>+4.1&nbsp;dB</td><td>−4.8&nbsp;dB</td><td>−17.4&nbsp;dB</td></tr>
+    <tr><td>0.55, the init value</td><td>0.81</td><td>0.59</td><td>−0.5&nbsp;dB</td><td>−17.1&nbsp;dB</td><td>−36.5&nbsp;dB</td></tr>
+    <tr><td>0, lax</td><td>2.7</td><td>0.79</td><td>−19.3&nbsp;dB</td><td>−45.1&nbsp;dB</td><td>−73.1&nbsp;dB</td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/vox-pulse.svg" width="720" height="280" alt="Left: two periods of the pulse at three tensions, a small hump and a sharp early spike to −1 when pressed, a large rounded hump and a broad late dip when lax. Right: the levels of harmonics 1 to 40, falling to −17 dB when pressed, −37 dB at the default and −73 dB when lax.">
+  <figcaption>The pulse and its harmonics (relative to the fundamental) at the table's three tensions. A pressed voice shuts early and hard, and keeps its high harmonics; a lax one is nearly a sine.</figcaption>
+</figure>
+
+<h3 id="irregular">Jitter, shimmer and creak</h3>
+
+<ul>
+  <li><strong>Jitter</strong> changes each period's length at random by up to <code>0.004 + 0.035 · rough + 0.02 · old</code> of the period, where <em>rough</em> is the Rough knob plus the mood's roughness, at most 1, and <em>old</em> the Age slider above 0.</li>
+  <li><strong>Shimmer</strong> changes each period's level by up to <code>0.02 + 0.25 · rough + 0.12 · old</code>.</li>
+  <li><strong>Creak</strong> pairs the periods: every other pulse is <code>1 − 0.9 · creak</code> as strong and its period is longer by <code>0.2 · creak</code>, the other shorter by the same, so a pair still lasts two periods. At full creak the ear can take the pair as one period, an octave down: vocal fry. Creaky folds are also pressed: a Rd above 0.5 moves towards 0.5 by <code>0.6 · creak</code>. This follows the diplophonic double pulsing of <a href="https://www.fon.hum.uva.nl/david/ma_ssp/doc/Klatt-1990-JAS000820.pdf">Klatt &amp; Klatt 1990</a> (JASA 87).</li>
+</ul>
+
+<p>Creak is the timbre's (<a href="#character">below</a>) plus what the score adds: full creak on a glottal stop, and the final creak of a falling ending (<a href="#ending">below</a>).</p>
+
+<h3 id="breath">Breath and whisper</h3>
+
+<p>Breath is white noise, and it goes through the tract with the pulse. While the folds vibrate it comes in puffs, loudest while they are open: it is scaled by <code>0.35 + 0.65 · opening</code>, where <em>opening</em> rises and falls as a raised cosine over the open phase. An h, the puff after a plosive and a whisper are steady noise instead, scaled by 0.55, the average of the puffs. Between the two the mix follows the voice: the share that comes in puffs is the score's voice level times <code>1 − whisper</code>, at most 1. The breath's level is</p>
+
+<p><code>0.45 · (the score's breath) + (0.5 · breath² + 0.35 · whisper) · (the score's voice)</code>,</p>
+
+<p>where the score's breath is an h or the puff after p, t and k, and <em>breath</em> is the Breath knob plus what the character and the mood add. <em>Whisper</em> rises smoothly from 0 at breath 0.8 to 1 at breath 1, and the folds' pulse fades by the same amount: at breath 1 only noise is left, in the mouth's shapes and at the word's levels. A little more noise at the breath's level goes straight to the output, high-passed at 2.5&nbsp;kHz (one pole) and scaled by 0.02: the air of an h or a whisper, heard without the mouth. It is noise of its own, so it adds to the tract's output rather than cancelling against it.</p>
+
+<p>Klatt &amp; Klatt 1990 describe women's voices as laxer and breathier than men's; the Gender slider follows (<a href="#character">below</a>).</p>
+
+<h2 id="tract">The filter: the vocal tract</h2>
+
+<h3 id="cascade">The cascade</h3>
+
+<p>The tract is a chain of resonators in series, after the cascade branch of Klatt 1980. Each is a two-pole low-pass (fx-core's state-variable filter, its low output) with unity gain below its frequency and a peak of <code>Q = f / bandwidth</code> at it. A chain of them gives each formant the level a tube gives its resonances, with no mixing to tune. The filter warps high frequencies; the Q is multiplied by <code>cos²(π f / fs)</code> to keep the bandwidth. A resonator above 0.45 of the sample rate is left out. The tract's output is scaled by 0.17.</p>
+
+<ul>
+  <li><strong>Five formants move</strong> with the articulation. For vowels and glides their bandwidths widen with frequency: <code>50 + 0.035 F1</code>, <code>60 + 0.025 F2</code>, <code>70 + 0.035 F3</code>, 200 and 260&nbsp;Hz.</li>
+  <li><strong>Three are fixed</strong>, at 5300, 6400 and 7500&nbsp;Hz (bandwidths 350, 450 and 550&nbsp;Hz). Each lifts the spectrum below it a little.</li>
+  <li><strong>A rise</strong> after the cascade stands for the tube's resonances above the eight modelled ones, after Klatt 1980's higher-pole correction: every resonance left out takes a little from all the frequencies below it. For a uniform tube whose ninth resonance is at 8.5&nbsp;kHz, the first term of their product lifts a frequency <em>f</em> by about <code>1 + (f / 2830 Hz)²</code>. Two first-order high shelves from 2830 to 9000&nbsp;Hz give <code>(1 + (f / 2830)²) / (1 + (f / 9000)²)</code>: about +4&nbsp;dB at 2.5&nbsp;kHz, +7 at 3.5&nbsp;kHz and +10 at 5&nbsp;kHz, levelling off towards +20&nbsp;dB. Both corners scale with the voice's size; the top one stays below 0.45 of the sample rate.</li>
+  <li>The whole tract scales with the voice's size: every formant, bandwidth and fixed resonance is multiplied by the formant scale (<a href="#character">below</a>). A smile raises F2 and up by its share; an open jaw raises F1.</li>
+  <li>On a high note F1 is kept at or above 0.95 of the fundamental, and its bandwidth widens by the square of the lift, as singers open the mouth so the fundamental does not ring on a formant.</li>
+</ul>
+
+<p>For the vowel a in the table's mouth, the tract's measured response relative to its gain at 100&nbsp;Hz is +24.5&nbsp;dB at F1, +22 at F2, +10 at F3, +4.5 at F4 and −7 at F5, then −23.5, −47 and −74&nbsp;dB at the three fixed resonances. Above about 5.5&nbsp;kHz the cascade falls faster than the rise lifts it, so the hisses and the air path carry the top.</p>
+
+<h3 id="nose">The nose</h3>
+
+<p>A pole and a zero before the cascade add the nose, after Klatt 1980's nasal pole-zero pair. The pole sits at 270&nbsp;Hz with a 100&nbsp;Hz bandwidth; the zero sits at the pole when the velum is shut, and rises to <code>270 · (1 + 0.67 · nasal)</code>, 450&nbsp;Hz for full coupling. Apart, they make the murmur of m, n and ng; together they cancel exactly, since both come from one state-variable filter: low + (p/z)² · high + (p · B / z²) · band. All three scale with the voice's size. The coupling is the sound's own (1 for m, n and ng) plus 0.7 times the Nasal knob.</p>
+
+<h3 id="hiss">The hiss branch</h3>
+
+<p>A narrowing in the mouth (s, sh, f, z, and the bursts of plosives) makes noise that does not go through the cascade: noise through a band-pass with unity gain at its peak, plus a share of the plain noise (<em>flat</em>), scaled by 0.28. The peak scales with the voice's size. The narrowing is set to the next hissing sound before it starts, so a hiss starts in the right place.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Sound</th><th>Peak</th><th>Q</th><th>Flat</th><th>Level</th></tr></thead>
+  <tbody>
+    <tr><td>s, z</td><td>5800&nbsp;Hz</td><td>2.5</td><td>0.1</td><td>0.55; z 0.3 with voice 0.3</td></tr>
+    <tr><td>sh</td><td>2900&nbsp;Hz</td><td>2</td><td>0.15</td><td>0.6</td></tr>
+    <tr><td>f</td><td>4500&nbsp;Hz</td><td>0.6</td><td>0.6</td><td>0.22</td></tr>
+    <tr><td>p, b burst</td><td>1200&nbsp;Hz</td><td>0.6</td><td>0.6</td><td>0.35; b 0.25</td></tr>
+    <tr><td>t, d burst</td><td>4800&nbsp;Hz</td><td>1.5</td><td>0.2</td><td>0.6; d 0.4</td></tr>
+    <tr><td>k, g burst</td><td>2400&nbsp;Hz</td><td>3</td><td>0.1</td><td>0.6; g 0.4</td></tr>
+  </tbody>
+</table></div>
+
+<figure>
+  <img src="../img/vox-spectrum.svg" width="720" height="300" alt="Spectrum from 0 to 8 kHz of a held a, with F1 to F5 and the three fixed resonances marked. The voiced line's harmonics, 118 Hz apart, and the whispered line's smooth envelope both peak at the formants; above 5 kHz the voiced line is below −70 dB and the whispered one flat at about −43 dB.">
+  <figcaption>A held a in the table's own mouth (Gender −1, 118&nbsp;Hz), voiced and whispered. Above F5 the fixed resonances do not show; what is left of the whisper there is the air path, a flat floor about 43&nbsp;dB under the first formant.</figcaption>
+</figure>
+
+<h3 id="levels-check">A rough check against measured vowels</h3>
+
+<p>Peterson and Barney (1952) published the levels of the first three formants of men's vowels. The synth's are measured on a held vowel in the table's mouth (Gender −1, Rough 0, Breath 0, Expression 0), relative to the first. A rough check, not a match: a and i are within about 4&nbsp;dB of theirs, u is further off.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Vowel</th><th>Peterson &amp; Barney: L1 / L2 / L3</th><th>Tumeric Vox: L1 / L2 / L3</th></tr></thead>
+  <tbody>
+    <tr><td>a</td><td>−1 / −5 / −28&nbsp;dB</td><td>0 / −9 / −30&nbsp;dB</td></tr>
+    <tr><td>i</td><td>−4 / −24 / −28&nbsp;dB</td><td>0 / −22 / −24&nbsp;dB</td></tr>
+    <tr><td>u</td><td>−3 / −19 / −43&nbsp;dB</td><td>0 / −13 / −53&nbsp;dB</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="sounds">The sounds</h2>
+
+<p>Every sound has a target: a tract shape (five formants, their bandwidths, the nasal coupling), how much voice and hiss it has, and how long it usually lasts. The formants are an adult man's; the character scales them. Vowel targets are Finnish vowels, after Iivonen 2012 (as reproduced in <a href="https://jyx.jyu.fi/bitstreams/3e8c552f-4f56-49d3-8a8e-881e0ba8dd58/download">this thesis</a>) and <a href="https://kirj.ee/public/Linguistica_Uralica/2012/issue_3/ling-2012-3-200-208.pdf">Eerola &amp; Savela 2012</a> (Linguistica Uralica 48(3)). Consonant targets, and the places their neighbours' formants point to (their <em>loci</em>), are after Klatt 1980's Table III.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Vowel</th><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr></thead>
+  <tbody>
+    <tr><td><code>a</code></td><td>680</td><td>1200</td><td>2550</td><td>3400</td></tr>
+    <tr><td><code>e</code></td><td>450</td><td>1950</td><td>2700</td><td>3600</td></tr>
+    <tr><td><code>i</code></td><td>300</td><td>2300</td><td>3000</td><td>3700</td></tr>
+    <tr><td><code>o</code></td><td>470</td><td>920</td><td>2550</td><td>3300</td></tr>
+    <tr><td><code>u</code></td><td>320</td><td>700</td><td>2500</td><td>3350</td></tr>
+    <tr><td><code>y</code></td><td>310</td><td>1750</td><td>2350</td><td>3350</td></tr>
+    <tr><td><code>ä</code></td><td>680</td><td>1580</td><td>2500</td><td>3450</td></tr>
+    <tr><td><code>ö</code></td><td>450</td><td>1580</td><td>2450</td><td>3500</td></tr>
+    <tr><td><code>@</code>, the mouth at rest</td><td>500</td><td>1500</td><td>2500</td><td>3500</td></tr>
+  </tbody>
+</table></div>
+
+<p>Formants in hertz; F5 is 4300&nbsp;Hz for every vowel. A vowel lasts 105&nbsp;ms.</p>
+
+<figure>
+  <img src="../img/vox-vowels.svg" width="720" height="410" alt="An F1/F2 chart on log scales with a dot for each vowel of the table, i top left, u top right, a and ä at the bottom. From each dot a line runs down and to the left through a ring for a woman (×1.17) to a ring for a child (×1.40).">
+  <figcaption>The vowel table on an F1/F2 chart, and where a woman's and a child's smaller mouths move every vowel: up both formants by the same factor, so on log scales the whole pattern slides along the diagonal.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Consonant</th><th>Kind</th><th>Target</th><th>Length</th></tr></thead>
+  <tbody>
+    <tr><td><code>j w v l</code></td><td>Glides: voiced, the mouth narrower than for a vowel</td><td>j 260/2070/3020, w 290/610/2150, v 300/1000/2300, l 310/1050/2880&nbsp;Hz; voice 0.65, 0.65, 0.6, 0.7</td><td>65&nbsp;ms</td></tr>
+    <tr><td><code>r</code></td><td>Trill</td><td>450/1350/2300&nbsp;Hz, voice 0.8; taps of 18&nbsp;ms shut (voice at a quarter) and 24&nbsp;ms open, two taps, or twice the length in taps, up to 8</td><td>42&nbsp;ms a tap</td></tr>
+    <tr><td><code>m n ng</code></td><td>Nasals: full voice, full nasal coupling, F1 480&nbsp;Hz</td><td>F2/F3 m 1270/2130 (bandwidths 200), n 1340/2470, ng 2000/2900 (300)</td><td>85&nbsp;ms</td></tr>
+    <tr><td><code>h</code></td><td>Breath through the next sound's shape</td><td>That shape, F1 ×1.1, F1 bandwidth 300&nbsp;Hz</td><td>75&nbsp;ms</td></tr>
+    <tr><td><code>s sh f z</code></td><td>Fricatives: F1 300&nbsp;Hz and the loci</td><td>s and z 1500/2530, sh 1840/2750, f 1100/2080&nbsp;Hz</td><td>105, 105, 100, 75&nbsp;ms</td></tr>
+    <tr><td><code>p t k</code>, <code>b d g</code></td><td>Plosives: a closure (F1 220&nbsp;Hz and the loci), a burst, then a puff of breath after p, t and k</td><td>p/b 1100/2150, t/d 1600/2600, k/g 1990/2850&nbsp;Hz; b, d and g voiced at 0.15 through the closure</td><td>55&nbsp;ms closure, 8&nbsp;ms burst, puff p 10, t 14, k 22&nbsp;ms</td></tr>
+    <tr><td><code>'</code></td><td>Glottal stop: silence, full creak</td><td>The next sound's shape</td><td>55&nbsp;ms</td></tr>
+    <tr><td><code>-</code>, space</td><td>Break: silence</td><td>The next sound's shape</td><td><code>-</code> 60&nbsp;ms, a space 120, a mark in mid-text 120, a mark and a space 180</td></tr>
+  </tbody>
+</table></div>
+
+<p>The puffs are short, as in Finnish, which does not aspirate its plosives, and longer the further back the closure is. An h takes the next sound's shape, as Klatt 1980 makes it: the mouth is already in place for the vowel. With nothing after it, it takes the shape before it.</p>
+
+<h2 id="score">From a word to a score</h2>
+
+<h3 id="parsing">Sounds, syllables and stress</h3>
+
+<p>The text becomes a list of sounds, each with a length (1 is its usual length; each repeat of the letter adds 1, up to 6). Breaks split the word into chunks. In a chunk every run of vowels is a syllable, with the consonants before it; a consonant after a vowel starts the next syllable if another vowel follows. A chunk without a vowel is one syllable, carried by its most sonorous sound, weighted by length: a nasal (4) before a glide or r (3), a hiss (2), an h (1) and the rest (0.5). The sounds that carry a syllable (its vowels, or that one sound) are its <em>nucleus</em>. A capital marks the stressed syllable; without one it is the first.</p>
+
+<h3 id="timing">Durations</h3>
+
+<p>A sound lasts its usual length times its length. A nucleus in the stressed syllable is 15&nbsp;% longer. A nucleus in the last syllable is drawn out by the ending (final lengthening) and by the mood's drawl. Then everything is divided by the speaking rate (Speed, age, mood and Variation together).</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Ending</th><th>none, <code>.</code>, <code>,</code></th><th><code>!</code></th><th><code>?</code></th><th><code>~</code></th><th><code>…</code></th></tr></thead>
+  <tbody>
+    <tr><td>Last syllable's nucleus ×</td><td>1.3</td><td>1.1</td><td>1.35</td><td>1.6</td><td>1.7</td></tr>
+  </tbody>
+</table></div>
+
+<p>In the init voice the built-in words last 0.16 to 0.71&nbsp;s, 0.39&nbsp;s on average, before they let go. Ward (<a href="https://www.gavo.t.u-tokyo.ac.jp/tokutei_pub/houkoku/synth/ward.pdf">2004</a>) found that non-lexical conversational sounds last about 0.4&nbsp;s on average; the lengths follow that.</p>
+
+<h3 id="tracks">Three tracks</h3>
+
+<p>The score is three tracks of <em>keys</em>. A key is a time, a target and a time constant for the glide to it (0 jumps):</p>
+
+<ul>
+  <li><strong>Shape</strong> (up to 40 keys): five formants, five bandwidths and the nasal coupling.</li>
+  <li><strong>Drive</strong> (up to 160 keys): the voice's level, the breath's, the hiss's, the hiss's peak, Q and flat share, and extra creak.</li>
+  <li><strong>Pitch</strong> (up to 48 keys): semitones around the speaking pitch.</li>
+</ul>
+
+<h3 id="transitions">How sounds join</h3>
+
+<p>Each sound's shape key is placed a little before the sound starts, with a time constant that depends on what comes before it:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>From</th><th>To</th><th>Starts early by</th><th>Time constant</th></tr></thead>
+  <tbody>
+    <tr><td>vowel</td><td>vowel</td><td rowspan="2">1.68 time constants, at most 60&nbsp;% of the sound before</td><td>0.2 of the shorter sound, 20 to 55&nbsp;ms, × pace</td></tr>
+    <tr><td>vowel, glide, r or h</td><td>vowel, glide, r or h</td><td>16&nbsp;ms × pace</td></tr>
+    <tr><td>anything</td><td>nasal</td><td>8&nbsp;ms</td><td>8&nbsp;ms</td></tr>
+    <tr><td>nasal</td><td>anything</td><td>0</td><td>9&nbsp;ms</td></tr>
+    <tr><td>anything</td><td>glottal stop, break</td><td>0</td><td>15&nbsp;ms</td></tr>
+    <tr><td>anything</td><td>fricative, plosive</td><td>14&nbsp;ms</td><td>12&nbsp;ms</td></tr>
+    <tr><td colspan="2">otherwise</td><td>0</td><td>12&nbsp;ms</td></tr>
+  </tbody>
+</table></div>
+
+<p>The <em>pace</em> is <code>(1.45 − 0.6 · clarity) / √rate</code>: a mumbling or slow mouth moves more slowly. A mumbled vowel also aims short of its target, towards the mouth at rest (<code>@</code>), by <code>0.5 · (1 − clarity)²</code>, and an unstressed one by 0.06 more.</p>
+
+<h3 id="drive">Levels</h3>
+
+<p>A syllable's level is 1 if stressed and 0.7 if not, times 1.15 for <code>!</code>. Each sound sets the drive at its start:</p>
+
+<ul>
+  <li><strong>Vowels, glides and nasals</strong>: their voice times the level. The voice comes on with a time constant of 10&nbsp;ms after silence (the <em>attack</em>, which age and mood change), 4&nbsp;ms after a glottal stop, 6 after a plosive, 12 after an h and 10 otherwise.</li>
+  <li><strong>r</strong>: each tap drops the voice to a quarter (3&nbsp;ms) and brings it back (4&nbsp;ms).</li>
+  <li><strong>h</strong>: breath 0.9 times the level; 0.6 at the end of a word, and 2.5 before a nasal, since breath through the nose is faint and "hm" leans on it. Between voiced sounds an h is murmured: voice 0.3.</li>
+  <li><strong>Fricatives</strong>: their hiss and voice.</li>
+  <li><strong>Plosives</strong>: the closure (voiced only for b, d and g), then the burst of hiss, then for p, t and k the puff, breath at 0.5.</li>
+  <li><strong>Glottal stop</strong>: silence with full creak. <strong>Break</strong>: silence.</li>
+</ul>
+
+<h3 id="ending">The end of a word</h3>
+
+<p>A falling word (no mark, <code>.</code> or <code>…</code>) sinks through its last nucleus: from 60&nbsp;% of the way in, over 40&nbsp;ms, the voice falls to 0.75 (0.6 for <code>…</code>), breath rises by 0.08 of the voice (0.2), and creak rises by the voice's final creak (<a href="#character">below</a>), plus 0.1 for <code>…</code>.</p>
+
+<p>Then everything lets go with a time constant of 18&nbsp;ms for <code>!</code>, 25 for <code>?</code>, 80 for <code>…</code> and 30 otherwise, times the square root of the drawl. The score ends ten time constants later, and the tract rings on for another 60&nbsp;ms before the voice stops.</p>
+
+<figure>
+  <img src="../img/vox-word-moi.svg" width="720" height="610" alt="Four plots of moi! over 0.6 s, with the sounds m, o and i marked: the waveform, the first three formants, the planned melody with measured circles on it, falling from 200 to 133 Hz, and the levels of the voice and the nose.">
+  <figcaption><code>moi!</code> as the performer plays it, in the init voice on middle C. The nose closes after the m; the mouth glides from o to i, centred on the boundary; the melody peaks on the stressed o and falls 7.5 semitones for <code>!</code>. The circles are the pitch measured from the sound.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/vox-word-hups.svg" width="720" height="610" alt="Four plots of hups! over 0.6 s, with the sounds h, u, p and s marked: the waveform, with silence for the closure and a short burst after it, the first three formants, the melody, drawn and measured only during the u, and the levels of the breath, the voice and the hiss.">
+  <figcaption><code>hups!</code>: the h is breath already shaped like the u; the p is a closure, an 8&nbsp;ms burst and a 10&nbsp;ms puff of breath; the s is hiss from the narrowing. Pitch exists only where the voice does.</figcaption>
+</figure>
+
+<h2 id="performer">The performer</h2>
+
+<p>The performer follows each track with two one-pole stages in series, both with the key's time constant τ: a critically damped glide that starts and ends gently and never overshoots. It is halfway after 1.68&nbsp;τ, which is why a glide between open sounds is started 1.68&nbsp;τ early: it is centred on the boundary. A short or hurried sound ends before its glide arrives, so fast speech blurs as real speech does.</p>
+
+<p>The performer is advanced every 16 samples (a third of a millisecond at 48&nbsp;kHz); the levels ramp in straight lines between those points. A word starts with the mouth already in its first shape and the narrowing already set; only the levels start from silence. With Hold, the clock stops while the key is down once it reaches the hold point, 60&nbsp;% of the way into the stressed syllable's first nucleus sound.</p>
+
+<h2 id="melody">The melody</h2>
+
+<p>Each syllable gets a level in semitones from the speaking pitch:</p>
+
+<ul>
+  <li>before the stressed syllable, −1.5;</li>
+  <li>the stressed syllable, the ending's peak plus the mood's: 4.5 for <code>!</code>, −0.5 for <code>?</code>, 3 for <code>~</code>, 0.5 for <code>…</code>, 2 otherwise;</li>
+  <li>after it, the peak minus 3 per syllable, but not below −2.5; after the stress of a question, −1.</li>
+</ul>
+
+<p>The voice scoops into its first syllable from 1 semitone below its level (plus the mood's onset). Each syllable's level is approached from 55&nbsp;ms before its nucleus, with a 22&nbsp;ms time constant, so the pitch moves while the consonants are said. On the last nucleus the ending turns the melody once or twice, at a share of the nucleus's length:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Ending</th><th>First turn</th><th>Second turn</th></tr></thead>
+  <tbody>
+    <tr><td>none</td><td>at 30&nbsp;%, to the level − 3</td><td></td></tr>
+    <tr><td><code>.</code></td><td>at 25&nbsp;%, to the level − 5</td><td></td></tr>
+    <tr><td><code>!</code></td><td>at 30&nbsp;%, to the level − 7.5</td><td></td></tr>
+    <tr><td><code>?</code></td><td>at 30&nbsp;%, to +6.5</td><td></td></tr>
+    <tr><td><code>,</code></td><td>at 15&nbsp;%, to the level − 2.5</td><td>at 55&nbsp;%, to the level + 1.5</td></tr>
+    <tr><td><code>~</code></td><td>at 25&nbsp;%, to the level − 4</td><td>at 60&nbsp;%, to the level + 0.5</td></tr>
+    <tr><td><code>…</code></td><td>at 30&nbsp;%, to the level − 2.5, slowly (90&nbsp;ms)</td><td></td></tr>
+  </tbody>
+</table></div>
+
+<p>A turn's time constant is 0.22 of its span, 22 to 70&nbsp;ms. The mood's ending and 6 semitones per unit of Inflection are added to the last turn, half of that to the first of two. Every target is then multiplied by the voice's range (Expression, the character, the mood and Variation together) and bounded softly to <code>10 · tanh(x / 10)</code> semitones, so the melody stays within about 10 semitones of the speaking pitch however theatrical the voice. The bound also softens large moves a little: +6.5 becomes +5.7, and +4.5 becomes +4.2.</p>
+
+<p>Ward 2004 found that "uh-huh" rises on its second syllable; the built-in Uh-huh (<code>@-H@,</code>) is stressed on its second syllable and ends hanging, after that.</p>
+
+<figure>
+  <img src="../img/vox-endings.svg" width="720" height="380" alt="Seven small plots of the pitch of jaa in semitones, one per ending, the planned melody as a line and the measured pitch as circles on it; described in the user guide.">
+  <figcaption>The seven endings on <code>jaa</code>, planned (lines) and measured (circles), in semitones from the speaking pitch.</figcaption>
+</figure>
+
+<h2 id="character">The character model</h2>
+
+<p>The character sliders and the mood are resolved into one set of numbers, the <em>timbre</em>, whenever the patch changes. In the formulas, <em>child</em> is −Age when Age is below 0 and <em>old</em> is Age above 0; both are 0 for an adult.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Property</th><th>Formula</th></tr></thead>
+  <tbody>
+    <tr><td>Speaking pitch, semitones from the key</td><td><code>−9 + Pitch + 4.75 · gender · (1 − 0.8 child) · (1 − 0.4 old) − 4 · depth + 9 · child + mood</code></td></tr>
+    <tr><td>Formant scale</td><td><code>1.08 · e^(0.08 · gender · (1 − 0.7 child) − 0.16 · depth + 0.26 · child − 0.03 · old)</code>, 0.6 to 1.75</td></tr>
+    <tr><td>Tension</td><td><code>Tension − 0.1 · gender + 0.05 · depth − 0.05 · old + mood</code>, 0 to 1</td></tr>
+    <tr><td>Breath</td><td><code>Breath + 0.1 · max(gender, 0) + 0.08 · child + 0.18 · old + mood</code>, 0 to 1</td></tr>
+    <tr><td>Creak</td><td><code>Creak + 0.25 · old + mood</code>; final creak <code>0.1 + 0.2 · old + mood</code></td></tr>
+    <tr><td>Tremor, semitones</td><td><code>0.5 · old + mood</code></td></tr>
+    <tr><td>Rate</td><td><code>Speed · (1 − 0.12 child) · (1 − 0.22 old) · mood</code></td></tr>
+    <tr><td>Melody range</td><td><code>Expression · (1 + 0.12 gender) · (1 + 0.15 child) · (1 − 0.1 old) · mood</code></td></tr>
+    <tr><td>Attack</td><td><code>10 ms · (1 + 0.6 old) · mood</code></td></tr>
+    <tr><td>Clarity</td><td><code>Clarity − 0.1 · child + mood</code>, 0 to 1</td></tr>
+    <tr><td>Gain</td><td><code>mood dB − 2 dB · old</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>At middle C a neutral adult speaks at 156&nbsp;Hz, a man (Gender −1) at 118&nbsp;Hz and a woman (+1) at 205&nbsp;Hz; adult speaking norms are about 115 and 199&nbsp;Hz. The table's formants are a man's, scale 1.0; the neutral adult's are 1.08 and a woman's 1.17. Hillenbrand et al. (1995) measured men, women and children: women's f0 about 1.7 times men's, and their formants 1.14 to 1.18 times. Here the sexes are 9.5 semitones apart (1.73 times) and their formants 1.17 times. A child's formants are 1.30 times an adult's.</p>
+
+<figure>
+  <img src="../img/vox-character.svg" width="720" height="440" alt="Six plots against the slider value from −1 to +1. Top row, speaking pitch at middle C: Gender at three ages, Depth, and Age for three genders. Bottom row: the formant scale for the same sweeps.">
+  <figcaption>Speaking pitch and formant scale against each slider, from the timbre the synth computes.</figcaption>
+</figure>
+
+<h3 id="moods">Moods</h3>
+
+<p>The tables give what a mood adds at Amount 1. Additive shifts are multiplied by Amount and factors raised to its power, so Amount 0 is no mood. Studies of emotional speech (Banse &amp; Scherer 1996; Juslin &amp; Laukka 2003; <a href="https://www.cs.columbia.edu/~julia/papers/burkhardt00.pdf">Burkhardt &amp; Sendlmeier 2000</a>; Murray &amp; Arnott 1993) agree on the directions: excited speech is higher, wider, faster and tenser; bored speech lower, flatter, slower and mumbled; sad speech slow, quiet, breathy and falling. They do not agree on numbers: these are the synth's own choices.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Mood</th><th>Pitch (st)</th><th>Range ×</th><th>Rate ×</th><th>Drawl ×</th><th>Onset</th><th>Peak</th><th>Ending</th><th>Attack ×</th><th>Clarity</th></tr></thead>
+  <tbody>
+    <tr><td>Happy</td><td>+2.5</td><td>1.5</td><td>1.08</td><td></td><td></td><td>+1</td><td>+1.5</td><td></td><td>+0.1</td></tr>
+    <tr><td>Excited</td><td>+5</td><td>1.7</td><td>1.25</td><td>0.9</td><td>+1</td><td>+2</td><td></td><td>0.5</td><td>+0.15</td></tr>
+    <tr><td>Curious</td><td>+1.5</td><td>1.3</td><td>1.08</td><td>1.1</td><td>−0.5</td><td></td><td>+4</td><td></td><td>+0.05</td></tr>
+    <tr><td>Surprised</td><td>+4</td><td>2</td><td>1.1</td><td>1.2</td><td>−2</td><td>+4</td><td>+2</td><td>0.6</td><td></td></tr>
+    <tr><td>Bored</td><td>−3</td><td>0.45</td><td>0.75</td><td>1.4</td><td></td><td></td><td>−1</td><td>2</td><td>−0.35</td></tr>
+    <tr><td>Sleepy</td><td>−3</td><td>0.4</td><td>0.62</td><td>1.5</td><td></td><td></td><td>−1.5</td><td>3</td><td>−0.45</td></tr>
+    <tr><td>Sad</td><td>−1.5</td><td>0.5</td><td>0.8</td><td>1.25</td><td></td><td></td><td>−1.5</td><td>2</td><td>−0.15</td></tr>
+    <tr><td>Nervous</td><td>+2</td><td>0.8</td><td>1.2</td><td></td><td></td><td></td><td>+1</td><td></td><td></td></tr>
+    <tr><td>Angry</td><td>+3</td><td>1.7</td><td>1.15</td><td>0.9</td><td>+2</td><td>+1</td><td>−3</td><td>0.4</td><td>+0.2</td></tr>
+    <tr><td>Grumpy</td><td>−3</td><td>0.6</td><td>0.92</td><td></td><td></td><td></td><td>−2</td><td></td><td>−0.1</td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Mood</th><th>Tension</th><th>Breath</th><th>Rough</th><th>Creak</th><th>Final creak</th><th>Tremor (st)</th><th>Smile</th><th>Jaw</th><th>Level</th></tr></thead>
+  <tbody>
+    <tr><td>Happy</td><td>+0.1</td><td></td><td></td><td></td><td></td><td></td><td>5&nbsp;%</td><td></td><td>+1.5&nbsp;dB</td></tr>
+    <tr><td>Excited</td><td>+0.25</td><td></td><td></td><td></td><td></td><td></td><td>3&nbsp;%</td><td>6&nbsp;%</td><td>+2&nbsp;dB</td></tr>
+    <tr><td>Curious</td><td></td><td>+0.05</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Surprised</td><td>+0.1</td><td>+0.15</td><td></td><td></td><td></td><td></td><td></td><td>8&nbsp;%</td><td>+2&nbsp;dB</td></tr>
+    <tr><td>Bored</td><td>−0.2</td><td>+0.08</td><td></td><td></td><td>+0.5</td><td></td><td></td><td></td><td>−3&nbsp;dB</td></tr>
+    <tr><td>Sleepy</td><td>−0.25</td><td>+0.25</td><td></td><td>+0.25</td><td>+0.6</td><td></td><td></td><td>−4&nbsp;%</td><td>−5&nbsp;dB</td></tr>
+    <tr><td>Sad</td><td>−0.2</td><td>+0.25</td><td></td><td></td><td></td><td>0.12</td><td></td><td></td><td>−4&nbsp;dB</td></tr>
+    <tr><td>Nervous</td><td>+0.1</td><td>+0.2</td><td>+0.15</td><td></td><td></td><td>0.4</td><td></td><td></td><td>−3&nbsp;dB</td></tr>
+    <tr><td>Angry</td><td>+0.45</td><td></td><td>+0.3</td><td></td><td></td><td></td><td></td><td>10&nbsp;%</td><td>+2.5&nbsp;dB</td></tr>
+    <tr><td>Grumpy</td><td>+0.25</td><td></td><td>+0.35</td><td>+0.25</td><td>+0.4</td><td></td><td></td><td></td><td>+1&nbsp;dB</td></tr>
+  </tbody>
+</table></div>
+
+<p>Onset, peak and ending are semitones added where the melody starts, on the stressed syllable and at the end. Smile raises F2 to F5 by its share, jaw raises F1. An empty cell is no change.</p>
+
+<figure>
+  <img src="../img/vox-moods.svg" width="720" height="470" alt="Eleven small plots of the pitch of hei in each mood against the neutral melody; described in the user guide.">
+  <figcaption>The melody and length of <code>hei</code> in each mood, from the score the performer plays (without flutter or tremor).</figcaption>
+</figure>
+
+<h2 id="pitch">Pitch</h2>
+
+<ul>
+  <li><strong>The speaking pitch</strong> is the key plus the timbre's pitch (<a href="#character">above</a>) plus Variation's offset for the note. The melody, in semitones, comes on top.</li>
+  <li><strong>In tune</strong> uses the key alone: no timbre pitch, offset, melody or tremor.</li>
+  <li><strong>Flutter</strong>, the slow drift of a steady voice, after Klatt &amp; Klatt 1990: three sines at 12.7, 7.1 and 4.7&nbsp;Hz, 0.07 semitones each, with random phases per note; half as much In tune.</li>
+  <li><strong>Tremor</strong>: <code>0.7 · sin(5.3 Hz) + 0.3 · sin(3.1 Hz)</code> times the timbre's tremor in semitones, with random phases per note. The level shakes by 30&nbsp;% of the tremor at 5.3&nbsp;Hz, a quarter of a cycle ahead of the pitch's 5.3&nbsp;Hz part. In tune leaves the tremor's pitch out; the level still shakes.</li>
+  <li><strong>Vibrato</strong>: a sine of the set depth and rate, after its delay, fading in over 0.25&nbsp;s.</li>
+  <li><strong>Bend</strong>: the wheel times the bend range, smoothed over 5&nbsp;ms.</li>
+</ul>
+
+<p>The fundamental is kept between 35 and 1200&nbsp;Hz.</p>
+
+<h2 id="level">Level and the output</h2>
+
+<p>A voice's level is the velocity's gain (<code>0.3 + 0.7 · velocity</code>), times the timbre's gain, times the evening, times the tremor's shake. A low voice makes fewer pulses a second than a high one and is that much quieter; the evening takes most of that back: <code>2^(−0.35 · octaves)</code> above the neutral speaking pitch at middle C, so a voice an octave up is 2.1&nbsp;dB quieter and one an octave down 2.1&nbsp;dB louder than it would be.</p>
+
+<p>The voices are summed and the sum goes through a one-pole high-pass at 15&nbsp;Hz (the DC blocker), the Level (smoothed over 10&nbsp;ms) and a safety stage: the identity up to 0.5 (−6&nbsp;dBFS), and above it <code>0.5 + 0.466 · tanh((|x| − 0.5) / 0.466)</code>, bending towards a ceiling of −0.3&nbsp;dBFS that it never reaches. The same signal goes to both channels. When the sum has been exact silence and the DC blocker has decayed below 10⁻⁷, the output is exactly zero and no work is done.</p>
+
+<h2 id="voices">Voices, and what is fixed when</h2>
+
+<p>Six voices. With Solo on, a new note cuts every sounding voice (an 8&nbsp;ms fade) and takes a free one. With Solo off, a note cuts only a voice on its own key; it takes a free voice, or else the oldest one, which starts the new word at once, without the fade. A choke fades a voice out over 8&nbsp;ms.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Fixed when the note starts</th><th>Followed while it sounds (every 16 samples)</th></tr></thead>
+  <tbody>
+    <tr><td>The word and its score: sounds, durations (Speed, age and mood's pace and drawl), the melody's shape and range (Expression, Inflection, mood), clarity, the attack, the final creak, Hold, the velocity, and Variation's draws</td><td>The speaking pitch (Pitch, character, mood), In tune, the formant scale, smile and jaw, Tension, Breath and whisper, Rough, Creak, Nasal, tremor, the timbre's gain, vibrato, bend and Level</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="realtime">Real-time safety</h2>
+
+<p><code>Synth::new</code> allocates the six voices; nothing in vox-core allocates, locks or panics after it. A text is a fixed array of 32 sounds and a score three fixed-size arrays of keys, so a note-on compiles its score on the audio thread in bounded time, and a new pulse is solved at most once a period. Every patch value, key and velocity is clamped. The <a href="architecture.html#realtime">code architecture</a> has the rules in full.</p>
+
+<h2 id="deviations">Where it leaves its sources and the spec</h2>
+
+<ul>
+  <li>Only the cascade branch of Klatt's synthesizer is used. Hisses and bursts come from one band-pass "narrowing" outside the cascade, not from Klatt's parallel branch of formant resonators.</li>
+  <li>The return phase of the LF pulse is sharper than Fant's regression for Rd below 2.7 (<a href="#pulse">above</a>).</li>
+  <li>The higher-pole correction is two first-order shelves shaped after the first term of the missing resonances' product, and the fixed resonances above 5.3&nbsp;kHz do not show in the spectrum.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p><code>vox-synth</code> builds a <code>Patch</code> from its parameters at the start of every <code>process</code> call; with sample-accurate automation nih-plug splits the buffer at parameter changes, so the patch is constant within a call. It hands the synth the custom word if it has changed (<a href="architecture.html#custom-word">without waiting</a>) and handles each note event at its own sample. It reports no latency, and asks to be kept alive until the synth is idle. The <a href="architecture.html#plugin">code architecture</a> has the rest.</p>
+</main>
+</body>
+</html>

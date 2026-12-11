@@ -1,0 +1,50 @@
+// Approximates "Thermal Runway Bass" (an Instrument Rack layering UltraAnalog and
+// Wavetable; Untitled): a plucked mono bass with a sub, through a low-pass at 2.1 kHz.
+// Chain 1 is the pluck: Carrier 1 struck by A1 at 1:1 (index 2, with a little feedback for
+// edge) that fades within about half a second, and a short burst of noise from B1 roughening
+// A1 for the analogue layer's noise. Chain 2 is a sine an octave down. Both decay in 0.9 s
+// with no sustain, as in the original.
+// Approximate: the UltraAnalog pulse layer and Wavetable's AEIOU formant are reduced to the
+// FM pluck. The Shaper LFO, ring-mod and octave-down Shifters, saturation and chorus are
+// effects, not part of this recipe.
+// Wavetable's resonance 0.47 is set as the same Q on Tumeric FM's resonance scale.
+(
+    format: 1,
+    name: "Thermal Runway Bass",
+    params: {
+        "vc_mode": "mono",
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 1,
+        "c1_car_dec": 900,
+        "c1_car_sus": 0,
+        "c1_car_rel": 600,
+        "c1_ma_fb": 0.4,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 600,
+        "c1_ma_sus": 0,
+        "c1_ma_rel": 300,
+        "c1_mb_on": true,
+        "c1_mb_wave": "noise",
+        "c1_mb_atk": 0,
+        "c1_mb_dec": 150,
+        "c1_mb_sus": 0,
+        "c1_mb_rel": 100,
+        "in_a1_pm": 0.4,
+        "in_c1_pm": 2,
+        "c2_on": true,
+        "c2_tr": -12,
+        "c2_car_lvl": 0.6,
+        "c2_car_vel": 0.5,
+        "c2_car_atk": 1,
+        "c2_car_dec": 900,
+        "c2_car_sus": 0,
+        "c2_car_rel": 600,
+        "c2_ma_on": false,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "24",
+        "flt_cut": 2100,
+        "flt_res": 0.543,
+        "mx_gain": 0.5,
+    },
+)

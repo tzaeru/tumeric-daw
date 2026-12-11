@@ -1,0 +1,37 @@
+// Approximates "Dark Bass" (Live's Wavetable in nested racks; the cauldron, witch3): a saw
+// through a 24 dB low-pass at 143 Hz that an envelope opens for a moment.
+// Chain 1 is the saw. The voice filter is the original's: low-pass at 143 Hz, resonance 0.4
+// (Q 2.9, which is 0.476 on Tumeric FM's scale), swept four octaves up by its envelope and
+// closing again in half a second. Velocity sets the level, as in the original.
+// Approximate: one saw instead of Wavetable's two detuned unison voices and its wavetable
+// positions; the envelope depth (four octaves) is read from the rack macros, not measured.
+// Wavetable's sub oscillator is left out: these sets play the bass at 20 to 50 Hz, so an
+// octave below is subsonic and through the saturation and sample-rate reduction after it
+// only adds rumble the renders do not have. The level is set against the cauldron's render.
+// The signature lo-fi grit is the Redux pair after it, which the importer maps to Bit SFX
+// (sample-rate reduction and bits).
+(
+    format: 1,
+    name: "Dark Bass",
+    params: {
+        "c1_car_wave": "saw",
+        "c1_car_vel": 0.65,
+        "c1_car_atk": 1,
+        "c1_car_dec": 600,
+        "c1_car_sus": 1,
+        "c1_car_rel": 50,
+        "c1_ma_on": false,
+        "c2_on": false,
+        "flt_on": true,
+        "flt_type": "lp",
+        "flt_slope": "24",
+        "flt_cut": 143,
+        "flt_res": 0.476,
+        "flt_env": 4,
+        "flt_atk": 0,
+        "flt_dec": 500,
+        "flt_sus": 0,
+        "flt_rel": 50,
+        "mx_gain": 0.7,
+    },
+)

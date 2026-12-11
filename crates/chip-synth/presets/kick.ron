@@ -1,0 +1,34 @@
+// A soft, rounded kick for C2: drum mode starts two octaves above the note and falls onto it
+// in 70 ms, in PAL-frame steps, after one frame of noise. Triangles at the note (two, a few
+// cents apart) and one an octave up keep it a warm thump rather than a punch; the envelopes
+// are gone in about a fifth of a second.
+(
+    format: 1,
+    name: "Kick",
+    params: {
+        "o1_wave": "tri",
+        "o1_atk": 0,
+        "o1_dec": 6,
+        "o1_sus": 0,
+        "o1_rel": 6,
+        "o2_on": true,
+        "o2_wave": "tri",
+        "o2_crs": 12,
+        "o2_lvl": 0.8,
+        "o2_atk": 0,
+        "o2_dec": 4,
+        "o2_sus": 0,
+        "o2_rel": 4,
+        "o3_on": true,
+        "o3_wave": "tri",
+        "o3_fine": 6,
+        "o3_atk": 0,
+        "o3_dec": 6,
+        "o3_sus": 0,
+        "o3_rel": 6,
+        "drm_on": true,
+        "drm_drop": 24,
+        "drm_time": 70,
+        "drm_noise": 1,
+    },
+)

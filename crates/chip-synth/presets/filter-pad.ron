@@ -1,0 +1,37 @@
+// A slow, warm pad: two saws nine cents apart through the 8580's resonant low-pass, which
+// opens from about 380 Hz to 2.7 kHz over most of a second and settles back to about 1.4 kHz
+// over three, drifting gently with a slow LFO.
+// The saws swell in over a quarter of a second and ring on for over two seconds after the
+// keys are up. Velocity shades the level a little.
+(
+    format: 1,
+    name: "Filter Pad",
+    params: {
+        "o1_wave": "saw",
+        "o1_atk": 9,
+        "o1_dec": 8,
+        "o1_sus": 13,
+        "o1_rel": 11,
+        "o1_flt": true,
+        "o2_on": true,
+        "o2_wave": "saw",
+        "o2_fine": 9,
+        "o2_lvl": 0.8,
+        "o2_atk": 9,
+        "o2_dec": 8,
+        "o2_sus": 13,
+        "o2_rel": 11,
+        "o2_flt": true,
+        "flt_model": "8580",
+        "flt_cut": 60,
+        "flt_res": 7,
+        "flt_env": 400,
+        "flt_env_atk": 11,
+        "flt_env_dec": 12,
+        "flt_env_sus": 6,
+        "flt_env_rel": 11,
+        "flt_lfo": 30,
+        "flt_rate": 0.3,
+        "out_vel": 0.3,
+    },
+)

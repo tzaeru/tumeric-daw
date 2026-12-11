@@ -1,0 +1,16 @@
+// A distant, dreamy wash for wistful pads, title screens and memories: a vast space (14 s) that
+// swells in over 1.2 s after 40 ms, drifting a little more than the default, mixed high.
+(
+    format: 1,
+    name: "Misty Lake",
+    params: {
+        "size": 0.9,
+        "decay": 14,
+        "bloom": 1200,
+        "predelay": 40,
+        "lowcut": 220,
+        "highcut": 4500,
+        "drift": 0.6,
+        "mix": 0.4,
+    },
+)

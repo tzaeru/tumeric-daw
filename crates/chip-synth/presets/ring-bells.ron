@@ -1,0 +1,32 @@
+// Gentle bells: triangles ring-modulated by a silent oscillator 3 tuned a fourth and a bit
+// above the note, which turns their harmonics into the clangy, inharmonic partials of a
+// bell. Oscillator 2 doubles the bell an octave up, ringed by oscillator 1. No sustain: the
+// notes ring down over about two seconds, softened by the 8580's low-pass.
+(
+    format: 1,
+    name: "Ring Bells",
+    params: {
+        "o1_wave": "tri",
+        "o1_ring": true,
+        "o1_atk": 0,
+        "o1_dec": 11,
+        "o1_sus": 0,
+        "o1_rel": 10,
+        "o1_flt": true,
+        "o2_on": true,
+        "o2_wave": "tri",
+        "o2_crs": 12,
+        "o2_ring": true,
+        "o2_lvl": 0.5,
+        "o2_atk": 0,
+        "o2_dec": 10,
+        "o2_sus": 0,
+        "o2_rel": 9,
+        "o2_flt": true,
+        "o3_crs": 5,
+        "o3_fine": 30,
+        "flt_model": "8580",
+        "flt_cut": 800,
+        "out_vel": 0.6,
+    },
+)

@@ -1,0 +1,17 @@
+[package]
+name = "export-file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Writing rendered songs as WAV, Ogg Vorbis or MP3 files, with their loops set up for Godot"
+
+[dependencies]
+engine.workspace = true
+song.workspace = true
+audio-encode.workspace = true
+anyhow.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+sampler-core.workspace = true

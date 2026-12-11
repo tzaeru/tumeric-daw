@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric LA works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric LA pages">
+    <span class="component">Tumeric LA</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric LA works</h1>
+
+<p class="lede">All DSP lives in <code>crates/la-core</code>; <code>crates/la-synth</code> maps parameters and note events and draws the editor. This page gives the algorithms and the reasons behind them; the <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Every note plays four partials. Each partial generates a wave (a band-limited synth wave or a PCM wave), filters it, and scales it by its amplifier envelope. The pairs 1+2 and 3+4 then combine their partials by their structures and pan the result. The voices sum into a stereo bus, which is scaled by the master volume and passes the Vintage converter.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 262" role="img" aria-label="One voice: four partials, each a wave generator (synth wave or PCM), a TVF low-pass and a TVA, enter their pair's structure (Mix, Ring or Ring plus dry) and pan. The pairs of all voices sum into a stereo bus, through the master volume and the Vintage converter to the output.">
+  <text x="70" y="22" text-anchor="middle" class="sub">wave · pitch</text>
+  <text x="201" y="22" text-anchor="middle" class="sub">TVF</text>
+  <text x="321" y="22" text-anchor="middle" class="sub">TVA</text>
+  <text x="472" y="22" text-anchor="middle" class="sub">pair structure · pan</text>
+  <g>
+    <rect x="12" y="34" width="116" height="38" rx="6" class="box"/><text x="70" y="51" text-anchor="middle">Partial 1</text><text x="70" y="66" text-anchor="middle" class="sub">synth or PCM</text>
+    <rect x="12" y="84" width="116" height="38" rx="6" class="box"/><text x="70" y="101" text-anchor="middle">Partial 2</text><text x="70" y="116" text-anchor="middle" class="sub">synth or PCM</text>
+    <rect x="12" y="146" width="116" height="38" rx="6" class="box"/><text x="70" y="163" text-anchor="middle">Partial 3</text><text x="70" y="178" text-anchor="middle" class="sub">synth or PCM</text>
+    <rect x="12" y="196" width="116" height="38" rx="6" class="box"/><text x="70" y="213" text-anchor="middle">Partial 4</text><text x="70" y="228" text-anchor="middle" class="sub">synth or PCM</text>
+  </g>
+  <g>
+    <rect x="156" y="34" width="90" height="38" rx="6" class="box"/><text x="201" y="57" text-anchor="middle">low-pass</text>
+    <rect x="156" y="84" width="90" height="38" rx="6" class="box"/><text x="201" y="107" text-anchor="middle">low-pass</text>
+    <rect x="156" y="146" width="90" height="38" rx="6" class="box"/><text x="201" y="169" text-anchor="middle">low-pass</text>
+    <rect x="156" y="196" width="90" height="38" rx="6" class="box"/><text x="201" y="219" text-anchor="middle">low-pass</text>
+    <rect x="276" y="34" width="90" height="38" rx="6" class="box"/><text x="321" y="57" text-anchor="middle">× envelope</text>
+    <rect x="276" y="84" width="90" height="38" rx="6" class="box"/><text x="321" y="107" text-anchor="middle">× envelope</text>
+    <rect x="276" y="146" width="90" height="38" rx="6" class="box"/><text x="321" y="169" text-anchor="middle">× envelope</text>
+    <rect x="276" y="196" width="90" height="38" rx="6" class="box"/><text x="321" y="219" text-anchor="middle">× envelope</text>
+  </g>
+  <rect x="400" y="34" width="144" height="88" rx="6" class="box"/>
+  <text x="472" y="62" text-anchor="middle">Pair 1 + 2</text>
+  <text x="472" y="80" text-anchor="middle" class="sub">Mix: a·pan₁ + b·pan₂</text>
+  <text x="472" y="96" text-anchor="middle" class="sub">Ring: a·b at pan₁</text>
+  <text x="472" y="112" text-anchor="middle" class="sub">Ring + dry: (a·b + a) at pan₁</text>
+  <rect x="400" y="146" width="144" height="88" rx="6" class="box"/>
+  <text x="472" y="174" text-anchor="middle">Pair 3 + 4</text>
+  <text x="472" y="192" text-anchor="middle" class="sub">the same structures</text>
+  <rect x="580" y="34" width="84" height="200" rx="6" class="box"/>
+  <text x="622" y="122" text-anchor="middle">Σ voices</text>
+  <text x="622" y="140" text-anchor="middle" class="sub">× master</text>
+  <rect x="688" y="104" width="84" height="60" rx="6" class="box"/>
+  <text x="730" y="130" text-anchor="middle">Vintage</text>
+  <text x="730" y="147" text-anchor="middle" class="sub">converter</text>
+  <line x1="128" y1="53" x2="155" y2="53" class="key" marker-end="url(#la-head)"/>
+  <line x1="128" y1="103" x2="155" y2="103" class="key" marker-end="url(#la-head)"/>
+  <line x1="128" y1="165" x2="155" y2="165" class="key" marker-end="url(#la-head)"/>
+  <line x1="128" y1="215" x2="155" y2="215" class="key" marker-end="url(#la-head)"/>
+  <line x1="246" y1="53" x2="275" y2="53" class="key" marker-end="url(#la-head)"/>
+  <line x1="246" y1="103" x2="275" y2="103" class="key" marker-end="url(#la-head)"/>
+  <line x1="246" y1="165" x2="275" y2="165" class="key" marker-end="url(#la-head)"/>
+  <line x1="246" y1="215" x2="275" y2="215" class="key" marker-end="url(#la-head)"/>
+  <line x1="366" y1="53" x2="399" y2="53" class="key" marker-end="url(#la-head)"/>
+  <line x1="366" y1="103" x2="399" y2="103" class="key" marker-end="url(#la-head)"/>
+  <line x1="366" y1="165" x2="399" y2="165" class="key" marker-end="url(#la-head)"/>
+  <line x1="366" y1="215" x2="399" y2="215" class="key" marker-end="url(#la-head)"/>
+  <line x1="544" y1="78" x2="579" y2="78" class="key" marker-end="url(#la-head)"/>
+  <line x1="544" y1="190" x2="579" y2="190" class="key" marker-end="url(#la-head)"/>
+  <line x1="664" y1="134" x2="687" y2="134" class="key" marker-end="url(#la-head)"/>
+  <text x="12" y="256" class="sub">Each row runs per voice and sample; everything left of Σ is per voice, the master and Vintage once on the stereo sum.</text>
+  <defs>
+    <marker id="la-head" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+</svg>
+<figcaption>One voice. Three envelopes per partial (pitch, TVF, TVA) and the voice's LFO and glide are left out.</figcaption>
+</figure>
+
+<p>Per sample, each active voice advances its glide, velocity and LFO, renders its four partials, combines the pairs and adds its stereo frame to the bus (<code>voice.rs</code>). What it skips:</p>
+
+<ul>
+  <li>A partial whose amplifier envelope is at zero runs only its envelopes.</li>
+  <li>A partial that is switched off and has faded out runs nothing, envelopes included. Switched on during a held note it starts as if freshly played (envelopes from zero, PCM wave from the start); switched on after the release it stays silent.</li>
+  <li>A voice whose partials are all off runs only its glide, velocity and LFO.</li>
+</ul>
+
+<h2 id="pitch">Pitch</h2>
+
+<pre><code>semitones = 60 + coarse + fine / 100 + key_follow · (key − 60)
+          + depth · pitch_envelope + vibrato · lfo + tune + bend
+hz        = 440 · 2^((semitones − 69) / 12)</code></pre>
+
+<ul>
+  <li><code>key</code> is the note's key, or the glide's position while gliding; key follow 0 holds the partial at its C4 pitch. Pitch bend (±2 semitones) and tune are added to every partial, whatever its key follow.</li>
+  <li>The frequency, the synth wave's phase increment and the PCM step are recomputed when the pitch has moved by more than 0.05 cents, or moved at all for 64 samples, or the PCM wave has changed: vibrato and envelopes stay smooth while the conversion runs on a few samples in a hundred. A polynomial <code>2^x</code> (accurate to 2·10<sup>−7</sup>) does the conversion. Measured pitch is within 0.5 cents of equal temperament from A0 to A7.</li>
+  <li>The <strong>pitch envelope</strong> is the TVA's envelope type (below) with a break and sustain of 0: a linear rise to 1 over the attack, then an exponential fall that lands on 0 at the decay time. It is never released, and a retrigger restarts it.</li>
+</ul>
+
+<h2 id="waves">Synth waves</h2>
+
+<p>The phase accumulator is f64; <code>dt</code> is the phase advance per sample. Both waves are evaluated as pure functions of <code>(t, dt, width)</code> (<code>waveform.rs</code>) and are zero-mean at every width.</p>
+
+<pre><code>square: high for d = 0.5 − 0.47 · pw of the cycle (0.5 → 0.03)
+        y = (t &lt; d ? 1 : −1) + blep(t) − blep(t − d) − (2d − 1)
+saw:    rises over r = 1 − 0.94 · pw of the cycle (1 → 0.06), then rests at −1
+        y = (t &lt; r ? −1 + 2t/r : −1) − blep(t − r)
+          + dt/r · (blamp(t) − blamp(t − r)) + (1 − r)</code></pre>
+
+<ul>
+  <li><code>blep</code> is the two-sample polynomial band-limited step residual and <code>blamp</code> its integral, for the corners where the saw's slope changes. Both widths are kept at least two samples wide. At width 0 the waves are the textbook square and saw (harmonics 4/πn on odd n, and 2/πn), measured within 0.01.</li>
+  <li>With width, the square's harmonics follow <code>4/πn · |sin(πnd)|</code> and the squeezed saw's <code>2|c<sub>n</sub>|</code> with <code>c<sub>n</sub> = 2i e<sup>−iωr</sup>/ω − 2(1 − e<sup>−iωr</sup>)/(rω²)</code>, ω = 2πn.</li>
+  <li>Pulse width per sample: <code>pw + pw_velocity · velocity + pw_lfo · lfo</code>, clamped to 0–1.</li>
+  <li>A synth wave whose frequency is above 0.45 of the sample rate is left silent rather than aliased.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-band-limiting.svg" width="720" height="520" alt="Three spectra at 48 kHz. A naive saw at 2794 Hz: aliases fill the space between its harmonics at minus 40 to minus 60 dB. The PolyBLEP saw: harmonics, with aliases mostly below minus 50 dB. The PCM buzz loop at C7: harmonics only, everything else below minus 90 dB.">
+  <figcaption>Measured spectra. The band-limited saw's alias energy is more than ten times below the naive saw's, and so is a square's; the PCM loop played three octaves over its root keeps its alias energy below 0.1%.</figcaption>
+</figure>
+
+<h2 id="pcm">The PCM set</h2>
+
+<p>The waves are synthesized once per process at 48&nbsp;kHz (<code>pcm/generate.rs</code>) from seeded xorshift noise, fx-core's state-variable and one-pole filters, banks of decaying sines, a Karplus-Strong string and additive harmonic series. The set is the same, sample for sample, every time. All content stays below 16&nbsp;kHz, and every wave is normalised to a peak of 0.9.</p>
+
+<ul>
+  <li><strong>Transients</strong> are high-passed at 20&nbsp;Hz against DC and fade in over half a millisecond and out over their last tenth, so they start and end on zero. Each is at least 20&nbsp;dB down in its last fifth. The pluck is a Karplus-Strong string of 183 samples with a two-point average (period 183.5 samples, 261.58&nbsp;Hz); the others are made at C4.</li>
+  <li><strong>Loops</strong> are 49&nbsp;152 samples long (1.024&nbsp;s), and every component in them completes a whole number of cycles in that length, so the seam is inaudible: the jump across it is no larger than any step inside. Choir and buzz sit on 268 loop cycles, 261.72&nbsp;Hz; the choir's three voices on 267, 268 and 269, about 6.5 cents apart, so they beat once a second. The noise loop's filter runs over the loop twice, so its state at the seam is the state it would have had there.</li>
+</ul>
+
+<p>A note reads its wave at <code>step = hz / root_hz · 48 000 / sample_rate</code> table samples per output sample. Two things keep high notes clean:</p>
+
+<ul>
+  <li><strong>Mipmap.</strong> Each wave is stored with eight octave-down copies, each the one above low-passed by a 95-tap Blackman-windowed sinc (flat to 0.16 cycles per sample, −6&nbsp;dB at 0.2, about −74&nbsp;dB from 0.245) and decimated by two; loops are filtered circularly. A copy serves steps up to 1.25 (full rate) or 1.2 (filtered copies). A note starts on the copy for its pitch plus any upward pitch envelope and vibrato, then follows its pitch as it moves: up at once, down only once the step is 15% below the lower copy's limit, crossfading over 64 samples. The position counts full-rate samples, so changing copies never moves in time. Following the pitch is what keeps a Legato glide from C2 to C6 clean: alias energy below 0.1%, against 4.7% if the copy stayed where the note started.</li>
+  <li><strong>Interpolation.</strong> Reading between samples is a 16-tap Kaiser-windowed sinc (β = 5) precomputed at 1024 fractional positions (<code>interpolation.rs</code>): flat to about 0.4 of the table's rate, images from 0.6 down by about 50&nbsp;dB, and exactly the sample at whole positions.</li>
+</ul>
+
+<p>A transient gives zeros once it has played; a loop wraps. The PCM wave restarts from its beginning when a note starts or retriggers.</p>
+
+<p>Changing a partial's source, synth wave or PCM wave while it sounds crossfades from the old sound to the new over 10&nbsp;ms. A PCM wave that comes in starts from its beginning on a player of its own, at the note's pitch; the one going out plays on until the fade ends.</p>
+
+<h2 id="tvf">Filter (TVF)</h2>
+
+<p>fx-core's trapezoidal state-variable filter (Simper, after Zavalishin), low-pass output, stable while its cutoff moves every sample. With <code>g = tan(π · fc / fs)</code> and <code>k = 1/Q</code> it is the bilinear transform of the analog two-pole, prewarped at the cutoff, so its gain at the cutoff is exactly Q and its slope steepens toward Nyquist (measured within 0.5&nbsp;dB of that response).</p>
+
+<pre><code>Q       = 0.707 · (16 / 0.707)^resonance          0.71, 3.4, 16 at 0, 0.5, 1
+gain    = √(0.707 / Q)                             1, 0.46, 0.21
+octaves = log2(cutoff) + key_follow · (key − 60) / 12
+        − 4 · velocity_amount · (1 − velocity) + env_depth · envelope
+fc      = 2^clamp(octaves, log2(10 Hz), log2(0.45 · fs))</code></pre>
+
+<ul>
+  <li>The output is scaled by <code>gain</code>, so resonance trades some level for its peak: the gain at the cutoff is <code>√(0.707 · Q)</code>, −3&nbsp;dB at resonance 0 (Butterworth), +3.8&nbsp;dB at 0.5 and +10.5&nbsp;dB at 1, and the passband sits at −6.8 and −13.5&nbsp;dB. Without it, a resonant sweep through the harmonics takes a single note 3&nbsp;dB over full scale at the default volume; with it, single notes and eight-note chords on the init patch stay well below.</li>
+  <li>The coefficients cost a <code>tan</code>, so they are recomputed only when the cutoff has moved more than a cent or Q has changed.</li>
+  <li>The envelope is the TVA's type run as an ADSR: its first decay goes to the sustain level and its second takes no time. It shares the TVA's time key follow. A new note starts it from zero and clears the filter; a retrigger restarts it from its level and keeps the filter ringing.</li>
+  <li>Filter states below 10<sup>−20</sup> with silent input are flushed to zero, so silent tails never turn denormal.</li>
+</ul>
+
+<h2 id="envelopes">Envelopes</h2>
+
+<p>Every partial runs three instances of one envelope type (<code>envelope.rs</code>): attack, decay 1 to the break level, decay 2 to sustain, sustain, release.</p>
+
+<ul>
+  <li>The attack is a linear rise from the current level to 1. Each decay and the release is an exponential segment aimed 60&nbsp;dB of its height past its target (<code>target − 0.001 · (from − target)</code>) with a per-sample factor that covers that distance in the set time, so it lands exactly on the target at the set time and is 30&nbsp;dB short of it halfway. Decay 2 runs up or down, whichever way the sustain lies from the break.</li>
+  <li>Every stage starts from the current level, so a retrigger or a stolen voice never jumps. A release that reaches zero ends the envelope; a released voice ends when the amplifier envelopes of all its audible partials have ended, and from then on its output is exact zeros.</li>
+  <li><strong>Time key follow</strong> runs the TVA and TVF envelopes <code>speed = 2^(time_key_follow · octaves)</code> times faster, with <code>octaves = clamp((key − 60) / 12, −5, 5)</code>: the attack step is multiplied by the speed and each decay factor raised to it. Each voice rescales only when the patch's times or its key change. At 100%, a 400&nbsp;ms decay is 30&nbsp;dB down at 0.2&nbsp;s at C4, 0.1&nbsp;s at C5 and 0.4&nbsp;s at C3.</li>
+  <li>Levels and per-sample factors are f64: a 30&nbsp;s segment at 192&nbsp;kHz moves the level by a millionth of itself per sample, which f32 would round off.</li>
+</ul>
+
+<h2 id="amplifier">Amplifier and structures</h2>
+
+<pre><code>partial = filtered · tva_envelope · level · (1 − velocity_sense · (1 − velocity)) · switch
+Mix:       left += a · cos(θa) + b · cos(θb),  right += a · sin(θa) + b · sin(θb)
+Ring:      left += a · b · cos(θa),            right += a · b · sin(θa)
+Ring + dry left += (a · b + a) · cos(θa),      right += (a · b + a) · sin(θa)
+θ = (pan + 1) · π/4</code></pre>
+
+<p>The product is of the two partials' finished outputs, so it follows both amplifier envelopes. Two squares at 440 and 622&nbsp;Hz in Ring give their difference and sum at 8/π² each and nothing at either input. Each voice crossfades a pair from its old structure to its new one over 10&nbsp;ms, so switching structure mid-note steps the output no more than the sound itself does.</p>
+
+<h2 id="voices">Voices, Legato and the LFO</h2>
+
+<ul>
+  <li><strong>Poly</strong>, 16 voices: a key already sounding retriggers its voice; else a free voice starts; else the quietest released voice is stolen, its loudness counted over the partials that are on; else the oldest held one (<code>allocator.rs</code>). A <strong>retrigger</strong> keeps the synth waves and filters running and restarts the envelopes from their levels and the PCM waves from their start. Whatever step that leaves in the voice's output is measured on the next sample and faded out over 2&nbsp;ms (a declicker), so stealing a voice mid-wave does not click. Velocity glides over 3&nbsp;ms on a retrigger.</li>
+  <li><strong>Legato</strong> uses one voice and a stack of held keys. A key pressed while the voice is held glides there in the portamento time, linearly in semitones, without restarting anything; a key going up glides back to the newest key still held; a detached note retriggers without a glide. The sustain pedal holds keys in both modes.</li>
+  <li>The <strong>LFO</strong> is a sine per voice, restarted at each note (not on a tied note), turned on the unit circle by a fixed angle each sample (four multiplications, with a correction that keeps its radius at 1), and scaled by a linear fade-in over the delay time. Synced, its rate is <code>bpm / 60 / beats</code> cycles a second, held to 0.1–20&nbsp;Hz, the angle recomputed whenever the patch or the host's tempo changes; a voice keeps its phase through the change, so a tempo change speeds it up or slows it down without a jump.</li>
+</ul>
+
+<h2 id="vintage">Vintage</h2>
+
+<p>The converter of the era, on the stereo sum after the master volume (<code>vintage.rs</code>), faded in by one amount <code>a</code>:</p>
+
+<pre><code>internal rate = 48 kHz + a · (32 kHz − 48 kHz)  (never above fs, so the same at every host rate)
+bits          = 16 − 4a                           (12 at a = 1)
+low-pass      = 20 kHz · (1/2)^a, 12 dB/octave    (10 kHz at a = 1)</code></pre>
+
+<ol>
+  <li><strong>Internal rate.</strong> Internal samples are read from the input with the windowed sinc at the internal rate's instants, with no anti-alias filter, so anything above the internal Nyquist frequency folds back, as on a synth that computed at 32&nbsp;kHz: a 20&nbsp;kHz tone comes out at 12&nbsp;kHz.</li>
+  <li><strong>Bits.</strong> Each internal sample is rounded to <code>2^(1 − bits)</code> steps, without dither. This is the only nonlinear stage: at 100%, a note 66&nbsp;dB down and scaled back up differs from the loud one by rounding noise only 2&nbsp;dB below it.</li>
+  <li><strong>Back to the host's rate.</strong> The output is read from the internal samples with the same sinc, so the internal rate leaves no images: a 5&nbsp;kHz tone at 32&nbsp;kHz comes back with everything else more than 50&nbsp;dB down. Then the 12&nbsp;dB/octave Butterworth low-pass, the analog output stage.</li>
+</ol>
+
+<p>Holding each internal sample until the next instead would repeat a three-sample pattern on a 48&nbsp;kHz grid and put images at 16&nbsp;kHz ± f into the audio band, where a real MT-32 has none: its analog output filter removed them.</p>
+
+<ul>
+  <li>Reading ahead costs a fixed delay of <code>⌈8 + 9 · fs / 32 kHz⌉ + 1</code> samples: 22 at 44.1&nbsp;kHz, 23 at 48, 36 at 96, 63 at 192. It is the same at every amount, 0 included, so moving the amount never jumps in time; the plugin reports it as latency. The buffers serve host rates up to 832&nbsp;kHz.</li>
+  <li>The unconverted path is the input delayed by the same whole number of samples, read straight from the input history, so at amount 0 the output is the input exactly, that much later, also after the amount has been up.</li>
+  <li>The converted signal crossfades in from the exact one over the first 5% of the amount, and the amount glides over 10&nbsp;ms, so turning Vintage on mid-note does not click. The stages run at every amount, so they are warm when it comes in.</li>
+  <li>After about 2&nbsp;400 samples of exact silence at its input (at 48&nbsp;kHz) every stage holds zeros; the converter then outputs zeros without running until the input sounds again.</li>
+</ul>
+
+<figure>
+  <img src="../img/la-vintage.svg" width="720" height="520" alt="Three spectra of the buzz loop at C6 through Vintage at 0, 50 and 100 percent: at 100 percent the treble falls and harmonics above 16 kHz reappear folded between harmonics 12 and 16.">
+  <figcaption>Measured, the buzz loop at C6 (a clean harmonic series up to 19&nbsp;kHz).</figcaption>
+</figure>
+
+<h2 id="smoothing">Smoothing and real-time safety</h2>
+
+<ul>
+  <li><code>Synth::set_patch</code> runs every process call and clamps every value into <code>limits.rs</code>; NaN becomes 0 where the range holds it, else the minimum.</li>
+  <li>Continuous values glide linearly over 10&nbsp;ms (fx-core's <code>Smoother</code>): levels, pans, pulse widths, tuning, key follows, depths, cutoff (in octaves), Q, break and sustain levels, master volume, tune and bend, Vintage. They are stepped only while one of them moves. A partial's switch fades it.</li>
+  <li>The voice mode applies at once (it releases every note), and so do times and rates: envelope times, time key follow, portamento and the LFO's rate and delay. The first patch after construction or <code>reset</code> does not glide.</li>
+  <li>While no voice is active and Vintage is at rest, <code>render</code> writes zeros and lands every glide on its target without running anything.</li>
+  <li>The render path does not allocate, lock or panic. The PCM set and the interpolation kernels are made once per process, outside the audio thread, and shared.</li>
+  <li>Extreme settings (every partial at full resonance and pitch extremes, both ring structures, +6&nbsp;dB, keys 0 to 127) stay finite and bounded, and no output sample is denormal.</li>
+  <li>Cost, in a release build at 48&nbsp;kHz: 16 voices of the init patch take about 5% of one core; 16 voices with all four partials busy (filter envelopes, PCM loops, Ring + dry, vibrato, Vintage) about 15%; held voices with every partial off well under 1%; no notes, nothing measurable.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p>nih-plug, CLAP (<code>tumeric-quest.la</code>), stereo out, parameters in the CLAP modules <code>Partial N</code>, <code>Partial N/Wave</code>, <code>Partial N/Pitch</code>, <code>Partial N/TVF</code>, <code>Partial N/TVA</code>, <code>Structures</code>, <code>LFO</code>, <code>Voice</code> and <code>Master</code>. Buffers are split at note events, so notes start on their exact sample, and sample-accurate automation splits them at parameter changes. The plugin handles note on and off, choke (as note-off), pitch bend, CC 64 (sustain pedal), CC 123 (all notes off) and CC 120 (all sound off), reports Vintage's delay as its latency and <code>KeepAlive</code> while any voice sounds. Its state holds the parameters, the editor size, and the loaded preset's name and file.</p>
+
+</main>
+</body>
+</html>

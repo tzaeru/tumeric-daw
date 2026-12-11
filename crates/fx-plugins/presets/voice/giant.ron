@@ -1,0 +1,13 @@
+// A voice from something much bigger: a fifth lower, the vowels' resonances about 6 semitones
+// down (a throat 40 % longer), more chest and less edge.
+(
+    format: 1,
+    name: "Giant",
+    params: {
+        "semitones": -7,
+        "formant": -5,
+        "body": 0.6,
+        "colour": -0.3,
+        "amount": 0,
+    },
+)

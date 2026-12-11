@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Pluck works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Pluck pages">
+    <span class="component">Tumeric Pluck</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Pluck works</h1>
+
+<p class="lede">The models in <code>crates/pluck-core</code>, their designs and the measurements that check them; the <a href="user-guide.html">user guide</a> covers the controls. Background: Jaffe and Smith, "Extensions of the Karplus-Strong Plucked-String Algorithm" (Computer Music Journal, 1983); Välimäki, Huopaniemi, Karjalainen and Jánosy, "Physical Modeling of Plucked String Instruments with Application to Real-Time Sound Synthesis" (JAES, 1996); J. O. Smith, <em>Physical Audio Signal Processing</em>.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Every note is a voice with a course of one to three strings. A stroke is rendered once, at note-on, into a queue; each sample the voice feeds the queue's next sample into every string of the course. Each string is a digital waveguide loop: a delay line read at a fractional delay, an allpass chain for stiffness and a one-pole loss filter. What the loop carries is the force on the bridge. The strings are panned and summed with the other voices; their mono sum drives the sympathetic strings, whose output joins them. The body colours each channel, then a DC blocker, the stereo width, the level and a safety stage make the output. Pitch, the damper, vibrato and tremolo are worked out every 16 samples (a control block), and the strings glide between those points sample by sample.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 250" role="img" aria-label="Signal flow, as the paragraph above gives it: stroke, queue, one to three string loops, pan and sum, the sympathetic strings beside them, then the body and the output stage, with the tremolo clock and the 16-sample control updates above.">
+  <defs>
+    <marker id="pf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="pf-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="12" y="8" width="150" height="38" rx="6" class="box"/>
+  <text x="87" y="24" text-anchor="middle">Tremolo clock</text>
+  <text x="87" y="39" text-anchor="middle" class="sub">strokes while held</text>
+  <rect x="210" y="8" width="300" height="38" rx="6" class="box"/>
+  <text x="360" y="24" text-anchor="middle">Every 16 samples</text>
+  <text x="360" y="39" text-anchor="middle" class="sub">damper · vibrato · bend → read delay and loss</text>
+
+  <rect x="12" y="80" width="150" height="66" rx="6" class="box"/>
+  <text x="87" y="100" text-anchor="middle">Stroke</text>
+  <text x="87" y="116" text-anchor="middle" class="sub">pluck or strike</text>
+  <text x="87" y="130" text-anchor="middle" class="sub">brightness · position comb</text>
+  <text x="87" y="142" text-anchor="middle" class="sub">level · rendered at note-on</text>
+  <rect x="180" y="96" width="50" height="34" rx="6" class="box"/><text x="205" y="118" text-anchor="middle">Queue</text>
+
+  <rect x="250" y="70" width="290" height="88" rx="6" class="box"/>
+  <text x="262" y="88" class="sub">String × 1–3 (the course)</text>
+  <circle cx="276" cy="120" r="11" class="box"/><text x="276" y="125" text-anchor="middle">+</text>
+  <rect x="298" y="104" width="76" height="32" rx="5" class="box"/><text x="336" y="118" text-anchor="middle">Delay</text><text x="336" y="131" text-anchor="middle" class="sub">Lagrange</text>
+  <rect x="384" y="104" width="64" height="32" rx="5" class="box"/><text x="416" y="118" text-anchor="middle">Stiffness</text><text x="416" y="131" text-anchor="middle" class="sub">6 allpasses</text>
+  <rect x="458" y="104" width="70" height="32" rx="5" class="box"/><text x="493" y="118" text-anchor="middle">Loss</text><text x="493" y="131" text-anchor="middle" class="sub">one-pole</text>
+  <path d="M493,136 L493,150 L276,150 L276,132" class="wire" marker-end="url(#pf-arrow)"/>
+
+  <rect x="560" y="96" width="76" height="34" rx="6" class="box"/><text x="598" y="112" text-anchor="middle">Pan, Σ</text><text x="598" y="125" text-anchor="middle" class="sub">16 voices</text>
+
+  <rect x="430" y="186" width="150" height="40" rx="6" class="box"/>
+  <text x="505" y="202" text-anchor="middle">Sympathetic strings</text>
+  <text x="505" y="217" text-anchor="middle" class="sub">6–11 open loops, fed lightly</text>
+  <circle cx="660" cy="113" r="11" class="box"/><text x="660" y="118" text-anchor="middle">+</text>
+  <rect x="682" y="80" width="86" height="66" rx="6" class="box"/>
+  <text x="725" y="98" text-anchor="middle">Body</text>
+  <text x="725" y="113" text-anchor="middle" class="sub">DC blocker</text>
+  <text x="725" y="127" text-anchor="middle" class="sub">width · level</text>
+  <text x="725" y="140" text-anchor="middle" class="sub">safety stage</text>
+
+  <line x1="87" y1="46" x2="87" y2="79" class="key" marker-end="url(#pf-key)"/>
+  <line x1="360" y1="46" x2="360" y2="103" class="key" marker-end="url(#pf-key)"/>
+  <line x1="162" y1="113" x2="179" y2="113" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="230" y1="113" x2="264" y2="117" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="287" y1="120" x2="297" y2="120" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="374" y1="120" x2="383" y2="120" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="448" y1="120" x2="457" y2="120" class="wire" marker-end="url(#pf-arrow)"/>
+  <path d="M528,120 L540,120 L540,113 L559,113" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="636" y1="113" x2="648" y2="113" class="wire" marker-end="url(#pf-arrow)"/>
+  <path d="M598,130 L598,206 L581,206" class="wire" marker-end="url(#pf-arrow)"/>
+  <text x="604" y="170" class="sub">bridge (mono)</text>
+  <path d="M430,206 L410,206 L410,236 L660,236 L660,125" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="671" y1="113" x2="681" y2="113" class="wire" marker-end="url(#pf-arrow)"/>
+  <line x1="725" y1="146" x2="725" y2="170" class="wire" marker-end="url(#pf-arrow)"/>
+  <text x="725" y="186" text-anchor="middle">left, right</text>
+</svg>
+<figcaption>One voice's strings, and what all voices share. The loop's output is what the bridge feels; the stroke is added to it on its way back into the delay line.</figcaption>
+</figure>
+
+<h2 id="string">The string loop</h2>
+
+<p>Each string is one delay loop (the single-delay-loop form of a waveguide string): <code>v[n] = e[n] + L(A(D(v)))[n]</code>, where <code>e</code> is the stroke, <code>D</code> reads the delay line, <code>A</code> is the stiffness chain and <code>L</code> the loss filter. The loop's phase delay at the fundamental is exactly one period, <code>N = fs / f</code>: the delay line makes up whatever the filters do not.</p>
+
+<ul>
+  <li><strong>Delay line.</strong> A power-of-two ring buffer long enough for 20&nbsp;Hz (a little below E1 bent down an octave), read through a centred four-tap (third-order) Lagrange interpolator at the fractional delay <code>D</code> (≥ 2 samples). Unlike a Thiran allpass, Lagrange interpolation stays smooth while the delay moves every sample, which the damper, vibrato and bends need. It loses a little at high frequencies between whole delays; the loss filter's gain makes that up at the fundamental, so the decay time stays exact (uncompensated, a 10&nbsp;s decay on E7 would come out a fifth short).</li>
+  <li><strong>Tuning.</strong> <code>D = N − τ_loss(ω₀) − τ_stiffness(ω₀)</code>, with each filter's phase delay computed exactly at the fundamental (<code>ω₀ = 2πf/fs</code>). Measured on every third key from E1 to E7, on one, two and three strings, the worst error is 0.005&nbsp;cents.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-tuning.svg" width="720" height="250" alt="A plot of the measured tuning error in cents against the key from E1 to E7 for one, two and three strings, with lines at ±2 cents. All points sit on zero.">
+  <figcaption>Tuning measured by maximising the Hann-windowed spectrum around each note over a second of it.</figcaption>
+</figure>
+
+<h3 id="loss">Loss: decay and damping</h3>
+
+<p>The loss filter is a one-pole low-pass, <code>L(z) = b / (1 − p z⁻¹)</code>. Real strings lose energy at a rate that grows with the square of frequency (air friction and internal losses), so the design target is a decay rate, in dB a second, of</p>
+
+<p><code>β(f) = β₀ · (1 + (f² − f₀²) / f_d²)</code>, with <code>β₀ = 60 / Decay</code>,</p>
+
+<p>so the fundamental decays in exactly Decay seconds on every key, and a partial at <code>√(f_d² + f₀²)</code> decays twice as fast. Damping 0 to 100&nbsp;% sets the damping frequency <code>f_d</code> from 25&nbsp;kHz down to 150&nbsp;Hz, evenly in octaves.</p>
+
+<ul>
+  <li><strong>Pole.</strong> Per loop pass the filter's loss in dB near DC is <code>(10/ln 10) · a ω² / (1 + a)²</code> with <code>a = −p</code>. Equating that to the quadratic term per pass, <code>β₀ f² / (f_d² f₀)</code>, gives <code>a / (1 + a)² = −c</code> with <code>c = β₀ fs² ln 10 / (40 π² f₀ f_d²)</code>, so <code>p = ((2c + 1) − √(4c + 1)) / 2c</code>.</li>
+  <li><strong>Gain.</strong> <code>b</code> puts the loop's gain at the fundamental at <code>10^(−β₀ / 20f₀)</code> per pass: the T60 exactly.</li>
+  <li><strong>DC.</strong> A low-pass gains more at DC than at the fundamental, and the loop's DC mode decays at the DC gain, so a steep filter would leave DC ringing long after the note. The DC gain is held so that the DC mode's T60 is at most three times the design's (<code>DC_DECAY_FACTOR</code>). Where full damping would need more (the damping frequency below the fundamental: high notes, strong damping), the pole is reduced to the largest that keeps the DC gain at the limit, and the highs damp less than asked.</li>
+  <li>The pole is also capped so that the filter's phase delay leaves room in the period on the highest notes.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-decay.svg" width="720" height="260" alt="Measured decay time of the fundamental against the key for Decay 0.5, 2 and 8 s: every point on its line.">
+  <figcaption>The fundamental's T60 from the slope of its level, on every sixth key: within 0.1&nbsp;% of the setting.</figcaption>
+</figure>
+
+<figure>
+  <img src="../img/pluck-damping.svg" width="720" height="280" alt="Measured decay time of partials of A2 against frequency for Damping 0, 40, 70 and 100 %, circles on the design's lines.">
+  <figcaption>The partials of A2: measured T60 (circles) against <code>60/β(f)</code> (lines).</figcaption>
+</figure>
+
+<h3 id="stiffness">Stiffness</h3>
+
+<p>A stiff string's partials stretch: partial <code>n</code> sits at <code>n f √(1 + B n²) / √(1 + B)</code>, normalised so the fundamental stays at the note. In the loop that means a phase delay that falls with frequency, which a chain of first-order allpass sections <code>(a + z⁻¹) / (1 + a z⁻¹)</code> with <code>−1 &lt; a &lt; 0</code> provides (Van Duyne and Smith's dispersion filter). Six identical sections are used. At note-on, 26 bisection steps find the coefficient that puts the loop's partial at a reference harmonic (the 8th, or the highest below 8&nbsp;kHz) exactly where B puts it, with the delay line re-tuned for each candidate and the loss filter's phase included. A course shares one design.</p>
+
+<ul>
+  <li>B fitted to the first eight measured partials of A3 is 1&nbsp;%, 3&nbsp;% and 5.2&nbsp;% above settings of 1e-4, 5e-4 and 1.5e-3, and about 6&nbsp;% off at 2e-3.</li>
+  <li>Above the reference partial the chain stretches a little less than the formula, most at large B on low notes.</li>
+  <li>The chain's delay at the fundamental is held to three quarters of the room the period leaves the filters, in the shortest period the note can be bent to (the bend range up, plus the deepest vibrato). On the highest notes that limits the stretch by design: above about C6 the fitted B comes out 7 to 38&nbsp;% below the setting, more the higher the note and the wider the bend range. With B at 0 the chain is skipped.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-stiffness.svg" width="720" height="270" alt="Measured partial stretch of A3 in cents for three values of B, circles near the formula's lines up to the 8th partial.">
+  <figcaption>The partials of A3, measured (circles) against the formula (lines).</figcaption>
+</figure>
+
+<h2 id="excitation">Strokes</h2>
+
+<p>An ideal pluck (the string pulled aside at <code>β</code> of its length and let go) gives the bridge a rectangle <code>βN</code> samples long each period, with harmonics falling as <code>|sin(πnβ)| / n</code>; a hammer gives its force pulse. A stroke is rendered whole into a scratch buffer at note-on (<code>excitation.rs</code>), ordered to keep the work small (the comb and the low-pass are linear, so they can swap):</p>
+
+<ol>
+  <li><strong>Pluck</strong>: a released step plus a short scrape of decaying noise (time constant 0.5&nbsp;ms, 4&nbsp;ms long, 10–30&nbsp;% with hardness), through two one-pole low-passes in series at the brightness cutoff. The cutoff is 500&nbsp;Hz to 14&nbsp;kHz at middle C, spread over Hardness on a curve (<code>h^1.3</code>) so each step brightens about as much as the last, and follows the pitch by half an octave per octave. Two poles let even a plectrum's stroke start smoothly.</li>
+  <li><strong>Strike</strong>: a raised-cosine force pulse of the hammer's width (capped at 70&nbsp;% of a period, then lengthened by soft velocities, step 5), through a one-pole low-pass that velocity sets.</li>
+  <li><strong>Position</strong>: the comb <code>y[n] = x[n] − x[n − βN]</code>, linearly interpolated, zeroes every harmonic with a node at the plucking point. Applied before the low-pass, it turns the step into the rectangle, and only the short pulse (<code>βN</code> plus the scrape, or the hammer's width) is left to filter.</li>
+  <li><strong>Level</strong>: the pulse's first six harmonics are measured (six Goertzel recursions side by side, times the low-pass's known gain), as the lossless loop would repeat them, and the stroke is scaled so that they carry an RMS of 0.085, unless that would take its peak above 0.6: a pluck right by the bridge or a very short hammer has weak low harmonics and comes out thin rather than spiky. Velocity then scales it by <code>v^(1.5 s)</code> for sensitivity <code>s</code> (half velocity is −9&nbsp;dB at full sensitivity).</li>
+  <li><strong>Brightness from velocity</strong>, after Jaffe and Smith's dynamics filter: a pluck's cutoff falls by up to 3 octaves at the softest touch, <code>2^(−3 s (1 − v))</code>; a hammer stays on the string up to 2.5 times longer and goes through a low-pass up to 4 octaves below 12&nbsp;kHz.</li>
+  <li><strong>DC</strong>: the pulse's sum divided by the period is subtracted from the stroke's first period. A constant over exactly one period has no harmonic content, so the harmonics stay and DC stays out of the loop.</li>
+  <li><strong>Low-pass</strong>: one serial pass over the pulse and the filter's tail (12 time constants), with the DC removal and the peak in the same pass. The level is applied as the stroke is queued.</li>
+  <li><strong>Polarity</strong>: each note goes one way or the other at random, so the strings of a chord struck on one sample do not all start in step; tremolo up-strokes go the other way.</li>
+</ol>
+
+<p>The voice adds the stroke into a ring of future samples, so strokes overlap without cutting each other off. A stroke takes 2–6&nbsp;µs to render at 48&nbsp;kHz (low notes and soft, dark plucks the longest) and about four times that at 192&nbsp;kHz; see <a href="#cost">Cost</a> for whole note-ons.</p>
+
+<figure>
+  <img src="../img/pluck-position.svg" width="720" height="250" alt="Harmonics of plucks at 20 % and 33 %, measured on the theory's marks, with the 5th and 10th, or every 3rd, missing.">
+  <figcaption>The comb, measured: plucked at a fifth, the 5th, 10th and 15th harmonics are more than 30&nbsp;dB below their neighbours.</figcaption>
+</figure>
+
+<p><strong>Aliasing.</strong> The loop only sustains its own partials, all below Nyquist, and the strokes are designed in discrete time, so nothing folds back: on a hard pluck by the bridge on C6, C7 and G7, the strongest component more than 3&nbsp;% of the fundamental away from every harmonic is 94, 112 and 122&nbsp;dB below the fundamental. The synth runs at the host rate, without oversampling.</p>
+
+<h2 id="courses">Courses, release and voices</h2>
+
+<p><strong>Courses.</strong> Two strings are tuned ±Detune/2 cents from the note, three −Detune, 0 and +Detune. Each gets the stroke at <code>n^(−3/4)</code> of its level, between the coherent sum at the stroke (<code>1/n</code>) and the power sum once they drift apart (<code>1/√n</code>), so more strings are a little louder. Spread pans them equal-power to the sides (and the middle for a third), unity gain in the centre.</p>
+
+<p><strong>The damper.</strong> Every string carries two loss designs: the ringing one, and a damped one with T60 = min(Release, Decay) and a damping frequency of at most three times the fundamental (<code>DAMPED_HARMONIC</code>), so the highs die first. On note-off (unless Let ring) the voice's damper glides from 0 to 1 over 8&nbsp;ms, and each control block every string glides its loss coefficients and its read delay between the two designs. The read delay moves with the filter's phase delay (by up to tens of samples on low notes), so the pitch holds while the string is muted: on E1 the fundamental stays at 41.2&nbsp;Hz through the release. The measured T60 after note-off is the Release setting within 1&nbsp;% at 50 and 300&nbsp;ms. Decay, Damping and Release changes re-design both losses of ringing strings (keeping their stiffness), and the next glide takes them there.</p>
+
+<figure>
+  <img src="../img/pluck-release.svg" width="720" height="260" alt="Level around note-off for two release times and Let ring.">
+  <figcaption>The damper, measured: straight lines in decibels at the Release time's slope.</figcaption>
+</figure>
+
+<p><strong>Retriggering.</strong> A key that is still sounding is struck again on its own strings: the new stroke is added to the queue, the damper lets go, and nothing is cleared. The strings are linear, so the result minus the same note left ringing is a fresh note.</p>
+
+<p><strong>Voices.</strong> Sixteen. A new note takes a voice already playing its key, else a free one, else steals the quietest (by a peak follower that falls 6&nbsp;dB a period and leaves DC out) among those not already waiting for a note: that voice fades out over 4&nbsp;ms, then starts the new note on silent strings. Only when every voice is waiting is a waiting note replaced, so a chord played into a full synth keeps all its notes. A note-off or the pedal reaching a waiting note is kept for it. A host's choke fades a voice over the same 4&nbsp;ms and frees it, Let ring or not. A voice ends when its strokes are done and its level (DC aside) stays below −94&nbsp;dBFS, released, let ring, or held without tremolo; with the DC mode bounded, released notes end within a second even at full Damping.</p>
+
+<p>Starting a string clears nothing: the voice counts the samples written since the note began, and taps older than that read as silence until the new note has filled the line.</p>
+
+<h2 id="tremolo">Tremolo picking</h2>
+
+<p>Each voice has a stroke clock (<code>tremolo.rs</code>), restarted at note-on: the note-on is stroke 0 and the next is one interval later, <code>fs / rate</code>, or <code>beats · 60 / bpm · fs</code> when synced (1/8 is 0.5 beats, 1/32T is 1/12, 1/64 is 1/16). The clock runs per control block and places each stroke at its exact sample in the queue; measured intervals match to the sample. Odd strokes are up-strokes: brightness ×0.75, level ×0.85, the other polarity. Humanize delays each stroke by up to <code>0.12 · h</code> of an interval (at most 20&nbsp;ms) and scales its level by up to <code>±0.25 h</code>, from a per-note random sequence; the grid itself never drifts.</p>
+
+<p>Adding strokes to a ringing string piles up energy: at 30 strokes a second with a 30&nbsp;s decay the level would grow by about 18&nbsp;dB. A plectrum stops part of the vibration as it catches the string, so before each stroke the vibration returning into the line is scaled by a mute that falls to 0.7 over a ramp of <code>r</code> samples (1&nbsp;ms, or a period if that is shorter), holds, and rises over <code>r</code> samples to land on the stroke, the whole window a period plus <code>r</code> long. Every point of the string passes the gain once a period, and the rise mirrors the fall (<code>0.7^p</code> falling, <code>0.7^(1−p)</code> rising a period later), so every point is scaled by exactly 0.7 (about −3&nbsp;dB) on any note, without a step in the gain. The clock draws each stroke's humanizing delay a stroke ahead, so the window ends where the stroke really lands. If the window does not fit in 85&nbsp;% of the time between strokes (long low strings picked very fast) there is no mute, and the level settles about 3&nbsp;dB above a single stroke.</p>
+
+<figure>
+  <img src="../img/pluck-tremolo.svg" width="720" height="280" alt="Two waveforms of a held note, picked in even sixteenths and humanized thirty-seconds.">
+  <figcaption>Tremolo picking synced to 120&nbsp;BPM, plain and humanized.</figcaption>
+</figure>
+
+<h2 id="body">Body</h2>
+
+<p>Each body is a bank of six or seven band-passes (fx-core's state-variable filter, its band output times <code>k</code>, unity at the peak) beside a direct path, run on each channel (<code>body.rs</code>). The mode frequencies and Qs follow published ranges for each kind, without copying any measured response:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Body</th><th>Modes: Hz (Q, gain)</th><th>Direct</th><th>Trim</th></tr></thead>
+  <tbody>
+    <tr><td>Lute</td><td>118 (9, 0.75), 232 (12, 0.75), 385 (14, 0.7), 560 (15, 0.6), 820 (12, 0.45), 1250 (9, 0.35), 2300 (6, 0.2)</td><td>0.45</td><td>1.4</td></tr>
+    <tr><td>Harp</td><td>96 (6, 0.6), 185 (8, 0.8), 320 (9, 0.8), 510 (9, 0.7), 760 (8, 0.6), 1150 (7, 0.5), 1800 (5, 0.35)</td><td>0.55</td><td>1.16</td></tr>
+    <tr><td>Box</td><td>265 (12, 0.7), 430 (15, 0.8), 670 (15, 0.8), 990 (14, 0.75), 1520 (12, 0.7), 2400 (9, 0.6), 3600 (7, 0.45)</td><td>0.5</td><td>1.31</td></tr>
+    <tr><td>Bass</td><td>58 (9, 0.95), 104 (12, 1.0), 168 (12, 0.85), 265 (10, 0.6), 420 (8, 0.4), 700 (6, 0.25)</td><td>0.4</td><td>1.6</td></tr>
+  </tbody>
+</table></div>
+
+<p>The lute's air mode near 120&nbsp;Hz and top-plate modes at 200–600&nbsp;Hz are a guitar's and lute's typical ones; the bass's air mode near 60&nbsp;Hz a double bass's. The trim centres each body's range on the bare string: plucked on every other key from E1 to E6, notes through the Harp body are within ±1.9&nbsp;dB of the bare string, the Lute ±3.0&nbsp;dB, the Box −3.2 to +2.2&nbsp;dB and the Bass −3.7 to +3.6&nbsp;dB. The loudest notes sit on a body mode: the lute's air mode lifts B♭2 and its next mode B♭3, the bass body's air mode A1 and B♭1, while the box takes a little off the lowest notes and the bass body off the highest. Amount crossfades between the bare string and the body; at 0 the bank is skipped and cleared.</p>
+
+<figure>
+  <img src="../img/pluck-body.svg" width="720" height="270" alt="The four bodies' responses from 40 Hz to 8 kHz.">
+  <figcaption>The bodies' responses, from the resonators' analogue prototypes (<code>body::response_db</code>), which the filters match closely below a few kilohertz.</figcaption>
+</figure>
+
+<h2 id="sympathetic">Sympathetic strings</h2>
+
+<p>The bank (<code>sympathetic.rs</code>) holds up to twelve undamped open strings, the same loops as the played ones without stiffness: T60 5&nbsp;s, damping 45&nbsp;%, tuned to the set's intervals above the root in the octave from C3 (Fifths 0, 7, 12, 19, 24, 31; Major 0, 4, 7, 12, 16, 19, 24, 28; Minor the same with minor thirds; Pentatonic 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24).</p>
+
+<p>Each string is fed the voices' mono sum (the bridge) times its own loss per period, <code>1 − g</code>, with <code>g = 10^(−3 / (f · 5 s))</code>. A loop's gain at its own frequency is <code>1 / (1 − g)</code>, so every open string resonates to the same level whatever its pitch. The bank's output, times 0.15 at Amount 100&nbsp;%, is spread across the stereo field and added to the voices before the body. The coupling is one way: the open strings do not feed the played ones.</p>
+
+<p>A loop resonates where its input has energy at its own partials, so a related note sets it ringing and an unrelated one hardly does. After a damped G2, the open strings G3, D4 and G4 of the Fifths set from G ring at −57 to −60&nbsp;dBFS; the tail of an unrelated C♯3 is 30&nbsp;dB weaker. On long held notes whose harmonics land on open strings (Decay 30&nbsp;s) they add 1.9 to 3.1&nbsp;dB. Under played notes they are a halo rather than a voice of their own: with the Kantele preset, a D major scale's open strings sit 20&nbsp;dB under the scale while it plays and 5&nbsp;dB under what rings a second later.</p>
+
+<ul>
+  <li>At Amount 0 (once the amount has glided there) the bank is not run.</li>
+  <li>On, it costs about 0.4&nbsp;% of a core for eleven strings at 48&nbsp;kHz.</li>
+  <li>It goes idle once nothing has come in for longer than its lowest string's period and its output is below 10⁻⁷, and is retuned and cleared when it wakes.</li>
+  <li>A new root or set fades the bank out over 10&nbsp;ms, then retunes it.</li>
+</ul>
+
+<figure>
+  <img src="../img/pluck-sympathetic.svg" width="720" height="270" alt="Spectrum of the tail after a damped G2 with and without sympathetic strings.">
+  <figcaption>What rings on after a damped G2, with the open strings (in fifths from G) and without.</figcaption>
+</figure>
+
+<h2 id="pitch">Pitch, vibrato and bends</h2>
+
+<p>The pitch wheel's position is smoothed over 5&nbsp;ms. When the bend changes, each string recomputes its read delays exactly, from the filters' phase delays at the bent fundamental, so a bent note stays in tune (measured within 2&nbsp;cents at ±1 and ±2 semitones, and at ±12 semitones on stiff C6 and C7). The filters are sized at note-on to leave the read delay room in the shortest period the note can reach: the bend range up, plus the deepest vibrato. Vibrato is a sine with a delay and a 0.4&nbsp;s fade-in, evaluated per control block; it scales the period on top of the bend, with the filters' share of the delay taken as fixed, and the read delay moves sample by sample between the block points, the interpolator's weights recomputed every sample.</p>
+
+<h2 id="output">Output stage</h2>
+
+<p>After the body (crossfaded by Amount), a one-pole high-pass at 5&nbsp;Hz per channel (fx-core's) removes any DC, then come mid/side width, the level and a safety stage: the identity below −6&nbsp;dBFS (0.5), and above it <code>0.5 + 0.466 · tanh((|x| − 0.5) / 0.466)</code>, which bends smoothly (its slope is 1 at the knee) towards a ceiling of −0.3&nbsp;dBFS that it never reaches. Strokes on one sample add almost coherently (a triad is about 9&nbsp;dB above one note); the stage keeps such peaks from clipping without counting voices, and leaves anything quieter untouched. Level, width and the two amounts glide over 10&nbsp;ms.</p>
+
+<p>When the body's input has been exact silence and every output and filter state has fallen below 10⁻⁷ (−140&nbsp;dBFS), the body and DC blockers are cleared and the output is exactly zero. With no voice active and the sympathetic bank idle, the synth then writes zeros without doing any work, so nothing decays into denormals.</p>
+
+<h2 id="cost">Cost</h2>
+
+<p>Measured with <code>cargo run -p pluck-core --example pluck_cpu --profile fast</code> on the development machine (one core, 48&nbsp;kHz, 16 voices held and re-struck every half second):</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>16 voices of three strings</th><th>% of a core</th></tr></thead>
+  <tbody>
+    <tr><td>stiffness, vibrato, the body and eleven sympathetic strings</td><td>7.3</td></tr>
+    <tr><td>the same without stiffness</td><td>4.5</td></tr>
+    <tr><td>the same without vibrato</td><td>4.0</td></tr>
+    <tr><td>the same without the sympathetic strings</td><td>6.8</td></tr>
+    <tr><td>the same without the body</td><td>7.0</td></tr>
+    <tr><td>bare strings</td><td>2.1</td></tr>
+  </tbody>
+</table></div>
+
+<p>The stiffness chain (six allpasses per string, in series) and vibrato (new interpolator weights every sample on every string) are the main costs; the body and the open strings are each a fraction of a percent.</p>
+
+<p><strong>Note-ons</strong> are the other cost: each designs its strings' losses and stiffness and renders a stroke, on the audio thread. The same example times sixteen note-ons on one sample, low notes (E1 up) on three stiff strings each, the worst case:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>16 note-ons at once</th><th>48&nbsp;kHz</th><th>192&nbsp;kHz</th></tr></thead>
+  <tbody>
+    <tr><td>the init pluck, velocity 0.8: median, worst</td><td>61, 130&nbsp;µs</td><td>246, 342&nbsp;µs</td></tr>
+    <tr><td>the softest, darkest pluck at the middle of the string, velocity 0.3</td><td>108, 191&nbsp;µs</td><td>441, 694&nbsp;µs</td></tr>
+    <tr><td>a 64-sample buffer lasts</td><td>1333&nbsp;µs</td><td>333&nbsp;µs</td></tr>
+  </tbody>
+</table></div>
+
+<p>The cost grows with the sample rate, since the stroke's low-pass is a serial recursion over its tail: at 192&nbsp;kHz with 64-sample buffers, sixteen soft low notes struck on one sample take longer than a buffer; eight fit.</p>
+
+<h2 id="realtime">Real-time safety</h2>
+
+<p><code>Synth::new</code> allocates every delay line, queue and the scratch buffer for the host's rate; nothing allocates after it, which a test checks with a counting allocator over notes, stealing, patch changes, tremolo, retuning the open strings and the pedal. Note-on work is bounded: one stroke, the loss designs (closed form) and one stiffness bisection per note (26 steps of two <code>atan2</code>s). There are no locks or panicking paths: <code>set_patch</code> clamps every value into <code>limits</code> (NaN becomes the range's minimum), keys and velocities are clamped, and the tests feed NaN, infinities and every extreme at once.</p>
+
+<h2 id="deviations">Where it leaves the physics and the spec</h2>
+
+<ul>
+  <li>The loss filter is a one-pole fit to a quadratic decay law: it cannot follow arbitrary measured decay curves, and on high, strongly damped notes it damps the highs less than asked rather than gain at DC (<a href="#loss">Loss</a>).</li>
+  <li>Above the 8th partial the allpass chain stretches less than the stiff string's formula (<a href="#stiffness">Stiffness</a>).</li>
+  <li>The filters leave room for the note's widest bend up, so a wide Bend range takes some stiffness and damping from the highest notes.</li>
+  <li>The body is a handful of resonators, not a measured response, and the sympathetic strings are coupled one way, from the played strings to the open ones.</li>
+  <li>Tremolo strokes follow the tempo's speed from each note's start, not the song's beat grid; the host tempo is the only transport information used.</li>
+  <li>Additions to the <a href="../../specs/pluck-synth.md">spec</a>: the plectrum's mute before tremolo strokes (without it tremolo builds up without bound on long decays), the strokes' random polarity and the output's safety stage (chords struck together would peak far above their loudness and clip), and the peak limit on strokes (plucks by the bridge would come out as spikes).</li>
+  <li>Init is the preset bar's Init (every parameter at its default), not a factory preset file.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p><code>pluck-synth</code> builds a <code>Patch</code> from its parameters at the start of every <code>process</code> call. With sample-accurate automation nih-plug splits the buffer at parameter changes, so the patch is constant within a call. Note events (note on and off, chokes, pitch bend, the sustain pedal, all notes off, all sound off) are handled at their exact sample (<a href="architecture.html#plugin">code architecture</a>). It reports no latency, and asks to be kept alive until the synth is idle.</p>
+</main>
+</body>
+</html>

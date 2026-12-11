@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Pluck code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Pluck pages">
+    <span class="component">Tumeric Pluck</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Pluck: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The models are explained in <a href="technical.html">How it works</a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/pluck-core</code></td><td>All DSP, plain Rust, tested offline with <code>crates/analysis</code>. Uses fx-core's state-variable filter (the body), one-pole (the DC blocker), smoother, rng, tempo helpers and pan law (<code>fx_core::tremolo::pan_gains</code>). <code>examples/pluck_cpu.rs</code> measures the cost.</td></tr>
+    <tr><td><code>crates/pluck-synth</code></td><td>The nih-plug CLAP wrapper, its egui editor and the factory presets (<code>presets/*.ron</code>). Maps parameters to a <code>pluck_core::Patch</code> and note events to <code>Synth</code> calls, and re-exports <code>pluck_core</code> for tools. Bundle name Tumeric Pluck, CLAP id <code>tumeric-quest.pluck</code>.</td></tr>
+    <tr><td><code>crates/plugin-ui</code></td><td>The widgets, theme, preset system and plugin glue every Tumeric plugin shares (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
+    <tr><td><code>crates/docs-gen/src/pluck_synth.rs</code></td><td>The charts and the editor screenshot in these pages, rendered from the real DSP and editor: <code>cargo run -p docs-gen -- pluck-synth</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="modules">Modules</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 386" role="img" aria-label="Who owns what. In pluck-synth, TumericPluck calls pluck-core's Synth with the Patch that PluckParams builds; the editor sets the parameters and browses the preset LIBRARY. In pluck-core, the Synth owns sixteen Voices, the Sympathetic bank and the BodyFilter; a Voice owns its stroke Queue, tremolo Clock, Vibrato and one to three Waveguides, each a DelayLine, a Dispersion chain and a LossFilter. plugin-ui and fx-core sit underneath.">
+  <defs>
+    <marker id="pa-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="pa-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+  <rect x="8" y="8" width="180" height="308" rx="8" class="lane"/>
+  <text x="18" y="26" class="sub">crates/pluck-synth</text>
+  <rect x="232" y="8" width="540" height="308" rx="8" class="lane"/>
+  <text x="244" y="26" class="sub">crates/pluck-core</text>
+
+  <rect x="18" y="38" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="57" text-anchor="middle">TumericPluck</text>
+  <text x="98" y="73" text-anchor="middle" class="sub">lib.rs · process()</text>
+  <rect x="18" y="112" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="131" text-anchor="middle">PluckParams</text>
+  <text x="98" y="147" text-anchor="middle" class="sub">params.rs · patch()</text>
+  <rect x="18" y="186" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="205" text-anchor="middle">editor</text>
+  <text x="98" y="221" text-anchor="middle" class="sub">editor.rs · PresetBar</text>
+  <rect x="18" y="260" width="160" height="46" rx="6" class="box"/>
+  <text x="98" y="279" text-anchor="middle">LIBRARY</text>
+  <text x="98" y="295" text-anchor="middle" class="sub">presets.rs · presets/</text>
+
+  <line x1="98" y1="112" x2="98" y2="85" class="wire" marker-end="url(#pa-arrow)"/>
+  <text x="106" y="102" class="sub">Patch</text>
+  <line x1="98" y1="186" x2="98" y2="159" class="wire" marker-end="url(#pa-arrow)"/>
+  <text x="106" y="176" class="sub">ParamSetter</text>
+  <line x1="98" y1="260" x2="98" y2="233" class="wire" marker-end="url(#pa-arrow)"/>
+  <text x="106" y="250" class="sub">factory presets</text>
+
+  <line x1="178" y1="61" x2="243" y2="61" class="key" marker-end="url(#pa-key)"/>
+
+  <rect x="244" y="38" width="516" height="46" rx="6" class="box"/>
+  <text x="502" y="57" text-anchor="middle">Synth</text>
+  <text x="502" y="73" text-anchor="middle" class="sub">synth.rs · voice allocation · 16-sample control blocks · output stage</text>
+
+  <rect x="244" y="112" width="256" height="46" rx="6" class="box"/>
+  <text x="372" y="131" text-anchor="middle">Voice × 16</text>
+  <text x="372" y="147" text-anchor="middle" class="sub">voice.rs · damper · pick mute · fades</text>
+  <rect x="516" y="112" width="144" height="46" rx="6" class="box"/>
+  <text x="588" y="131" text-anchor="middle">Sympathetic</text>
+  <text x="588" y="147" text-anchor="middle" class="sub">sympathetic.rs</text>
+  <rect x="676" y="112" width="84" height="46" rx="6" class="box"/>
+  <text x="718" y="131" text-anchor="middle">BodyFilter</text>
+  <text x="718" y="147" text-anchor="middle" class="sub">body.rs</text>
+
+  <line x1="372" y1="84" x2="372" y2="111" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="588" y1="84" x2="588" y2="111" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="718" y1="84" x2="718" y2="111" class="wire" marker-end="url(#pa-arrow)"/>
+
+  <rect x="244" y="186" width="90" height="46" rx="6" class="box"/>
+  <text x="289" y="205" text-anchor="middle">Queue</text>
+  <text x="289" y="221" text-anchor="middle" class="sub">excitation.rs</text>
+  <rect x="342" y="186" width="72" height="46" rx="6" class="box"/>
+  <text x="378" y="205" text-anchor="middle">Clock</text>
+  <text x="378" y="221" text-anchor="middle" class="sub">tremolo.rs</text>
+  <rect x="422" y="186" width="72" height="46" rx="6" class="box"/>
+  <text x="458" y="205" text-anchor="middle">Vibrato</text>
+  <text x="458" y="221" text-anchor="middle" class="sub">vibrato.rs</text>
+  <rect x="516" y="186" width="244" height="46" rx="6" class="box"/>
+  <text x="638" y="205" text-anchor="middle">Waveguide</text>
+  <text x="638" y="221" text-anchor="middle" class="sub">waveguide.rs · the loop, StringTuning</text>
+
+  <line x1="289" y1="158" x2="289" y2="185" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="378" y1="158" x2="378" y2="185" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="458" y1="158" x2="458" y2="185" class="wire" marker-end="url(#pa-arrow)"/>
+  <path d="M492,158 V172 H540 V185" class="wire" marker-end="url(#pa-arrow)"/>
+  <text x="546" y="182" class="sub">1–3</text>
+  <line x1="600" y1="158" x2="600" y2="185" class="wire" marker-end="url(#pa-arrow)"/>
+  <text x="606" y="182" class="sub">6–11</text>
+
+  <rect x="368" y="260" width="124" height="46" rx="6" class="box"/>
+  <text x="430" y="279" text-anchor="middle">DelayLine</text>
+  <text x="430" y="295" text-anchor="middle" class="sub">delay.rs · Lagrange</text>
+  <rect x="502" y="260" width="124" height="46" rx="6" class="box"/>
+  <text x="564" y="279" text-anchor="middle">Dispersion</text>
+  <text x="564" y="295" text-anchor="middle" class="sub">dispersion.rs</text>
+  <rect x="636" y="260" width="124" height="46" rx="6" class="box"/>
+  <text x="698" y="279" text-anchor="middle">LossFilter</text>
+  <text x="698" y="295" text-anchor="middle" class="sub">loss.rs · LossDesign</text>
+
+  <path d="M530,232 V246 H430 V259" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="580" y1="232" x2="580" y2="259" class="wire" marker-end="url(#pa-arrow)"/>
+  <line x1="698" y1="232" x2="698" y2="259" class="wire" marker-end="url(#pa-arrow)"/>
+
+  <rect x="8" y="328" width="180" height="46" rx="6" class="box"/>
+  <text x="98" y="347" text-anchor="middle">crates/plugin-ui</text>
+  <text x="98" y="363" text-anchor="middle" class="sub">widgets · theme · PresetBar</text>
+  <rect x="232" y="328" width="540" height="46" rx="6" class="box"/>
+  <text x="502" y="347" text-anchor="middle">crates/fx-core</text>
+  <text x="502" y="363" text-anchor="middle" class="sub">Svf (body modes) · OnePole (DC blocker) · Smoother · Rng (scrape, humanize) · tempo · pan law</text>
+</svg>
+<figcaption>Who owns what. <code>TumericPluck::process</code> hands <code>Synth</code> the patch <code>PluckParams</code> builds, the note events and the buffers. Each <code>Voice</code> owns its strings and everything per note; the sympathetic bank reuses the played strings' <code>Waveguide</code>. The editor's drawings call pluck-core's helpers (<a href="#api">below</a>) directly.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>patch.rs</code></td><td>The plain-data <code>Patch</code> and its parts, the init patch (<code>Default</code>), <code>SympatheticSet::intervals</code>, <code>sanitized</code></td></tr>
+    <tr><td><code>limits.rs</code></td><td>Parameter ranges, <code>MAX_COURSES</code> and the root's range</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: the voices, the stroke scratch buffer, the sympathetic bank, the body, the DC blockers and the smoothers; voice allocation (<code>allocate</code>, a pure function over the voices); the sustain pedal and chokes; the render loop in control blocks of 16 samples and the idle bookkeeping; the safety stage (<code>KNEE</code>, <code>CEILING</code>); the tremolo interval from rate or tempo; the string shape, with the highest bend the filters leave room for</td></tr>
+    <tr><td><code>voice.rs</code></td><td><code>Voice</code>: one note on up to three <code>Waveguide</code>s sharing one stiffness design, the stroke <code>Queue</code>, the damper, the plectrum's mute (<code>pick_mute</code>), the tremolo <code>Clock</code>, the <code>Vibrato</code>, the loudness follower (DC left out) and the fade for stealing and chokes; <code>start</code>, <code>retrigger</code>, <code>steal</code> (keeping the waiting note's key state), <code>choke</code>, <code>release</code>, <code>sustain</code>; course detuning and panning (fx-core's <code>pan_gains</code>)</td></tr>
+    <tr><td><code>waveguide.rs</code></td><td><code>StringTuning</code>: the period, the ringing and damped <code>LossDesign</code>s and the stiffness coefficient for one string and note (<code>reshape</code> re-designs the losses, <code>with_stiffness</code> reuses a course's stiffness design). <code>Waveguide</code>, the running loop: <code>start</code> (no clearing), <code>set_bend</code> (exact read delays at a bent pitch), <code>glide_to</code> (the per-block damper and vibrato targets) and <code>process</code> (with the per-sample mute). <code>partials</code> for the editor</td></tr>
+    <tr><td><code>delay.rs</code></td><td><code>DelayLine</code>, a power-of-two ring with <code>read_fresh</code> for a line its note has not filled yet, and <code>Lagrange</code>, the centred four-tap fractional read, with its gain at a frequency</td></tr>
+    <tr><td><code>loss.rs</code></td><td><code>LossDesign</code> (the one-pole fit to the decay law, its DC mode held to <code>DC_DECAY_FACTOR</code> times the T60, its gain and phase delay), <code>LossFilter</code>, <code>damping_hz</code></td></tr>
+    <tr><td><code>dispersion.rs</code></td><td>The stiffness chain: <code>design</code> (bisection on the coefficient), <code>Dispersion</code> (six first-order allpasses), <code>section_lag</code>, <code>chain_delay</code>, <code>partial_ratio</code>, <code>coefficient_for_delay</code></td></tr>
+    <tr><td><code>excitation.rs</code></td><td>Strokes: <code>render</code> (the pulse, the position comb, the harmonics and DC measured on the pulse, then one low-pass pass with the DC removal and the peak; returns a <code>Rendered</code> length and scale), <code>Stroke</code>, <code>Queue</code> (the ring of future stroke samples), <code>longest_stroke</code>, <code>harmonics</code>, <code>velocity_gain</code>, <code>pluck_cutoff</code></td></tr>
+    <tr><td><code>tremolo.rs</code></td><td>The per-voice stroke <code>Clock</code>: the strokes due in a block (<code>Due</code>) with their offsets, up or down, and humanized level and delay, each drawn a stroke ahead so that <code>until_next</code> is where the next stroke lands</td></tr>
+    <tr><td><code>vibrato.rs</code></td><td>The delayed, faded-in sine vibrato as a pitch factor</td></tr>
+    <tr><td><code>body.rs</code></td><td>The mode tables and trims, <code>BodyFilter</code> (fx-core's <code>Svf</code> band-passes per channel), <code>response_db</code></td></tr>
+    <tr><td><code>sympathetic.rs</code></td><td>The open strings: tuning from root and set, each string's feed (its loss per period, so they resonate alike), panning, retuning with a fade, going idle</td></tr>
+  </tbody>
+</table></div>
+
+<p>The render loop is block-major. <code>Synth::render</code> cuts the buffers into control blocks of up to 16 samples. For each block it advances the bend smoother, and if nothing runs it writes zeros and returns. Otherwise every active voice renders the block into a shared stereo mix. <code>Voice::render</code> starts a pending stolen note, re-designs its strings' losses if the shape changed and their read delays if the bend did, moves the damper, evaluates the vibrato, sets each string's glide targets for the block and queues the tremolo strokes due in it. Then, per sample, it pops the next stroke sample into each string with the plectrum's mute, pans the strings into the mix (fading if stolen), and afterwards updates its loudness and frees itself when done. The synth then derives the mono bridge signal and lets the sympathetic bank add its strings to the mix, and per sample runs the body (crossfaded), the DC blocker, width, level and the safety stage.</p>
+
+<h2 id="api">pluck-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);   // init patch; allocates every string and buffer
+synth.set_patch(&amp;patch);                   // every block; levels and amounts glide
+synth.note_on(key, velocity);              // 0..1; 0 = note-off; a sounding key is restruck
+synth.note_off(key);
+synth.choke(key);                          // fade out in 4 ms and free the voice
+synth.sustain_pedal(down);                 // CC 64
+synth.release_all();
+synth.pitch_bend(amount);                  // -1..1 of the patch's bend range
+synth.set_tempo(bpm);                      // for synced tremolo
+synth.render(&amp;mut left, &amp;mut right);       // overwrites both; never above CEILING
+synth.reset();                             // silence now, next patch without gliding
+synth.active_voices();
+synth.is_idle();                           // no voice, open strings idle, output at rest
+key_hz(key);                               // equal temperament, A4 = 440 Hz
+
+// For editors and charts (these allocate):
+excitation::harmonics(&amp;patch.excitation, hz, sample_rate, count);   // a stroke's harmonics
+waveguide::partials(hz, &amp;shape, sample_rate, count);                 // stretch and T60 per partial
+body::response_db(body, hz);                                          // a body's response
+Sympathetic::frequencies(&amp;patch.sympathetic);                          // the open strings' pitches
+dispersion::partial_ratio(n, b);                                      // the stiff string's formula
+loss::damping_hz(damping);                                            // Damping to f_d</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor: <code>excitation: ExcitationPatch</code> (<code>mode: Excitation</code>, hardness, position as a fraction of the string, the hammer's width in seconds, velocity sensitivity), <code>string: StringPatch</code> (decay T60 in seconds, damping 0–1, stiffness B, courses 1–3, detune cents, spread), <code>release: ReleasePatch</code> (let ring, the damper's T60), <code>tremolo: TremoloPatch</code> (switch, rate in hertz, sync, beats per stroke, humanize), <code>body: BodyPatch</code> (<code>Body</code>, amount), <code>sympathetic: SympatheticPatch</code> (amount, root pitch class, <code>SympatheticSet</code>), <code>pitch: PitchPatch</code> (bend range, vibrato cents, rate, delay) and <code>output: OutputPatch</code> (level as a linear gain, width). <code>limits</code> holds every range; <code>Patch::sanitized</code> clamps into them, and the plugin builds its parameter ranges from the same constants.</p>
+
+<h2 id="plugin">Plugin</h2>
+
+<ul>
+  <li><code>params.rs</code> mirrors <code>Patch</code> as nested nih-plug <code>Params</code>: <code>PluckParams { excitation, string, release, tremolo, body, sympathetic, pitch, vibrato, output }</code> (the vibrato is its own group here, part of <code>PitchPatch</code> in the core), plus the shared <code>PresetState</code> and the persisted editor state (plugin-ui's <code>EditorState</code>, at the one fixed <code>SIZE</code> in <code>editor.rs</code>, so a saved size is not restored). <code>ExcitationParam</code>, <code>BodyParam</code> and <code>SetParam</code> convert to and from the core's enums through plugin-ui's <code>same_variants!</code>. Times are milliseconds in parameters and seconds in the patch; the level is a gain shown in dB; Stiffness shows B itself. <code>PluckParams::with_defaults(&amp;patch)</code> makes a parameter set whose defaults are any patch, which is how the tests and <code>docs-gen</code> render the editor. <code>patch()</code> builds the <code>Patch</code> through plugin-ui's <code>presets::Values</code>, which takes either the parameters' own values or a preset's, so <code>PluckParams::preset_patch(&amp;preset)</code> (and <code>presets::patch</code>) renders a preset without a host from the same mapping.</li>
+  <li><code>presets.rs</code> declares the <code>LIBRARY</code>: the plugin folder <code>pluck-synth</code>, <code>$TUMERIC_PLUCK_PRESETS</code>, and the factory presets in display order, compiled in from <code>presets/*.ron</code>. The format, the files and the bar are plugin-ui's (<a href="../plugin-ui.html#presets">presets</a>).</li>
+  <li><code>lib.rs</code> is the <code>Plugin</code> impl. <code>initialize</code> creates the <code>Synth</code> at the host's sample rate; <code>process</code> sets the patch and the host's tempo, then plugin-ui's <code>events::render_between_events</code> alternates between handling the events due at the current sample and rendering up to the next one. CC 64 (plugin-ui's <code>SUSTAIN_PEDAL</code>) is the core's sustain pedal, CC 123 lifts it and releases all notes, CC 120 resets; a CLAP choke calls <code>Synth::choke</code>. <code>process</code> returns <code>KeepAlive</code> until the synth is idle.</li>
+</ul>
+
+<p class="note">Parameter ids are <code>exc_</code>, <code>str_</code>, <code>rel_</code>, <code>trm_</code>, <code>body_</code>, <code>sym_</code>, <code>pit_</code> (the bend range), <code>vib_</code> (the vibrato) and <code>out_</code> followed by a short name, such as <code>str_decay</code> or <code>vib_rate</code>; the <a href="user-guide.html#ids">user guide</a> lists them. Songs store automation by id: never rename one; add new ones instead.</p>
+
+<h2 id="editor">Editor</h2>
+
+<p><code>editor.rs</code> builds on plugin-ui at a fixed 1040 × 500 (<code>SIZE</code>): the shared <code>PresetBar</code> in plugin-ui's <code>editor::header</code> (<code>create</code>, through plugin-ui's <code>editor::create</code>, rescans the user folder whenever the editor opens; <code>draw</code> uses the factory presets only, touching no files), then three rows of sections.</p>
+
+<ul>
+  <li>Excitation and String each have their knobs beside a drawing made by the real DSP: the stroke's harmonics on A3 (<code>excitation::harmonics</code>) and each partial's ring time at its stretched place (<code>waveguide::partials</code>). Body has its kind as segmented buttons and its response (<code>body::response_db</code>); Sympathetic strings has root and set as drop-downs and names the open strings' notes; Tremolo picking has its switch in the title and shows Rate or the synced Stroke division in one slot.</li>
+  <li>Every knob sits in a fixed-width slot. Every section goes through one helper, <code>section</code>, which gives it its share of the width (frame included) and caps its contents there, so the drawings fill exactly what is left.</li>
+  <li>All widgets go through plugin-ui's <code>Controls</code>, which records the parameter each control binds; <code>draw</code> returns that list for the coverage test.</li>
+  <li>Controls that do nothing in the current setting dim (plugin-ui's <code>dimmed</code>, and the section switch for tremolo); the user guide <a href="user-guide.html#layout">lists them</a>. The body's drawing dims with its kind.</li>
+</ul>
+
+<h2 id="changing">Changing things</h2>
+
+<p><strong>Add a body.</strong> A <code>Body</code> variant (and in <code>Body::ALL</code>), a mode table and direct gain in <code>body::modes</code> (at most <code>MAX_MODES</code>), and a trim in <code>body::trim</code> that centres its range, measured so that notes through the body stay within ±4&nbsp;dB of the bare string on every other key from E1 to E6; keep the strongest modes' Q and gain moderate, or the notes on them jump out. In the plugin, a <code>BodyParam</code> variant with a new stable <code>#[id]</code> at the end, added to its <code>same_variants!</code> line; the editor's selector picks it up.</p>
+
+<p><strong>Add a sympathetic set.</strong> A <code>SympatheticSet</code> variant (and in <code>ALL</code>) with its intervals (at most twelve, <code>MAX_STRINGS</code>), a <code>SetParam</code> variant with a new id and its <code>same_variants!</code> line. The bank sizes itself from the list.</p>
+
+<p><strong>Change the decay law.</strong> <code>LossDesign::new</code> holds the fit; <code>damping_hz</code> maps the knob. Anything else in the loop must keep the loop's gain below one at every frequency and report its phase delay at the fundamental, so that <code>StringTuning</code> can tune around it. The damped design (<code>StringTuning::reshape</code>, <code>DAMPED_HARMONIC</code>) is where the release's character lives.</p>
+
+<p><strong>Change the stiffness design.</strong> <code>SECTIONS</code>, <code>REFERENCE_HARMONIC</code> and <code>REFERENCE_HZ</code> in <code>dispersion.rs</code>. More sections follow the formula further up, at more cost per sample.</p>
+
+<p><strong>Add a stroke.</strong> An <code>Excitation</code> variant and its arm in <code>excitation::render</code>, producing the force on the bridge before the comb; the comb, the DC removal and the level measurement are shared. Then an <code>ExcitationParam</code> variant and its <code>same_variants!</code> line, its knobs in <code>ExcitationParams</code> (with new ids) and the editor's <code>excitation_section</code>.</p>
+
+<p><strong>Change tremolo picking.</strong> The clock (<code>tremolo.rs</code>) decides when; the voice decides what a stroke is (<code>Voice::stroke</code>) and when the plectrum mutes the string (<code>PICK_MUTE</code>, <code>PICK_RAMP_SECONDS</code>, <code>PICK_ROOM</code>). Divisions are the plugin's <code>Division</code> enum, which hands the core beats per stroke.</p>
+
+<p><strong>Add a factory preset.</strong> Write its file in <code>presets/</code> (only the values that differ from Init, after a comment on how the sound is built) and list it in <code>LIBRARY</code>. The tests then check its ids and values, its headroom, that it ends and that it fits the editor.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>The tests in <code>crates/pluck-core/tests/synth/</code> are one binary of two modules; they render through the public API at 48&nbsp;kHz. <code>common.rs</code> has the render helpers.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>robustness</code></td><td>Every extreme at once, and NaN and nonsense values: finite, no denormals, never above the ceiling, no tremolo build-up; the safety stage leaving quiet playing alone</td></tr>
+    <tr><td><code>realtime</code></td><td>No allocation through notes, stealing, patch changes, tremolo, retuning the open strings, the pedal and reset</td></tr>
+  </tbody>
+</table></div>
+
+<p>The plugin crate's unit tests check the id list (spelled out independently of the structs), unique CLAP id hashes and every value text round-tripping through a host; every parameter having exactly one control across three layouts (the free tremolo rate shares a slot with its division), and every layout and factory preset fitting the window; and the factory presets using only known ids and values (<code>LIBRARY.problems</code>), each playing a chord at full velocity with headroom, ringing out and going idle.</p>
+</main>
+</body>
+</html>

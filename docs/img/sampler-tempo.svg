@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="364" viewBox="0 0 720 364" role="img">
+<title>Measured level of four pings recorded at 100 BPM, in a zone whose sample BPM is 100, with the song at 100, 80 and 125 BPM: every ping starts on its beat of the song, at full level and its own pitch</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="364" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="32" width="656" height="64"/></clipPath>
+<line x1="56" y1="36" x2="56" y2="92" class="grid"/>
+<text x="56" y="107" class="muted small" text-anchor="middle">0.0</text>
+<line x1="157.3" y1="36" x2="157.3" y2="92" class="grid"/>
+<text x="157.3" y="107" class="muted small" text-anchor="middle">0.5</text>
+<line x1="258.5" y1="36" x2="258.5" y2="92" class="grid"/>
+<text x="258.5" y="107" class="muted small" text-anchor="middle">1.0</text>
+<line x1="359.8" y1="36" x2="359.8" y2="92" class="grid"/>
+<text x="359.8" y="107" class="muted small" text-anchor="middle">1.5</text>
+<line x1="461" y1="36" x2="461" y2="92" class="grid"/>
+<text x="461" y="107" class="muted small" text-anchor="middle">2.0</text>
+<line x1="562.3" y1="36" x2="562.3" y2="92" class="grid"/>
+<text x="562.3" y="107" class="muted small" text-anchor="middle">2.5</text>
+<line x1="663.5" y1="36" x2="663.5" y2="92" class="grid"/>
+<text x="663.5" y="107" class="muted small" text-anchor="middle">3.0</text>
+<line x1="56" y1="92" x2="704" y2="92" class="grid"/>
+<text x="50" y="96" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="36" x2="704" y2="36" class="grid"/>
+<text x="50" y="40" class="muted small" text-anchor="end">1</text>
+<text x="56" y="28" class="title" text-anchor="start">Song at 100 BPM, the sample's own tempo</text>
+<line x1="56" y1="36" x2="56" y2="92" class="ref thin"/>
+<line x1="177.5" y1="36" x2="177.5" y2="92" class="ref thin"/>
+<line x1="299" y1="36" x2="299" y2="92" class="ref thin"/>
+<line x1="420.5" y1="36" x2="420.5" y2="92" class="ref thin"/>
+<line x1="542" y1="36" x2="542" y2="92" class="ref thin"/>
+<polyline points="56.4,47.6 58,58 60.1,67.6 62.9,78 63.7,80.1 64.9,82.4 65.7,83.3 68.2,85.4 71,88.3 72.6,89.4 78.3,90.6 81.9,91.2 87.6,91.7 92.9,91.9 108.7,92 177.5,92 177.9,47.6 179.1,55.6 180.3,62.2 182,69.2 183.2,72.6 186.8,80.2 189.2,83.9 191.7,87 192.9,88.2 195.3,89.7 196.9,90.5 198.6,90.8 201.4,91.1 205.4,91.6 215.2,91.9 299,92 299.4,47.6 300.6,55.6 301.8,62.2 303.5,69.2 304.7,72.6 308.3,80.2 310.7,83.9 313.2,87 314.4,88.2 316.8,89.7 318.4,90.5 320.1,90.8 322.9,91.1 326.9,91.6 336.7,91.9 420.5,92 420.9,47.6 422.1,55.6 423.7,64.1 425,69.2 425.8,71.6 426.6,73.4 430.2,80.9 431.8,83.4 434.7,87 435.9,88.2 436.7,88.8 439.5,90.3 441.2,90.8 449.3,91.7 465.1,92 704,92" class="line r1" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="52" y="132" width="656" height="64"/></clipPath>
+<line x1="56" y1="136" x2="56" y2="192" class="grid"/>
+<text x="56" y="207" class="muted small" text-anchor="middle">0.0</text>
+<line x1="157.3" y1="136" x2="157.3" y2="192" class="grid"/>
+<text x="157.3" y="207" class="muted small" text-anchor="middle">0.5</text>
+<line x1="258.5" y1="136" x2="258.5" y2="192" class="grid"/>
+<text x="258.5" y="207" class="muted small" text-anchor="middle">1.0</text>
+<line x1="359.8" y1="136" x2="359.8" y2="192" class="grid"/>
+<text x="359.8" y="207" class="muted small" text-anchor="middle">1.5</text>
+<line x1="461" y1="136" x2="461" y2="192" class="grid"/>
+<text x="461" y="207" class="muted small" text-anchor="middle">2.0</text>
+<line x1="562.3" y1="136" x2="562.3" y2="192" class="grid"/>
+<text x="562.3" y="207" class="muted small" text-anchor="middle">2.5</text>
+<line x1="663.5" y1="136" x2="663.5" y2="192" class="grid"/>
+<text x="663.5" y="207" class="muted small" text-anchor="middle">3.0</text>
+<line x1="56" y1="192" x2="704" y2="192" class="grid"/>
+<text x="50" y="196" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="136" x2="704" y2="136" class="grid"/>
+<text x="50" y="140" class="muted small" text-anchor="end">1</text>
+<text x="56" y="128" class="title" text-anchor="start">Song at 80 BPM: 1.25 times as long</text>
+<line x1="56" y1="136" x2="56" y2="192" class="ref thin"/>
+<line x1="207.9" y1="136" x2="207.9" y2="192" class="ref thin"/>
+<line x1="359.8" y1="136" x2="359.8" y2="192" class="ref thin"/>
+<line x1="511.6" y1="136" x2="511.6" y2="192" class="ref thin"/>
+<line x1="663.5" y1="136" x2="663.5" y2="192" class="ref thin"/>
+<polyline points="56.4,147.6 58,158 60.1,167.6 62.5,176 63.7,179 64.9,181.3 65.7,182.1 67.7,183.5 69.4,185.2 73.8,188.1 77.5,189.5 81.5,190.6 85.2,191.2 89.6,191.5 96.9,191.8 105.8,191.9 207.9,192 208.3,147.6 209.9,158 211.5,165.9 214,175.3 215.6,179.8 216.4,181.4 216.8,181.7 217.2,181.9 218.8,181.8 219.6,182.3 222.5,186.4 224.1,188 225.3,188.6 228.5,189.8 231.4,190 233.8,190.6 237.8,191.2 248.8,191.8 269,192 359.8,192 360.2,147.6 362.2,160.2 364.2,169.2 365.4,172.6 369.1,180.2 370.7,182.8 372.3,184.9 373.1,185.3 375.1,185.5 379.2,188.6 380.8,189.4 382.4,189.9 384.9,190.5 390.1,191.2 394.2,191.5 401.1,191.8 421.7,192 511.6,192 512,147.6 514.1,160.2 516.1,169.2 517.3,172.6 520.9,180.2 523,183.4 524.2,184.9 524.6,185.1 527,185.5 529.9,187.8 531.5,188.8 533.5,189.7 536.3,190.5 545.6,191.5 552.1,191.8 560.6,191.9 704,192" class="line r2" clip-path="url(#clip1)"/>
+<clipPath id="clip2"><rect x="52" y="232" width="656" height="64"/></clipPath>
+<line x1="56" y1="236" x2="56" y2="292" class="grid"/>
+<text x="56" y="307" class="muted small" text-anchor="middle">0.0</text>
+<line x1="157.3" y1="236" x2="157.3" y2="292" class="grid"/>
+<text x="157.3" y="307" class="muted small" text-anchor="middle">0.5</text>
+<line x1="258.5" y1="236" x2="258.5" y2="292" class="grid"/>
+<text x="258.5" y="307" class="muted small" text-anchor="middle">1.0</text>
+<line x1="359.8" y1="236" x2="359.8" y2="292" class="grid"/>
+<text x="359.8" y="307" class="muted small" text-anchor="middle">1.5</text>
+<line x1="461" y1="236" x2="461" y2="292" class="grid"/>
+<text x="461" y="307" class="muted small" text-anchor="middle">2.0</text>
+<line x1="562.3" y1="236" x2="562.3" y2="292" class="grid"/>
+<text x="562.3" y="307" class="muted small" text-anchor="middle">2.5</text>
+<line x1="663.5" y1="236" x2="663.5" y2="292" class="grid"/>
+<text x="663.5" y="307" class="muted small" text-anchor="middle">3.0</text>
+<line x1="56" y1="292" x2="704" y2="292" class="grid"/>
+<text x="50" y="296" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="236" x2="704" y2="236" class="grid"/>
+<text x="50" y="240" class="muted small" text-anchor="end">1</text>
+<text x="380" y="324" class="muted small" text-anchor="middle">seconds; the thin lines are the song's beats</text>
+<text x="56" y="228" class="title" text-anchor="start">Song at 125 BPM: 0.8 times as long</text>
+<line x1="56" y1="236" x2="56" y2="292" class="ref thin"/>
+<line x1="153.2" y1="236" x2="153.2" y2="292" class="ref thin"/>
+<line x1="250.4" y1="236" x2="250.4" y2="292" class="ref thin"/>
+<line x1="347.6" y1="236" x2="347.6" y2="292" class="ref thin"/>
+<line x1="444.8" y1="236" x2="444.8" y2="292" class="ref thin"/>
+<polyline points="56.4,247.6 58,258 59.6,265.9 62.5,276.7 64.1,281 66.1,284.4 67.3,286.1 68.2,286.9 71,289.2 72.2,289.9 75.4,291 80.3,291.6 86.8,291.9 97.7,292 153.2,292 153.6,247.6 154.8,255.6 156.4,264.1 158.5,272.3 160.1,277.8 161.3,280.7 164.1,285.6 164.9,286.5 167,288.3 169,289.8 171.4,290.5 176.3,291.5 184,291.9 250.4,292 250.8,247.6 252,255.6 253.6,264.1 255.7,272.3 257.3,277.8 258.5,280.7 261.3,285.6 262.1,286.5 264.2,288.3 266.2,289.8 268.6,290.5 273.5,291.5 281.2,291.9 347.6,292 348,247.6 349.6,258 351.2,265.9 353.7,275.3 354.9,278.9 355.7,280.7 357.7,284.3 358.9,286.1 362.6,289.3 363.8,289.9 365.4,290.4 371.1,291.5 378.8,291.9 391.3,292 704,292" class="line r3" clip-path="url(#clip2)"/>
+</svg>

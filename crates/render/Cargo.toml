@@ -1,0 +1,26 @@
+[package]
+name = "render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Headless CLI (mm-render): render songs, probe plugins, render single notes and effect tests, open plugin editors"
+
+[dependencies]
+engine.workspace = true
+export-file.workspace = true
+song.workspace = true
+host.workspace = true
+analysis.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+
+[dev-dependencies]
+sampler-core.workspace = true
+hound.workspace = true
+
+[[bin]]
+name = "mm-render"
+path = "src/main.rs"
+# No unit tests of its own: skip the empty test binary.
+test = false

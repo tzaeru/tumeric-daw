@@ -1,0 +1,10 @@
+// A deeper, fuller voice at the same pitch, as from a bigger chest: the lows below about 250 Hz
+// come up 5 to 6 dB and the vowels' resonances move down a semitone. Tuning is off.
+(
+    format: 1,
+    name: "Deeper",
+    params: {
+        "body": 0.8,
+        "amount": 0,
+    },
+)

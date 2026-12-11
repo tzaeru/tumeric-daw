@@ -1,0 +1,27 @@
+[package]
+name = "host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "CLAP hosting through clack: discovery, instances, params, state, latency and plugin GUI windows"
+
+[dependencies]
+clack-host.workspace = true
+clack-extensions = { workspace = true, features = ["tail"] }
+anyhow.workspace = true
+rtrb.workspace = true
+
+# Plugin editor parent windows, made with each platform's own API (see `src/window.rs`).
+# On Linux nih-plug editors only embed into X11, so the host talks to the X server (XWayland
+# on Wayland desktops) directly instead of going through winit.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+x11rb = "0.13"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSEvent", "NSGraphics", "NSResponder", "NSRunningApplication", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDate", "NSGeometry", "NSObjCRuntime", "NSRunLoop", "NSString"] }

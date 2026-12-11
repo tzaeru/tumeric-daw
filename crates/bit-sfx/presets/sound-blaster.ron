@@ -1,0 +1,18 @@
+// Late-80s digitised sound on a PC card: 8 bits at 11 kHz. Rate holds each sample for about
+// four host samples without filtering first, so everything above 5.5 kHz folds back down as
+// the period's grainy aliasing, and Tone's low-pass at 4 kHz takes the stair-step edges off,
+// leaving the muffled, boxy top of a sound card's output. The high-pass at 40 Hz is the small
+// speaker's lost bottom.
+(
+    format: 1,
+    name: "Sound Blaster",
+    params: {
+        "rate_on": true,
+        "rate_hz": 11025,
+        "bits_on": true,
+        "bits": 8,
+        "tone_on": true,
+        "tone_lp": 4000,
+        "tone_hp": 40,
+    },
+)

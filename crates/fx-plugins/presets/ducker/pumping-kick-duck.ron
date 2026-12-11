@@ -1,0 +1,16 @@
+// The pumping sound of dance music: put it on a bass or a pad and pick the kick's track as the
+// sidechain in Music Maker. Only the kick's lows (below 120 Hz) trigger it, so a whole drum
+// track works too; each kick pulls the sound 24 dB down within a millisecond, holds 20 ms and
+// lets it swell back over 200 ms, about an eighth note at 120 BPM.
+(
+    format: 1,
+    name: "Pumping Kick Duck",
+    params: {
+        "threshold": -30,
+        "depth": 24,
+        "attack": 1,
+        "hold": 20,
+        "release": 200,
+        "key_filter": 120,
+    },
+)

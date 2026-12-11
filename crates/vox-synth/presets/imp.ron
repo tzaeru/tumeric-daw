@@ -1,0 +1,23 @@
+// An imp: small, nasal and quick, a tight, high voice with a jumpy melody, mischievously
+// excited and never saying a word the same way twice.
+(
+    format: 1,
+    name: "Imp",
+    params: {
+        "ch_gender": 0.3,
+        "ch_depth": -0.9,
+        "ch_age": -0.3,
+        "ch_mood": "excited",
+        "ch_amount": 0.6,
+        "src_pitch": 3.0,
+        "src_tension": 0.75,
+        "src_breath": 0.1,
+        "src_rough": 0.15,
+        "src_nasal": 0.4,
+        "sp_speed": 1.5,
+        "sp_expr": 1.4,
+        "sp_clarity": 0.8,
+        "sp_vary": 0.35,
+        "out_level": 2.0,
+    },
+)

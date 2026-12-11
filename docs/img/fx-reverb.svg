@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img">
+<title>Measured Tumeric Reverb decay at 0.5, 2 and 6 seconds: each energy decay curve falls 60 dB close to its setting</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="300" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">decay 0.5 s</text>
+<line x1="179" y1="18" x2="197" y2="18" class="line r2"/>
+<text x="203" y="22" class="" text-anchor="start">2 s</text>
+<line x1="246" y1="18" x2="264" y2="18" class="line r3"/>
+<text x="270" y="22" class="" text-anchor="start">6 s</text>
+<clipPath id="clip0"><rect x="52" y="60" width="656" height="192"/></clipPath>
+<line x1="56" y1="64" x2="56" y2="248" class="grid"/>
+<text x="56" y="263" class="muted small" text-anchor="middle">0</text>
+<line x1="148.6" y1="64" x2="148.6" y2="248" class="grid"/>
+<text x="148.6" y="263" class="muted small" text-anchor="middle">1</text>
+<line x1="241.1" y1="64" x2="241.1" y2="248" class="grid"/>
+<text x="241.1" y="263" class="muted small" text-anchor="middle">2</text>
+<line x1="333.7" y1="64" x2="333.7" y2="248" class="grid"/>
+<text x="333.7" y="263" class="muted small" text-anchor="middle">3</text>
+<line x1="426.3" y1="64" x2="426.3" y2="248" class="grid"/>
+<text x="426.3" y="263" class="muted small" text-anchor="middle">4</text>
+<line x1="518.9" y1="64" x2="518.9" y2="248" class="grid"/>
+<text x="518.9" y="263" class="muted small" text-anchor="middle">5</text>
+<line x1="611.4" y1="64" x2="611.4" y2="248" class="grid"/>
+<text x="611.4" y="263" class="muted small" text-anchor="middle">6</text>
+<line x1="704" y1="64" x2="704" y2="248" class="grid"/>
+<text x="704" y="263" class="muted small" text-anchor="middle">7</text>
+<line x1="56" y1="64" x2="704" y2="64" class="grid"/>
+<text x="50" y="68" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="113.1" x2="704" y2="113.1" class="grid"/>
+<text x="50" y="117.1" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="162.1" x2="704" y2="162.1" class="grid"/>
+<text x="50" y="166.1" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="211.2" x2="704" y2="211.2" class="grid"/>
+<text x="50" y="215.2" class="muted small" text-anchor="end">−60</text>
+<text x="380" y="280" class="muted small" text-anchor="middle">time after the impulse (s)</text>
+<text x="56" y="56" class="muted small" text-anchor="start">energy left (dB)</text>
+<line x1="56" y1="211.2" x2="704" y2="211.2" class="ref thin"/>
+<polyline points="56,64 58.8,66.2 60.2,67.7 61.1,69.1 62.9,73.2 63.9,75.8 68,89.1 76.8,118.7 79.1,125.8 83.8,141.3 88.9,157.3 91.2,165.2 94,173.9 95.3,178.9 97.7,186.1 103.2,205.1 105.1,210.5 110.6,228.7 116.2,246" class="line r0" clip-path="url(#clip0)"/>
+<circle cx="102.3" cy="211.2" r="4" class="r0-fill ring"/>
+<polyline points="56,64 58.8,65.1 61.6,66.7 75.9,79.9 89.3,91.5 95.3,97 97.7,98.9 103.2,103.8 115.7,114.1 121.7,119.3 124.5,121.4 126.8,123.5 139.8,134.2 143.5,137.5 154.1,146.5 156,147.8 160.6,151.7 162.9,153.4 167.5,157.2 168.9,158.6 170.8,159.9 173.6,162.3 177.3,165.1 181,168.3 186.1,172.2 187.9,173.9 199,182.9 201.3,185 203.7,186.7 208.3,190.7 217.5,198.1 218.5,199 221.2,201 226.3,205.4 233.7,211.3 235.1,212.6 239.8,216.2 247.2,222.5 250.9,225.2 257.3,230.7 262.4,234.7 264.3,236.5 270.8,241.4 278.6,247.8" class="line r2" clip-path="url(#clip0)"/>
+<circle cx="241.1" cy="211.2" r="4" class="r2-fill ring"/>
+<polyline points="56,64 61.1,65.1 75.9,70.4 103.2,79.4 145.3,92 247.2,121.2 250.9,122.1 264.3,126 283.7,131.2 303.2,136.8 337.4,146.2 370.3,155.5 412.9,167.2 430,171.7 436.9,173.8 457.8,179.4 484.6,187 499.9,191 508.7,193.6 558.2,206.8 593.4,216.5 604.5,219.4 628.1,226 692.4,243.2 709.1,247.9" class="line r3" clip-path="url(#clip0)"/>
+<circle cx="611.4" cy="211.2" r="4" class="r3-fill ring"/>
+<text x="700" y="205.2" class="muted small" text-anchor="end">−60 dB</text>
+</svg>

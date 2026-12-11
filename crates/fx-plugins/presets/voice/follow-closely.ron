@@ -1,0 +1,17 @@
+// Puts the voice on the notes another track plays. Choose that track as this effect's sidechain
+// in Music Maker. All the way to the nearest of the chord's three strongest notes within 2.5
+// semitones, taking hold in 20 ms; it follows within about 50 ms, which keeps a little of a wide
+// vibrato and evens out the rest.
+(
+    format: 1,
+    name: "Follow Closely",
+    params: {
+        "tune_to": "sidechain",
+        "notes": 3,
+        "amount": 1,
+        "reach": 2.5,
+        "attack": 20,
+        "smooth": 50,
+        "release": 200,
+    },
+)

@@ -1,0 +1,14 @@
+// A faint memory or a flashback: heavy wow and flutter that make the pitch waver, more
+// saturation, and a dark top at 3.2 kHz. No hiss, so exports end cleanly; add some for a
+// worn tape.
+(
+    format: 1,
+    name: "Faint Memory",
+    params: {
+        "wow": 0.7,
+        "flutter": 0.35,
+        "sat": 0.45,
+        "tone": 3200,
+        "out": -1.5,
+    },
+)

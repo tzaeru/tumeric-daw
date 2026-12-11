@@ -1,0 +1,28 @@
+// Approximates "Sub 808 Bass" (a Simpler playing an 808 kick sample 30 semitones up as a
+// looping bass; pörinää, unplayed).
+// Chain 1 alone: a sine carrier with a touch of feedback, a quick pitch drop at the start for
+// the kick's thump, and a slight 8.6 Hz vibrato from Simpler's LFO. The amp holds for as long
+// as the key does and releases over 6.8 s, as in the original.
+// Approximate: a sine instead of the sample, so the 808's own tone and its filter sweep are
+// left out.
+(
+    format: 1,
+    name: "Sub 808 Bass",
+    params: {
+        "vc_mode": "mono",
+        "pe_amt": 5,
+        "pe_atk": 0,
+        "pe_dec": 80,
+        "pe_ch": "both",
+        "lfo_rate": 8.6,
+        "lfo_pitch": 10,
+        "c1_car_fb": 0.15,
+        "c1_car_vel": 0.4,
+        "c1_car_atk": 4,
+        "c1_car_dec": 30000,
+        "c1_car_sus": 1,
+        "c1_car_rel": 6800,
+        "c1_ma_on": false,
+        "mx_gain": 0.5,
+    },
+)

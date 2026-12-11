@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="410" viewBox="0 0 720 410" role="img">
+<title>A measured envelope: linear attack, decay and release that land exactly on their targets, shown on linear and decibel scales</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="410" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="128"/></clipPath>
+<line x1="56" y1="58" x2="56" y2="178" class="grid"/>
+<text x="56" y="193" class="muted small" text-anchor="middle">0.0</text>
+<line x1="159.7" y1="58" x2="159.7" y2="178" class="grid"/>
+<text x="159.7" y="193" class="muted small" text-anchor="middle">0.2</text>
+<line x1="263.4" y1="58" x2="263.4" y2="178" class="grid"/>
+<text x="263.4" y="193" class="muted small" text-anchor="middle">0.4</text>
+<line x1="367" y1="58" x2="367" y2="178" class="grid"/>
+<text x="367" y="193" class="muted small" text-anchor="middle">0.6</text>
+<line x1="470.7" y1="58" x2="470.7" y2="178" class="grid"/>
+<text x="470.7" y="193" class="muted small" text-anchor="middle">0.8</text>
+<line x1="574.4" y1="58" x2="574.4" y2="178" class="grid"/>
+<text x="574.4" y="193" class="muted small" text-anchor="middle">1.0</text>
+<line x1="678.1" y1="58" x2="678.1" y2="178" class="grid"/>
+<text x="678.1" y="193" class="muted small" text-anchor="middle">1.2</text>
+<line x1="56" y1="178" x2="704" y2="178" class="grid"/>
+<text x="50" y="182" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="148" x2="704" y2="148" class="grid"/>
+<text x="50" y="152" class="muted small" text-anchor="end">0.25</text>
+<line x1="56" y1="118" x2="704" y2="118" class="grid"/>
+<text x="50" y="122" class="muted small" text-anchor="end">0.5</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">1</text>
+<text x="56" y="50" class="muted small" text-anchor="start">level</text>
+<line x1="81.9" y1="58" x2="81.9" y2="178" class="axis"/>
+<line x1="289.3" y1="58" x2="289.3" y2="178" class="axis"/>
+<line x1="418.9" y1="58" x2="418.9" y2="178" class="axis"/>
+<line x1="626.2" y1="58" x2="626.2" y2="178" class="axis"/>
+<text x="69" y="36" class="muted small" text-anchor="middle">attack 50 ms</text>
+<text x="185.6" y="36" class="muted small" text-anchor="middle">decay 400 ms</text>
+<text x="354.1" y="36" class="muted small" text-anchor="middle">sustain 25 %</text>
+<text x="522.6" y="36" class="muted small" text-anchor="middle">release 400 ms</text>
+<polyline points="56.5,175.7 81.9,58.1 82.4,58.1 85.5,67 89.2,76.2 92.8,84.4 97,92.6 101.1,99.8 105.2,106 109.9,112.1 114.6,117.2 119.8,122.1 124.9,126.3 130.6,130 136.4,133.2 142.6,136 149.3,138.4 156.6,140.5 164.9,142.3 177.3,144.3 191.3,145.7 208.4,146.7 229.1,147.4 253.5,147.8 287.2,148 419.4,148 422.5,151 426.1,154.1 429.8,156.8 433.9,159.5 438.1,161.9 442.2,164 446.9,166 451.5,167.8 456.2,169.2 461.4,170.6 467.1,171.9 472.8,173 485.8,174.7 500.8,176 512.2,176.7 525.2,177.1 558.8,177.7 609.7,178 704,178" class="line output" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="52" y="224" width="656" height="128"/></clipPath>
+<line x1="56" y1="228" x2="56" y2="348" class="grid"/>
+<text x="56" y="363" class="muted small" text-anchor="middle">0.0</text>
+<line x1="159.7" y1="228" x2="159.7" y2="348" class="grid"/>
+<text x="159.7" y="363" class="muted small" text-anchor="middle">0.2</text>
+<line x1="263.4" y1="228" x2="263.4" y2="348" class="grid"/>
+<text x="263.4" y="363" class="muted small" text-anchor="middle">0.4</text>
+<line x1="367" y1="228" x2="367" y2="348" class="grid"/>
+<text x="367" y="363" class="muted small" text-anchor="middle">0.6</text>
+<line x1="470.7" y1="228" x2="470.7" y2="348" class="grid"/>
+<text x="470.7" y="363" class="muted small" text-anchor="middle">0.8</text>
+<line x1="574.4" y1="228" x2="574.4" y2="348" class="grid"/>
+<text x="574.4" y="363" class="muted small" text-anchor="middle">1.0</text>
+<line x1="678.1" y1="228" x2="678.1" y2="348" class="grid"/>
+<text x="678.1" y="363" class="muted small" text-anchor="middle">1.2</text>
+<line x1="56" y1="228" x2="704" y2="228" class="grid"/>
+<text x="50" y="232" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="246" x2="704" y2="246" class="grid"/>
+<text x="50" y="250" class="muted small" text-anchor="end">−12</text>
+<line x1="56" y1="273" x2="704" y2="273" class="grid"/>
+<text x="50" y="277" class="muted small" text-anchor="end">−30</text>
+<line x1="56" y1="318" x2="704" y2="318" class="grid"/>
+<text x="50" y="322" class="muted small" text-anchor="end">−60</text>
+<text x="380" y="380" class="muted small" text-anchor="middle">seconds</text>
+<text x="56" y="220" class="muted small" text-anchor="start">dB</text>
+<line x1="81.9" y1="228" x2="81.9" y2="348" class="axis"/>
+<line x1="289.3" y1="228" x2="289.3" y2="348" class="axis"/>
+<line x1="418.9" y1="228" x2="418.9" y2="348" class="axis"/>
+<line x1="626.2" y1="228" x2="626.2" y2="348" class="axis"/>
+<text x="632.2" y="340" class="muted small" text-anchor="start">exactly 0</text>
+<polyline points="56.5,279.5 57,270.2 58.1,261 58.6,258.1 59.6,253.7 60.7,250.4 62.2,246.6 63.8,243.7 65.3,241.3 67.4,238.7 70,236 72.6,233.8 75.2,231.9 78.3,230 81.9,228 82.4,228 96.4,232.3 105.8,234.8 116.1,237.2 126.5,239.2 137.4,241 148.8,242.4 160.7,243.5 174.2,244.4 187.2,245 201.7,245.4 239.5,245.9 289.8,246.1 419.4,246.1 480.6,272.7 516.3,288.5 542.3,300.2 562,309.6 578.5,318.1 585.3,321.9 591.5,325.6 597.2,329.4 601.9,332.8 606,336.2 609.7,339.5 613.3,343.5 616.4,347.7 619,352 621.1,356.6 622.6,361.1 624.2,367.6 625.2,374.7 625.7,380.2 626.2,390 626.8,528 704,528" class="line output" clip-path="url(#clip1)"/>
+</svg>

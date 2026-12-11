@@ -1,0 +1,17 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Driver-agnostic real-time playback engine: tracks, sequencer, live notes, test signals, meters, offline rendering"
+
+[dependencies]
+song.workspace = true
+host.workspace = true
+rtrb.workspace = true
+anyhow.workspace = true
+sampler-core.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true

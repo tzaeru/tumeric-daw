@@ -1,0 +1,20 @@
+// An old man who has seen it all: low, hoarse and creaky, trembling a little, drawling his
+// words with a hint of boredom.
+(
+    format: 1,
+    name: "Old-Timer",
+    params: {
+        "ch_gender": -0.6,
+        "ch_depth": 0.2,
+        "ch_age": 0.85,
+        "ch_mood": "bored",
+        "ch_amount": 0.35,
+        "src_tension": 0.55,
+        "src_breath": 0.1,
+        "src_rough": 0.2,
+        "src_creak": 0.1,
+        "sp_speed": 0.9,
+        "sp_expr": 0.9,
+        "sp_clarity": 0.55,
+    },
+)

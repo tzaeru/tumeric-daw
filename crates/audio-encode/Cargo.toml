@@ -1,0 +1,12 @@
+[package]
+name = "audio-encode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Ogg Vorbis and MP3 encoding of stereo float audio (libvorbis and LAME, built from vendored sources)"
+
+[dependencies]
+vorbis_rs.workspace = true
+mp3lame-encoder.workspace = true
+anyhow.workspace = true

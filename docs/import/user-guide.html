@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ableton import user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Ableton import pages">
+    <span class="component">Ableton import</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Ableton import: user guide</h1>
+
+<p class="lede">The importer turns an Ableton Live set (<code>.als</code>) into a Music Maker song. It is not an Ableton emulation: it reads what the set stores (notes, clips, tempo, mixer, device settings) and maps it onto Tumeric FM, Tumeric Sampler, Tumeric Effects and Bit SFX. A report lists what was approximated or left out.</p>
+
+<h2 id="importing">Importing a set</h2>
+
+<h3>In Music Maker</h3>
+
+<p><strong>File &gt; Import Ableton Live set&hellip;</strong>, or drop a <code>.als</code> file on the window. A dialog proposes a <em>Song folder</em> (<code>music-maker</code> beside the set) and an optional <em>Samples folder</em> searched for samples the set cannot find. The import runs in the background, then the song opens with its report (<a href="../player/user-guide.html#import">Music Maker user guide</a>).</p>
+
+<h3>From the command line</h3>
+
+<pre><code>just import SET.als [MORE.als …] --out DIR [options]
+# or: cargo run -p als-import --release -- SET.als --out DIR
+# or, built: mm-import SET.als --out DIR</code></pre>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>-o</code>, <code>--out DIR</code></td><td>The song folder; made if missing. Required. Several sets can go into one folder; each gets its own files.</td></tr>
+    <tr><td><code>--samples DIR</code></td><td>A folder searched by file name for samples the set cannot find, and for stand-ins. Repeatable. The set's folder and its parent are always searched. Music Maker's <em>Samples folder</em> is the same thing.</td></tr>
+    <tr><td><code>--stand-ins DIR</code></td><td>The <a href="#stand-ins">stand-in library</a> for missing Live library sounds. Default: the folder <code>$TUMERIC_STAND_INS</code> names, and none without it; ignored if the folder does not exist.</td></tr>
+    <tr><td><code>--factory-packs DIR</code></td><td>Also take stand-ins from Live's Factory Packs in this folder, those the Sampler can decode (most pack sounds are in Ableton's own encoding). Off by default.</td></tr>
+    <tr><td><code>--recipes-only</code></td><td>Play every synth with a Tumeric FM recipe, even where the <a href="#synths">original plugin</a> (Dexed) is installed.</td></tr>
+    <tr><td><code>--fm-presets</code></td><td>Also save the Tumeric FM sounds the song uses as Tumeric FM user presets, named &ldquo;<em>sound</em> (imported)&rdquo;. Existing preset files are never overwritten.</td></tr>
+  </tbody>
+</table></div>
+
+<p>For each set it prints one line, such as <code>witch4: 5 tracks, 17 samples (15 substituted), 6 devices or settings left out; report: DIR/witch4.import.md</code>. A set that cannot be read prints its error and the others still import; the exit code says whether all went well.</p>
+
+<h2 id="files">What it writes</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>DIR/witch4.ron</code></td><td>The song, named after the set. Importing again replaces it, and with it any changes made since: first save an edited song under another name, or import into another folder.</td></tr>
+    <tr><td><code>DIR/samples/</code></td><td>A copy of every sample and stand-in the song plays, under its own file name (<code>kick (2).wav</code> when two different files share a name). The Sampler kits refer to them as <code>samples/kick.wav</code>, relative to the song, so the song folder can be moved or renamed as a whole; Music Maker and <a href="../tools.html#mm-render"><code>mm-render</code></a> find them there. Several songs imported into one folder share it.</td></tr>
+    <tr><td><code>DIR/witch4.import.md</code></td><td>The report: per track what it became, and everything approximated, substituted or left out. Music Maker shows it after an import and from <em>File &gt; Import report</em>. It describes the import, not later edits.</td></tr>
+  </tbody>
+</table></div>
+
+<p>With <code>--fm-presets</code>, the recipes also land in Tumeric FM's user preset folder as <code>&lt;recipe&gt;-imported.ron</code> (<a href="../plugin-ui.html#presets">where user presets live</a>).</p>
+
+<h2 id="mapping">What becomes what</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>In the Live set</th><th>In the song</th></tr></thead>
+  <tbody>
+    <tr><td>MIDI and audio tracks</td><td>Tracks, with Live's generated <code>3-</code> prefix gone (kept when two tracks would share a name). Tracks with neither clips nor devices are left out; a track with a sound but no clips stays, with a note.</td></tr>
+    <tr><td>Group and return tracks, the main track's effects</td><td>Left out: songs have no group or return buses, and the main track's effects are not carried to the master bus. Sends to returns are listed in the report.</td></tr>
+    <tr><td>Arrangement MIDI clips</td><td>Patterns and clips. Identical content shares one pattern; a clip that loops its content whole becomes one pattern with repeats, and back-to-back clips of one pattern join into one clip with repeats.</td></tr>
+    <tr><td>Arrangement audio clips</td><td>A Tumeric Sampler on the track with a zone per file and start point, from middle C up, and a note as long as each clip. Warped clips follow the song tempo.</td></tr>
+    <tr><td>Tempo, tempo automation, time signature, transport loop</td><td>The starting tempo, tempo changes, beats per bar, the loop region</td></tr>
+    <tr><td>Track volume, pan, on/off</td><td>Track volume (with the main track's volume and rack levels folded in), pan, mute</td></tr>
+    <tr><td>Drum Rack, Simpler, Sampler, Poise</td><td>Tumeric Sampler kits</td></tr>
+    <tr><td>Dexed</td><td>Dexed itself, through its CLAP plugin, with the set's own patch, when installed; else a Tumeric FM recipe</td></tr>
+    <tr><td>Live's synths, Helm and other synth plugins</td><td>Tumeric FM, playing a recipe named after the patch, or a plain fallback sound</td></tr>
+    <tr><td>Audio effects</td><td>Tumeric Effects and Bit SFX, one or more per device (<a href="technical.html#effects">the list</a>)</td></tr>
+    <tr><td>Arrangement automation</td><td>Automation lanes in one <em>Automation</em> pattern per track</td></tr>
+    <tr><td>Session View clips, take lanes, MIDI effects, deactivated clips</td><td>Left out, counted in the report</td></tr>
+  </tbody>
+</table></div>
+
+<p><a href="technical.html">How it works</a> gives every rule in detail.</p>
+
+<h3 id="names">Names</h3>
+
+<ul>
+  <li>Every plugin slot is labelled after the Live device it stands for: <em>Pedal</em>, <em>Reverb &ldquo;Cathedral&rdquo;</em>, <em>Free Amp (drive)</em> and <em>Free Amp (tone)</em> for a device that became two. An audio track's Sampler is <em>Audio clips</em>. Music Maker shows the labels and lets you rename them.</li>
+  <li>Patterns take their clip's name when it has one of its own; others are lettered <em>A</em>, <em>B</em>, <em>C</em>&hellip; per track.</li>
+  <li>Sampler zones take the drum pad's or sample's name. A zone whose sound is a stand-in ends in <em>(stand-in)</em>. Audio clip zones are named by file and start: <em>skittasample (start)</em>, <em>skittasample @ 10.3 s</em>. Zones are listed in key order.</li>
+  <li>Keys are named as in Music Maker: middle C, key 60, is C4. Live calls the same key C3, so Live's pad C1 is C2 here; the report says so at the top.</li>
+  <li>A Tumeric FM track shows its recipe in the preset bar as &ldquo;<em>Dark Bass (imported)</em>&rdquo;.</li>
+</ul>
+
+<h2 id="samples">Samples, stand-ins and missing files</h2>
+
+<p>Each sample the set uses is looked for in this order:</p>
+
+<ol>
+  <li>by its path relative to the set's folder (for the set's own recordings and imports);</li>
+  <li>by the absolute path stored in the set, if it exists on this machine;</li>
+  <li>by file name, ignoring case, anywhere under the <code>--samples</code> folders, the set's folder and its parent;</li>
+  <li>for a sound from Live's own library, which is not on this machine: a <strong>stand-in</strong> of the same kind;</li>
+  <li>otherwise it is <strong>missing</strong>.</li>
+</ol>
+
+<h3 id="stand-ins">The stand-in library</h3>
+
+<p>Drum kits in Live sets often use Live's Core Library, which only a Live install has. Missing library sounds get stand-ins from the stand-in library (<code>--stand-ins</code> or <code>$TUMERIC_STAND_INS</code>), if you have one: a folder of short one-shots named by kind and character (<code>kick-electronic-01.wav</code>, <code>hihat-open-02.wav</code>, <code>snare-acoustic-01.wav</code>).</p>
+
+<ul>
+  <li>The <strong>kind</strong> comes from the missing sound's library folder and name (<em>Samples/One Shots/Drums/Hihat/Hihat Closed Raged.wav</em> is a closed hi-hat); a kind with no stand-in falls back to a near one (ride to crash, shaker to tambourine).</li>
+  <li>Among stand-ins of that kind, the one whose name shares most words with the missing sound wins (<em>Foley Door Lock</em> gets <code>foley-lock-01</code>), and a kit's <strong>character</strong> counts: acoustic kits (Live's general-purpose, studio, jazz and similar kits) get acoustic sounds, the rest electronic ones. Different missing sounds get different stand-ins while there are near-equal choices; the choice is the same on every import.</li>
+  <li>Stand-ins play whole, since the original's start and end points do not fit another file. They are peak-normalised short hits, so their zones are raised by 3&nbsp;dB, kicks by 9&nbsp;dB, to sit about where the originals did.</li>
+  <li>Sounds in the <code>--samples</code> folders can stand in too, classified by their paths. Live's Factory Packs only with <code>--factory-packs</code>.</li>
+</ul>
+
+<p>The report's <em>Substituted samples</em> table lists every original, its kind, its stand-in and which zones use it.</p>
+
+<h3 id="missing">Missing samples</h3>
+
+<p>A sample that is neither found nor stood in for still gets its zone, pointing at <code>samples/&lt;original file name&gt;</code> in the song folder. It stays silent (and red in the Sampler's editor) until the file is there. The report lists it under <em>Missing samples</em>, and its track's line says how many zones are silent.</p>
+
+<h3 id="originals">Supplying the originals later</h3>
+
+<ul>
+  <li><strong>Copy the file into the song's <code>samples/</code> folder</strong> under its original name. Missing zones already point there; a stand-in zone points at its stand-in, so for those use one of the next two ways. Open the song again, or press <em>Reload</em> in the Sampler's editor.</li>
+  <li><strong>Import again</strong> with a Samples folder (<code>--samples</code>) that holds the originals, a copy of Live's Core Library for example: they are found by name and copied, and replace the stand-ins. This <a href="#files">replaces the song file</a>.</li>
+  <li><strong>Choose any file for a zone</strong> in the Sampler's editor (<a href="#continuing">below</a>).</li>
+</ul>
+
+<h2 id="synths">Synths: Dexed and the Tumeric FM recipes</h2>
+
+<p><strong>Dexed</strong> has a CLAP version that plays the same patches as the VST the sets were made with. When <code>Dexed.clap</code> is in <code>$CLAP_PATH</code> or a <a href="../tools.html#platforms">standard CLAP folder</a> (on Linux <code>~/.clap</code>, <code>/usr/local/lib/clap</code>, <code>/usr/lib/clap</code>), Dexed tracks get Dexed itself with the set's own patch: cartridge, edited voice, filter and all. Without it, or with <code>--recipes-only</code>, they get a recipe, and the report says how to get the original.</p>
+
+<p>Every other synth becomes Tumeric FM playing a <strong>recipe</strong>: a hand-made Tumeric FM preset that approximates one patch, such as a Wavetable bass, a Helm patch, a Collision or Drift preset, or a Dexed voice for when Dexed is not installed. Recipes are found by name: the racks around the synth, the device's and preset's names, Helm's patch name, Dexed's voice name, the track's name. A synth without a recipe gets <em>Plain FM</em>, a soft placeholder, and the report lists the names it looked for. The recipes are the files in <code>crates/als-import/recipes/</code>, each starting with comments on what it approximates.</p>
+
+<p>Helm's built-in distortion, when on, becomes a Tumeric Drive right after the synth. Instrument racks that play several synths at once get one recipe for the whole rack.</p>
+
+<h2 id="approximate">What is approximate, and what is left out</h2>
+
+<p>The import aims for the same notes, timing, structure and roughly the same sound and balance. Expect to listen through and adjust. The report lists each case per track; the usual ones:</p>
+
+<ul>
+  <li><strong>Synth sounds</strong> are hand-made approximations, close in character, not copies.</li>
+  <li><strong>Drum stand-ins</strong> are other recordings of the same kind of drum.</li>
+  <li><strong>Effects</strong> map onto simpler ones: amps and pedals become Drive (with an EQ for Blue Cat's Free Amp), Live's vowel filter three EQ bells, the morph, DJ, comb and resampling filters the nearest filter type, an EQ Eight with more than one bell keeps the strongest. Envelope followers, freeze, Echo's reverb, noise, gate and ducking, Drum Buss's boom and transient shaping, a compressor's automatic makeup, Redux's jitter and filters are left out. Delays synced to times that are not whole sixteenths run in milliseconds at the song's starting tempo; filter LFOs whose cycle is no note length run free.</li>
+  <li><strong>Devices with no counterpart</strong> are left out: gate, Erosion, vocoder, phaser, auto-pan, frequency shifter and ring modulation, resonators, Max for Live devices, unknown plug-ins, MIDI effects; also devices that are switched off, and effects at 0% dry/wet.</li>
+  <li><strong>Racks:</strong> a parallel chain beside a dry one becomes the chain's effects with their mix scaled to the chain's share; other parallel chains, per-pad effects in drum racks and sends to a rack's own return chains are left out.</li>
+  <li><strong>Mixer:</strong> volume and pan automation that changes keeps its starting value; track on/off automation that changes keeps the track's own switch.</li>
+  <li><strong>Clips:</strong> notes with a play chance below 100% always play; Simpler's slicing mode plays as one-shot, its reverse and filter are left out; an unwarped audio clip plays at its own speed, a clip warped at several tempos follows the first.</li>
+  <li><strong>Tempo ramps</strong> become a tempo step every beat.</li>
+</ul>
+
+<h2 id="continuing">Continuing work on an imported song</h2>
+
+<p>An imported song is an ordinary song: everything in it can be edited, and it saves like any other.</p>
+
+<h3>Swapping a stand-in drum</h3>
+
+<ol>
+  <li>Select the drum track and its Tumeric Sampler, and press <em>Open editor</em> in the <a href="../player/user-guide.html#plugin-panel">plugin panel</a>.</li>
+  <li>Pick the zone in the list: stand-ins end in <em>(stand-in)</em>. The piano roll names drum keys after their zones too, which tells you which key it is.</li>
+  <li>Press <em>Browse&hellip;</em> and choose another file, or type its path. Use <em>▶ Play</em> or the key strip to hear it, and set its <em>Gain</em> to fit the kit. Rename the zone if you like.</li>
+</ol>
+
+<p>Files chosen from outside the song folder stay where they are; copy them into <code>samples/</code> first if the song folder should stay self-contained. The <a href="../sampler/user-guide.html">Sampler user guide</a> covers everything else in the editor.</p>
+
+<h3>Adjusting a recipe sound</h3>
+
+<p>A recipe is only a starting point: open the track's Tumeric FM editor and change it like any patch; the song keeps your changes. <em>Save As</em> keeps a version for other songs. With <code>--fm-presets</code> each recipe is also a user preset, so the preset arrows can step through other sounds and back to the imported one; a later import never overwrites an edited preset of that name. The <a href="../fm-synth/user-guide.html#reasoning">FM user guide</a> explains which knobs give which sounds.</p>
+
+<p>To try Dexed's real sound instead of the SloSwl recipes, put Dexed's CLAP plugin (<code>Dexed.clap</code>) into your CLAP folder (<code>~/.clap</code> on Linux) and import again.</p>
+
+<h3>The Automation pattern</h3>
+
+<p>Tracks with automation get a pattern called <em>Automation</em>, placed once at the start and as long as the song, holding every lane of the track. In Live, arrangement automation belongs to the track and runs across the song; in Music Maker it belongs to a pattern and restarts with each repeat, so one song-long pattern keeps each lane playing once. It overlaps the note clips (a track plays any number of clips at once); Music Maker draws an automation-only clip as a thin strip. Edit the lanes by opening the pattern. Device on/off automation became automation of the effect's <em>Mix</em>.</p>
+
+</main>
+</body>
+</html>

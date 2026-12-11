@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Sub code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Sub pages">
+    <span class="component">Tumeric Sub</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Sub: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The algorithms are explained in <a href="technical.html">How it works</a>; the request and the design decisions are recorded in <a href="../../specs/sub-synth.md"><code>specs/sub-synth.md</code></a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/sub-core</code></td><td>All DSP, plain Rust with no plugin or GUI dependencies. Built from fm-core's band-limited waves, ADSR envelope, note handling (<code>Voices</code> and <code>Note</code>: allocation, mono and legato over the held keys, glide, the sustain pedal) and <code>ramp</code>, all in <code>fm_core::parts</code>, and from fx-core's state-variable filter and its coefficient cache, drive curves, EQ, pan law and random numbers. Tested offline with <code>crates/analysis</code>.</td></tr>
+    <tr><td><code>crates/sub-synth</code></td><td>The nih-plug CLAP wrapper, its parameters and their mapping to a <code>sub_core::Patch</code>, the factory presets (<code>presets/</code>) and the egui editor on <a href="../plugin-ui.html">plugin-ui</a>. It re-exports <code>sub_core</code> for tools that render presets without a host. The preset format, files and bar, the editor window and the value texts are plugin-ui's; some parameter builders and choices come from <code>fm-params</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="api">sub-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);  // starts on the init patch, Patch::default
+synth.set_patch(&amp;patch);                  // every block; values glide, switches jump
+synth.note_on(key, velocity);             // key 0..127, velocity 0..1 (0 = note-off)
+synth.note_off(key);
+synth.sustain_pedal(down);                // MIDI CC 64, in every voice mode
+synth.release_all();                      // MIDI CC 123
+synth.pitch_bend(amount);                 // -1..1 of the patch's bend range
+synth.set_tempo(bpm);                     // for tempo-synced LFOs
+synth.set_speaker_check(on);              // audition through a small speaker; not in the patch
+synth.render(&amp;mut left, &amp;mut right);      // overwrites; split blocks at event times
+synth.reset();                            // silence now, next patch without gliding
+synth.active_voices();
+
+sub_core::waveform(&amp;source_patch, cycles, points);         // the waves and sub, for drawing
+sub_core::filter_response_db(&amp;patch, key, hz, sample_rate); // both filters at rest
+sub_core::phantom::weights(note_hz, speaker_hz, sample_rate); // the harmonics Phantom adds
+sub_core::phantom::note_weight(note_hz, speaker_hz);          // how much a note is lifted
+sub_core::harmonic_sine::sample(phase, increment, ratio);     // the closed-form harmonic sine</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor: <code>source: SourcePatch</code> (the six levels <code>sine</code>, <code>triangle</code>, <code>saw</code>, <code>square</code>, <code>noise</code>, <code>sub</code>, and <code>harmonics</code>, <code>pulse_width</code>, <code>sub_octave: SubOctave</code>, <code>detune_cents</code>), <code>drive: DrivePatch</code> (<code>amount</code>, <code>curve: DriveCurve</code>), <code>high_pass: HighPassPatch</code> (<code>cutoff_hz</code>, <code>resonance</code>), <code>low_pass: LowPassPatch</code> (<code>slope: FilterSlope</code>, <code>cutoff_hz</code>, <code>resonance</code>, <code>envelope_octaves</code>, <code>key_tracking</code>, <code>velocity</code> and its <code>envelope: EnvelopePatch</code>), <code>amp: AmpPatch</code> (<code>envelope</code>, <code>velocity</code>), <code>lfos: [LfoPatch; 2]</code> (<code>wave: LfoWave</code>, <code>rate_hz</code>, <code>sync</code>, <code>sync_beats</code>, <code>key_sync</code>, <code>fade</code> and <code>routes: [LfoRoute; 2]</code>, each a <code>target: LfoTarget</code> and a <code>depth</code>), <code>eq: EqPatch</code>, <code>phantom: PhantomPatch</code> (<code>amount</code>, <code>speaker_hz</code>), <code>voice: VoicePatch</code> (<code>mode: VoiceMode</code>, <code>glide</code>, <code>octave</code>, <code>bend_semitones</code>) and <code>level</code>. Units are SI: seconds, hertz, cents, octaves, decibels for the EQ, linear gain. <code>Patch::sanitized()</code> clamps a copy into <code>limits</code>, which holds every range and every constant the DSP and the plugin share (the LFO targets' full-scale swings among them). <code>FilterSlope</code> is fx-core's <code>Slope</code>; <code>EnvelopePatch</code> and <code>VoiceMode</code> are fm-core's, re-exported.</p>
+
+<h2 id="modules">Modules</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 330" role="img" aria-label="Module and data flow. In the plugin crate, editor.rs sets SubParams and the SpeakerCheck flag, and TumericSub reads a patch from SubParams each block and calls sub-core's Synth. Synth hands the patch to Controls, which each of the 16 voices reads every sample; in a voice the audio runs through Source, DriveChannel, the two filters and the amp with PhantomVoice, and the voices' sum through the level and the EQ.">
+  <defs>
+    <marker id="sa2-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="sa2-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+
+  <path d="M629,32 V22 H87 V31" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="358" y="15" text-anchor="middle" class="sub">SpeakerCheck: a shared flag, not a parameter</text>
+
+  <rect x="12" y="32" width="150" height="52" rx="6" class="box"/>
+  <text x="87" y="54" text-anchor="middle">TumericSub</text>
+  <text x="87" y="72" text-anchor="middle" class="sub">lib.rs: process</text>
+  <rect x="220" y="32" width="190" height="52" rx="6" class="box"/>
+  <text x="315" y="54" text-anchor="middle">SubParams</text>
+  <text x="315" y="72" text-anchor="middle" class="sub">params.rs · presets.rs</text>
+  <rect x="490" y="32" width="278" height="52" rx="6" class="box"/>
+  <text x="629" y="54" text-anchor="middle">editor.rs</text>
+  <text x="629" y="72" text-anchor="middle" class="sub">plugin-ui · PresetBar · previews from sub-core</text>
+
+  <line x1="489" y1="58" x2="411" y2="58" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="450" y="50" text-anchor="middle" class="sub">ParamSetter</text>
+  <line x1="219" y1="58" x2="163" y2="58" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="191" y="50" text-anchor="middle" class="sub">patch()</text>
+
+  <rect x="12" y="136" width="150" height="52" rx="6" class="box"/>
+  <text x="87" y="158" text-anchor="middle">Synth</text>
+  <text x="87" y="176" text-anchor="middle" class="sub">notes · EQ · check</text>
+  <rect x="220" y="136" width="548" height="52" rx="6" class="box"/>
+  <text x="494" y="158" text-anchor="middle">Controls</text>
+  <text x="494" y="176" text-anchor="middle" class="sub">shared by every voice: ramps, high-pass coefficients, LFO increments, free-running LFOs</text>
+
+  <line x1="87" y1="84" x2="87" y2="135" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="95" y="114" class="sub">set_patch · notes · render</text>
+  <line x1="162" y1="162" x2="219" y2="162" class="wire" marker-end="url(#sa2-arrow)"/>
+
+  <rect x="12" y="240" width="110" height="52" rx="6" class="box"/>
+  <text x="67" y="262" text-anchor="middle">Voice × 16</text>
+  <text x="67" y="280" text-anchor="middle" class="sub">envelopes · LFOs</text>
+  <rect x="142" y="240" width="120" height="52" rx="6" class="box"/>
+  <text x="202" y="262" text-anchor="middle">Source</text>
+  <text x="202" y="280" text-anchor="middle" class="sub">waves, sub, noise</text>
+  <rect x="280" y="240" width="90" height="52" rx="6" class="box"/>
+  <text x="325" y="262" text-anchor="middle">Drive</text>
+  <text x="325" y="280" text-anchor="middle" class="sub">DriveChannel</text>
+  <rect x="388" y="240" width="110" height="52" rx="6" class="box"/>
+  <text x="443" y="262" text-anchor="middle">Filters</text>
+  <text x="443" y="280" text-anchor="middle" class="sub">MultiFilter × 2</text>
+  <rect x="516" y="240" width="130" height="52" rx="6" class="box"/>
+  <text x="581" y="262" text-anchor="middle">Amp + Phantom</text>
+  <text x="581" y="280" text-anchor="middle" class="sub">PhantomVoice · pan</text>
+  <rect x="664" y="240" width="104" height="52" rx="6" class="box"/>
+  <text x="716" y="262" text-anchor="middle">Σ voices</text>
+  <text x="716" y="280" text-anchor="middle" class="sub">EQ · level</text>
+
+  <line x1="67" y1="188" x2="67" y2="239" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="75" y="218" class="sub">start · retrigger</text>
+  <line x1="236" y1="188" x2="236" y2="239" class="wire" marker-end="url(#sa2-arrow)"/>
+  <line x1="443" y1="188" x2="443" y2="239" class="wire" marker-end="url(#sa2-arrow)"/>
+  <line x1="581" y1="188" x2="581" y2="239" class="wire" marker-end="url(#sa2-arrow)"/>
+  <text x="589" y="218" class="sub">&amp;Controls each sample</text>
+
+  <line x1="122" y1="266" x2="141" y2="266" class="wire" marker-end="url(#sa2-arrow)"/>
+  <line x1="262" y1="266" x2="279" y2="266" class="key" marker-end="url(#sa2-key)"/>
+  <line x1="370" y1="266" x2="387" y2="266" class="key" marker-end="url(#sa2-key)"/>
+  <line x1="498" y1="266" x2="515" y2="266" class="key" marker-end="url(#sa2-key)"/>
+  <line x1="646" y1="266" x2="663" y2="266" class="key" marker-end="url(#sa2-key)"/>
+
+  <line x1="12" y1="316" x2="40" y2="316" class="key"/>
+  <text x="48" y="320" class="sub">audio, per sample</text>
+  <line x1="190" y1="316" x2="218" y2="316" class="wire"/>
+  <text x="226" y="320" class="sub">settings, notes and calls</text>
+</svg>
+<figcaption>The plugin crate on top, sub-core below. The level, the EQ and the speaker check run in <code>Synth</code> on the sum of every voice.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td>The overview, the public re-exports and <code>filter_response_db</code></td></tr>
+    <tr><td><code>patch.rs</code></td><td>The plain-data patch, the init patch (<code>Default</code>) and sanitising</td></tr>
+    <tr><td><code>limits.rs</code></td><td>Every range and shared constant</td></tr>
+    <tr><td><code>controls.rs</code></td><td>The patch as the voices see it: a ramp per continuous value, the high-pass coefficients every voice shares, each LFO's increment, edge time, routes and free-running state, and <code>VoiceControls</code>, the octave transposition and the bend range</td></tr>
+    <tr><td><code>source.rs</code></td><td>The oscillator: the waves on one phase, the sub, the noise, the two detuned copies and their spread; <code>SourceSettings</code> is one sample's settings after the LFOs; <code>waveform</code> for drawing</td></tr>
+    <tr><td><code>harmonic_sine.rs</code></td><td>The closed-form sum of the sine's harmonics, band-limited, its next harmonic faded in</td></tr>
+    <tr><td><code>noise.rs</code></td><td>Soft pink noise, its filter retuned for the sample rate</td></tr>
+    <tr><td><code>drive.rs</code></td><td>One channel's drive: fx-core's anti-aliased shaper, the gain law and the half-sample-aligned blend</td></tr>
+    <tr><td><code>lfo.rs</code></td><td>An LFO's state and waves (with their softened edges), the fade-in curve, and <code>Modulation</code>, what the routes do to a voice for one sample</td></tr>
+    <tr><td><code>phantom.rs</code></td><td>The note and harmonic weights, and <code>PhantomVoice</code>: the quadrature detector, the smoothed level and the harmonic generator</td></tr>
+    <tr><td><code>voice.rs</code></td><td>One voice: fm-core's <code>Note</code> (key and glide, velocity, held state), its envelopes, LFO states, source, drives and filters, the low-pass's coefficients in fx-core's <code>svf::CoefficientCache</code>, Phantom, the amp and pan (fx-core's <code>tremolo::pan_gains</code> off centre); implements fm-core's <code>PlayingVoice</code> (start, retrigger, release) and ends with its amp envelope</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: the note API over the controls and the 16 voices in fm-core's <code>Voices</code>, which handles allocation, mono, legato and the sustain pedal; pitch bend; the EQ, the level and the speaker check on the sum</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="plugin">sub-synth</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td><code>TumericSub</code>: builds a <code>Patch</code> from the parameters each block (nih-plug's sample-accurate automation splits blocks at parameter changes), passes the host tempo and the speaker check, and splits the block again at note events with plugin-ui's <code>events::render_between_events</code> (note on and off, choke, pitch bend, the sustain pedal, all notes off, all sound off). CLAP id <code>tumeric-quest.sub</code>.</td></tr>
+    <tr><td><code>params.rs</code></td><td><code>SubParams</code>, nested like the patch: <code>src_*</code>, <code>drv_*</code>, <code>hp_*</code>, <code>lp_*</code> (with the filter envelope), <code>amp_*</code>, <code>lfo1_*</code> and <code>lfo2_*</code> (one <code>LfoParams</code> twice; its routes are <code>dst_a</code>/<code>amt_a</code> and <code>dst_b</code>/<code>amt_b</code>), <code>eq_*</code>, <code>ph_*</code>, <code>vc_*</code> and <code>out_level</code>. <code>SubParams::with_defaults(&amp;patch)</code> makes parameters whose defaults are a patch's values; <code>patch()</code> reads them back, and <code>preset_patch</code> reads a preset without a host, both through plugin-ui's <code>presets::Values</code>. Times are milliseconds here, seconds in the patch. LFO depths use a symmetrical skew so small depths are fine-grained. Tempo sync uses Tumeric FM's <code>SyncDivision</code> (1/32 to 1/1) and the voice mode its <code>VoiceModeParam</code>; the parameters are made with <code>fm_params::build</code>'s builders, and the persisted editor state is plugin-ui's <code>EditorState</code>.</td></tr>
+    <tr><td><code>speaker_check.rs</code></td><td><code>SpeakerCheck</code>, shared by the editor and the audio thread outside the parameters, and the audio thread's <code>Watchdog</code>, which switches the check off once the editor has drawn no frame for half a second.</td></tr>
+    <tr><td><code>editor.rs</code></td><td>The editor on plugin-ui (<code>editor::create</code>, <code>editor::header</code> and <code>Controls</code>), <code>SIZE</code> 1250 × 726: four rows of sections laid out from fixed slot widths so knob columns line up. <code>draw</code> renders it headless with the factory presets only, for tests and the docs' screenshot, and returns every parameter a control was bound to. The previews draw from sub-core's helpers: the waveform, the filters' curve at C2, the harmonics Phantom adds to E1.</td></tr>
+    <tr><td><code>presets.rs</code></td><td>The factory presets (compiled in from <code>presets/*.ron</code>, in display order) and the user folder, through plugin-ui's preset library</td></tr>
+  </tbody>
+</table></div>
+
+<p>The plugin's own tests check that the parameter ids are the ones spelled out in the test and that their CLAP hashes do not collide, that every value's text round-trips through a host, that every factory preset uses only known ids and values, has headroom for a chord in its range and ends in exact silence, and that every parameter has exactly one control and the editor fits its window in every layout and with every factory preset. <code>SUB_SYNTH_SNAPSHOTS=DIR cargo test -p sub-synth contents_fit</code> writes each tested layout and factory preset as a PPM image to look at. <code>examples/sub_render_preset.rs</code> renders a factory preset to a WAV file.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>The integration tests in <code>crates/sub-core/tests/synth/</code>, one test binary, play the whole synth, with helpers in <code>tests/synth/common.rs</code> (rendering in host-sized blocks). Note handling (poly, mono, legato, glide, the pedal) is fm-core's and tested there.</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>robustness</code></td><td>Everything at its most at every key and three sample rates; NaN and infinite settings; reset</td></tr>
+    <tr><td><code>realtime</code></td><td>No allocation in notes, patch changes or rendering, counted by a global allocator that only counts on the measuring thread</td></tr>
+  </tbody>
+</table></div>
+
+<p><code>cargo run -p sub-core --example sub_cpu --profile fast</code> measures sixteen voices with everything on, then without each part (<a href="technical.html#smoothing">figures</a>).</p>
+
+<h2 id="changes">Making changes</h2>
+
+<ul>
+  <li><strong>A new LFO target:</strong> a variant in <code>LfoTarget</code>, its full-scale swing in <code>limits</code>, a field in <code>lfo::Modulation</code>, its arm in <code>Voice::modulation</code>, and wherever the voice reads the value. Then the plugin's target enum (a new id; never reuse one), the editor's depth readout, and the tables in <a href="technical.html#lfos">How it works</a> and the user guide.</li>
+  <li><strong>A new wave in the mix:</strong> a level in <code>SourcePatch</code> and <code>SourceSettings</code>, a ramp in <code>SourceControls</code>, its term in <code>source::waves</code>. Keep its fundamental in phase with the sine so mixes add.</li>
+  <li><strong>A new drive curve:</strong> a variant in <code>DriveCurve</code> and its gain and scale in <code>DriveChannel::process</code>; fx-core's <code>Curve</code> holds the curves and their antiderivatives.</li>
+  <li><strong>Phantom's band or weights:</strong> <code>phantom::band</code> and <code>phantom::weights</code>; the editor's chart and the docs-gen chart draw from the same functions.</li>
+  <li><strong>A factory preset:</strong> a RON file in <code>crates/sub-synth/presets/</code>, listed in <code>presets::LIBRARY</code> (and in the chord match of <code>every_factory_preset_loads_has_headroom_and_ends</code> beside it if it is a bass or a lead), and described in the user guide.</li>
+  <li>Parameter ids are stored in songs and presets: add new ones, never rename them. The plugin's tests spell the full list out.</li>
+</ul>
+
+</main>
+</body>
+</html>

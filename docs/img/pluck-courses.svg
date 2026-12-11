@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" viewBox="0 0 720 250" role="img">
+<title>Level of the fundamental of A4 over time on one, two and three strings four cents apart</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="250" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">single</text>
+<line x1="144" y1="18" x2="162" y2="18" class="line r1"/>
+<text x="168" y="22" class="" text-anchor="start">double</text>
+<line x1="232" y1="18" x2="250" y2="18" class="line r3"/>
+<text x="256" y="22" class="" text-anchor="start">triple</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="148"/></clipPath>
+<line x1="56" y1="58" x2="56" y2="198" class="grid"/>
+<text x="56" y="213" class="muted small" text-anchor="middle">0</text>
+<line x1="272" y1="58" x2="272" y2="198" class="grid"/>
+<text x="272" y="213" class="muted small" text-anchor="middle">1</text>
+<line x1="488" y1="58" x2="488" y2="198" class="grid"/>
+<text x="488" y="213" class="muted small" text-anchor="middle">2</text>
+<line x1="704" y1="58" x2="704" y2="198" class="grid"/>
+<text x="704" y="213" class="muted small" text-anchor="middle">3</text>
+<line x1="56" y1="198" x2="704" y2="198" class="grid"/>
+<text x="50" y="202" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="151.3" x2="704" y2="151.3" class="grid"/>
+<text x="50" y="155.3" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="104.7" x2="704" y2="104.7" class="grid"/>
+<text x="50" y="108.7" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">0</text>
+<text x="380" y="230" class="muted small" text-anchor="middle">seconds; Decay 4 s, Detune 4 cents</text>
+<text x="56" y="50" class="muted small" text-anchor="start">level of 440 Hz re its start (dB)</text>
+<polyline points="61.4,58 698.6,161.2 704,161.7" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="61.4,58 72.2,60.3 83,63.1 93.8,66.5 104.6,70.7 110,73.1 115.4,75.7 120.8,78.7 126.2,82.1 131.6,86 137,90.5 142.4,96.1 147.8,103.2 153.2,113.4 158.6,132.2 164,150.2 169.4,121.4 174.8,110.8 180.2,104.5 185.6,100.1 191,97 196.4,94.6 201.8,92.8 207.2,91.4 212.6,90.4 218,89.6 223.4,89.1 228.8,88.8 239.6,88.7 245,88.9 255.8,89.8 261.2,90.4 272,92.1 282.8,94.3 288.2,95.6 299,98.6 304.4,100.3 315.2,104.3 320.6,106.6 326,109.2 331.4,112.1 336.8,115.3 342.2,119 347.6,123.3 353,128.4 358.4,134.9 363.8,143.8 369.2,158.2 374.6,198 380,161.7 385.4,148.2 390.8,140.8 396.2,135.9 401.6,132.4 407,129.8 412.4,127.8 417.8,126.3 423.2,125.1 428.6,124.3 434,123.7 439.4,123.3 444.8,123.1 455.6,123.3 466.4,124 471.8,124.6 482.6,126.2 493.4,128.3 498.8,129.5 509.6,132.4 520.4,136 525.8,138 531.2,140.2 536.6,142.7 542,145.5 547.4,148.6 552.8,152.1 558.2,156.2 563.6,161 569,166.9 574.4,174.8 585.2,198 590.6,198 596,186.2 601.4,177.4 606.8,171.8 612.2,167.9 617.6,165 623,162.8 628.4,161.2 633.8,159.9 639.2,159 644.6,158.3 650,157.8 660.8,157.5 666.2,157.6 677,158.3 687.8,159.5 698.6,161.2 704,161.8" class="line r1" clip-path="url(#clip0)"/>
+<polyline points="61.4,58 66.8,59.4 72.2,61.1 77.6,63.3 83,65.8 88.4,68.9 93.8,72.5 99.2,76.9 104.6,82.2 110,88.9 115.4,97.9 120.8,112 126.2,155.1 131.6,121.7 137,108.1 142.4,101.7 147.8,98.3 153.2,96.6 158.6,96.2 164,96.8 169.4,98.5 174.8,101.4 180.2,105.8 185.6,112.5 191,124 196.4,156.1 201.8,134.2 207.2,117.2 212.6,108.4 218,102.7 223.4,98.6 228.8,95.7 234.2,93.5 239.6,92 245,91 250.4,90.5 255.8,90.3 261.2,90.5 266.6,91.1 272,92 277.4,93.3 282.8,94.9 288.2,96.9 293.6,99.3 299,102.2 304.4,105.6 309.8,109.7 315.2,114.6 320.6,120.8 326,128.8 331.4,140.6 336.8,164.5 342.2,166 347.6,145.9 353,137.9 358.4,133.6 363.8,131.4 369.2,130.6 374.6,130.9 380,132.2 385.4,134.7 390.8,138.5 396.2,144.3 401.6,153.6 407,173.1 412.4,181.1 417.8,156 423.2,145.4 428.6,138.8 434,134.3 439.4,131 444.8,128.6 450.2,126.9 455.6,125.7 461,125 466.4,124.8 471.8,124.8 477.2,125.3 482.6,126.1 488,127.2 493.4,128.7 498.8,130.6 504.2,132.9 509.6,135.6 515,138.8 520.4,142.6 525.8,147.2 531.2,152.9 536.6,160.2 542,170.3 547.4,187.7 552.8,198 558.2,184.9 563.6,174.5 569,169.2 574.4,166.4 579.8,165.2 585.2,165.1 590.6,166.1 596,168.1 601.4,171.4 606.8,176.4 612.2,184.2 617.6,198 623,198 628.4,196.1 633.8,182.8 639.2,175.3 644.6,170.1 650,166.5 655.4,163.8 660.8,161.9 666.2,160.5 671.6,159.7 677,159.2 682.4,159.2 687.8,159.5 693.2,160.2 698.6,161.2 704,161.9" class="line r3" clip-path="url(#clip0)"/>
+</svg>

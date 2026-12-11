@@ -1,0 +1,11 @@
+[package]
+name = "song"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Song, track, pattern and automation model; RON files; musical time; a pure sequencer"
+
+[dependencies]
+serde.workspace = true
+ron.workspace = true

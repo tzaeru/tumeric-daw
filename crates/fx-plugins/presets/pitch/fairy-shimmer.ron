@@ -1,0 +1,13 @@
+// Fairy shimmer for magic moments: echoes 150 ms apart that climb an octave each time and fade,
+// sparkling upward. Put a long reverb or ambience after it.
+(
+    format: 1,
+    name: "Fairy Shimmer",
+    params: {
+        "semitones": 12,
+        "grain": 60,
+        "ms": 150,
+        "feedback": 0.55,
+        "mix": 0.3,
+    },
+)

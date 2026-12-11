@@ -1,0 +1,36 @@
+// The classic C64 adventure lead: two pulses a few cents apart, so they beat gently, with
+// their width bouncing slowly between hollow and nasal. One frame of noise on each note gives
+// it a soft consonant at the start, vibrato blooms after a third of a second, and the 6581's
+// low-pass takes the fizz off the top. Velocity shades the level.
+(
+    format: 1,
+    name: "Bard Lead",
+    params: {
+        "o1_pw": 0.35,
+        "o1_atk": 0,
+        "o1_dec": 8,
+        "o1_sus": 11,
+        "o1_rel": 7,
+        "o1_flt": true,
+        "o2_on": true,
+        "o2_pw": 0.42,
+        "o2_fine": 7,
+        "o2_lvl": 0.6,
+        "o2_atk": 0,
+        "o2_dec": 8,
+        "o2_sus": 11,
+        "o2_rel": 7,
+        "o2_flt": true,
+        "flt_cut": 1200,
+        "flt_res": 4,
+        "pws_mode": "bounce",
+        "pws_rate": 0.6,
+        "pws_depth": 0.2,
+        "vib_depth": 25,
+        "vib_rate": 5.5,
+        "vib_delay": 350,
+        "aw_wave": "noise",
+        "aw_frames": 1,
+        "out_vel": 0.5,
+    },
+)

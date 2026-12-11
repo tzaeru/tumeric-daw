@@ -1,0 +1,17 @@
+// A small, soft clearing in the woods: a short (2.5 s), close ambience that blooms in over
+// 250 ms, with the highs cut at 2.5 kHz and darkening further as it fades (Warmth 60%).
+(
+    format: 1,
+    name: "Mossy Glade",
+    params: {
+        "size": 0.35,
+        "decay": 2.5,
+        "bloom": 250,
+        "predelay": 15,
+        "lowcut": 200,
+        "highcut": 2500,
+        "warmth": 0.6,
+        "width": 0.9,
+        "mix": 0.25,
+    },
+)

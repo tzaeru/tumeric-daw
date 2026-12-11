@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="372" viewBox="0 0 720 372" role="img">
+<title>Carrier pitch under a modulator that holds a random value for 1/8 s at a time: phase modulation stays at 440 Hz, true FM wanders</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="372" rx="6"/>
+<clipPath id="clip0"><rect x="52" y="36" width="656" height="120"/></clipPath>
+<line x1="99.2" y1="40" x2="99.2" y2="152" class="grid"/>
+<text x="99.2" y="167" class="muted small" text-anchor="middle">0.2</text>
+<line x1="185.6" y1="40" x2="185.6" y2="152" class="grid"/>
+<text x="185.6" y="167" class="muted small" text-anchor="middle">0.4</text>
+<line x1="272" y1="40" x2="272" y2="152" class="grid"/>
+<text x="272" y="167" class="muted small" text-anchor="middle">0.6</text>
+<line x1="358.4" y1="40" x2="358.4" y2="152" class="grid"/>
+<text x="358.4" y="167" class="muted small" text-anchor="middle">0.8</text>
+<line x1="444.8" y1="40" x2="444.8" y2="152" class="grid"/>
+<text x="444.8" y="167" class="muted small" text-anchor="middle">1.0</text>
+<line x1="531.2" y1="40" x2="531.2" y2="152" class="grid"/>
+<text x="531.2" y="167" class="muted small" text-anchor="middle">1.2</text>
+<line x1="617.6" y1="40" x2="617.6" y2="152" class="grid"/>
+<text x="617.6" y="167" class="muted small" text-anchor="middle">1.4</text>
+<line x1="56" y1="133.3" x2="704" y2="133.3" class="grid"/>
+<text x="50" y="137.3" class="muted small" text-anchor="end">420</text>
+<line x1="56" y1="96" x2="704" y2="96" class="grid"/>
+<text x="50" y="100" class="muted small" text-anchor="end">440 Hz</text>
+<line x1="56" y1="58.7" x2="704" y2="58.7" class="grid"/>
+<text x="50" y="62.7" class="muted small" text-anchor="end">460</text>
+<text x="56" y="32" class="title" text-anchor="start">Phase depth 2: a blip at each step, then back to 440 Hz</text>
+<polyline points="60.3,96 62.5,96 64.6,68.2 66.8,69.3 69,69.3 71.1,96 116.5,96 118.6,74.2 120.8,73.2 123,74.2 125.1,95.9 170.5,96 172.6,98.1 174.8,98.2 177,98.1 179.1,96 224.5,96 226.6,115.1 228.8,115.5 231,115.4 233.1,96 278.5,96 280.6,91.1 285,91.9 287.1,96.1 332.5,96 334.6,97.4 339,97.4 341.1,96 386.5,96 388.6,93.1 393,93.1 395.1,96 440.5,96 442.6,69.4 444.8,70.6 447,70.6 449.1,95.6 451.3,96 494.5,96 496.6,77.9 498.8,77.8 501,77.9 503.1,95.8 505.3,96 548.5,96 550.6,82.9 555,82.8 557.1,95.4 559.3,96 602.5,96 604.6,104 606.8,104.4 609,104 611.1,96.4 613.3,96 656.5,96 658.6,80.7 660.8,80.5 663,80.7 665.1,95.2 667.3,96 699.7,96" class="line output" clip-path="url(#clip0)"/>
+<clipPath id="clip1"><rect x="52" y="196" width="656" height="120"/></clipPath>
+<line x1="99.2" y1="200" x2="99.2" y2="312" class="grid"/>
+<text x="99.2" y="327" class="muted small" text-anchor="middle">0.2</text>
+<line x1="185.6" y1="200" x2="185.6" y2="312" class="grid"/>
+<text x="185.6" y="327" class="muted small" text-anchor="middle">0.4</text>
+<line x1="272" y1="200" x2="272" y2="312" class="grid"/>
+<text x="272" y="327" class="muted small" text-anchor="middle">0.6</text>
+<line x1="358.4" y1="200" x2="358.4" y2="312" class="grid"/>
+<text x="358.4" y="327" class="muted small" text-anchor="middle">0.8</text>
+<line x1="444.8" y1="200" x2="444.8" y2="312" class="grid"/>
+<text x="444.8" y="327" class="muted small" text-anchor="middle">1.0</text>
+<line x1="531.2" y1="200" x2="531.2" y2="312" class="grid"/>
+<text x="531.2" y="327" class="muted small" text-anchor="middle">1.2</text>
+<line x1="617.6" y1="200" x2="617.6" y2="312" class="grid"/>
+<text x="617.6" y="327" class="muted small" text-anchor="middle">1.4</text>
+<line x1="56" y1="293.3" x2="704" y2="293.3" class="grid"/>
+<text x="50" y="297.3" class="muted small" text-anchor="end">420</text>
+<line x1="56" y1="256" x2="704" y2="256" class="grid"/>
+<text x="50" y="260" class="muted small" text-anchor="end">440 Hz</text>
+<line x1="56" y1="218.7" x2="704" y2="218.7" class="grid"/>
+<text x="50" y="222.7" class="muted small" text-anchor="end">460</text>
+<text x="380" y="344" class="muted small" text-anchor="middle">seconds</text>
+<text x="56" y="192" class="title" text-anchor="start">Freq depth 0.05: the pitch follows the modulator</text>
+<polyline points="60.3,218 62.5,218 64.6,230.6 66.8,252.9 69,277.7 71.1,297 116.5,297 118.6,290.2 123,267.3 125.1,259 170.5,259 172.6,259.4 179.1,261.5 224.5,261.5 226.6,266.4 231,286.7 233.1,294.2 278.5,294.2 280.6,281.6 285,236.6 287.1,220.6 332.5,220.6 334.6,220.9 341.1,222.2 386.5,222.2 388.6,221.7 393,219.7 395.1,218.9 440.5,219 442.6,229.4 447,277.2 449.1,294.9 494.5,294.9 496.6,291.1 501,276.3 503.1,271 548.5,271 550.6,268.6 555,259.7 557.1,256.2 602.5,256.2 604.6,257.8 609,264 611.1,266.4 656.5,266.4 658.6,263.5 663,253.2 665.1,249.1 699.7,249.1" class="line output" clip-path="url(#clip1)"/>
+</svg>

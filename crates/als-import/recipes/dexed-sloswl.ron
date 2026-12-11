@@ -1,0 +1,68 @@
+// Approximates Dexed's "SloSwl //\" (a DX7 voice; witch4 track 8): two three-operator
+// stacks whose top operators swell in over 22 seconds.
+// DX7 algorithm 4 is two stacks, OP3 > OP2 > OP1 and OP6 > OP5 > OP4: here B1 > A1 > Carrier 1
+// and B2 > A2 > Carrier 2, the voice transposed an octave down. Carrier 1 is OP1's fixed
+// 1.12 Hz sine, so A1 (0.995x) drives it like a slowly turning waveshaper. Indexes are the
+// DX7 output levels as radians (2 pi times the level): A1 1.44, B1 1.21, A2 1.02, B2 1.21.
+// B1 and B2 (OP3, OP6) fade in over 22 s; A2 (OP5) grows over 2.5 s; the carriers rise in
+// 0.3 s and release over 3.7 s. DX detune steps are about 1.5 cents: chain 2 is 4 cents
+// sharp, B1 3 cents flat. The LFO is the voice's: triangle, 3.8 Hz, 7 cents of vibrato.
+// Approximate: the DX7 envelopes' later slow rises (carriers 9 s to full, A1 over 1.5 s) are
+// flattened into one attack, and the feedback loop OP4 > OP6 becomes B2's own feedback at
+// the same small index (feedback 3 is about 0.2 rad). Dexed's output filter is fully open.
+(
+    format: 1,
+    name: "SloSwl",
+    params: {
+        "lfo_wave": "tri",
+        "lfo_rate": 3.8,
+        "lfo_pitch": 7,
+        "c1_tr": -12,
+        "c1_car_mode": "fixed",
+        "c1_car_hz": 1.12,
+        "c1_car_vel": 0,
+        "c1_car_atk": 300,
+        "c1_car_dec": 0,
+        "c1_car_sus": 1,
+        "c1_car_rel": 3700,
+        "c1_ma_crs": 0,
+        "c1_ma_fine": 0.495,
+        "c1_ma_kl": -0.15,
+        "c1_ma_atk": 90,
+        "c1_ma_dec": 0,
+        "c1_ma_sus": 1,
+        "c1_ma_rel": 3700,
+        "c1_mb_on": true,
+        "c1_mb_crs": 0,
+        "c1_mb_fine": 0.495,
+        "c1_mb_det": -3,
+        "c1_mb_atk": 22000,
+        "c1_mb_dec": 0,
+        "c1_mb_sus": 1,
+        "c1_mb_rel": 7400,
+        "in_a1_pm": 1.21,
+        "in_c1_pm": 1.44,
+        "c2_on": true,
+        "c2_tr": -12,
+        "c2_ft": 4,
+        "c2_car_vel": 0,
+        "c2_car_atk": 300,
+        "c2_car_dec": 0,
+        "c2_car_sus": 1,
+        "c2_car_rel": 3700,
+        "c2_ma_atk": 2500,
+        "c2_ma_dec": 0,
+        "c2_ma_sus": 1,
+        "c2_ma_rel": 3700,
+        "c2_mb_on": true,
+        "c2_mb_fb": 0.2,
+        "c2_mb_kl": -0.15,
+        "c2_mb_atk": 22000,
+        "c2_mb_dec": 0,
+        "c2_mb_sus": 1,
+        "c2_mb_rel": 8500,
+        "in_a2_pm": 1.21,
+        "in_c2_pm": 1.02,
+        "mx_gain": 0.22,
+    },
+)

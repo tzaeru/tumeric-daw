@@ -1,0 +1,13 @@
+// A long, dark stone chapel in the MT-32's Hall: 5 s, the tone cut to 3.5 kHz, 20 ms of
+// predelay, and the era's 12 bits at 32 kHz.
+(
+    format: 1,
+    name: "Stone Chapel",
+    params: {
+        "mode": "hall",
+        "time": 5.0,
+        "predelay": 20,
+        "tone": 3500,
+        "mix": 0.3,
+    },
+)

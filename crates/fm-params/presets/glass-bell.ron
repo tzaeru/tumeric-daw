@@ -1,0 +1,43 @@
+// A gentle glass bell: Carrier 1 struck by A1 at 3.5x the note, an inharmonic ratio, so the
+// partials sit at 1 ± 3.5n. A1 dies away well before the carrier, so the clang settles into a
+// purer ringing tone. Chain 2 adds a quiet partner at 1:1.41, tuned a few cents sharp, which
+// beats slowly against chain 1. Long releases let notes ring after the key is lifted.
+(
+    format: 1,
+    name: "Glass Bell",
+    params: {
+        "c1_car_vel": 0.7,
+        "c1_car_atk": 1,
+        "c1_car_dec": 6000,
+        "c1_car_sus": 0,
+        "c1_car_rel": 5000,
+        "c1_car_kr": 0.3,
+        "c1_ma_crs": 3,
+        "c1_ma_fine": 0.5,
+        "c1_ma_vel": 0.6,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 2500,
+        "c1_ma_sus": 0,
+        "c1_ma_rel": 2500,
+        "c1_ma_kl": -0.3,
+        "in_c1_pm": 2.0,
+        "c2_on": true,
+        "c2_ft": 7,
+        "c2_car_lvl": 0.5,
+        "c2_car_vel": 0.7,
+        "c2_car_atk": 1,
+        "c2_car_dec": 4500,
+        "c2_car_sus": 0,
+        "c2_car_rel": 4000,
+        "c2_car_kr": 0.3,
+        "c2_ma_fine": 0.41,
+        "c2_ma_atk": 0,
+        "c2_ma_dec": 2500,
+        "c2_ma_sus": 0,
+        "c2_ma_rel": 2500,
+        "in_c2_pm": 0.9,
+        "mx_c2_pan": 0.2,
+        "mx_c1_pan": -0.2,
+        "mx_gain": 0.2,
+    },
+)

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric FM code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric FM pages">
+    <span class="component">Tumeric FM</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric FM: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The algorithms are explained in <a href="technical.html">How it works</a>; the original request is in <a href="../../specs/fm-synth.md"><code>specs/fm-synth.md</code></a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/fm-core</code></td><td>All DSP, plain Rust with no plugin or GUI dependencies. Tested offline with <code>crates/analysis</code>.</td></tr>
+    <tr><td><code>crates/fm-params</code></td><td>The plugin's parameters and their mapping to a <code>Patch</code>, and its presets: the factory list and <code>PresetPatch</code>. A plain library, so tools (the Ableton importer's build script) use it without the plugin. Tumeric Hybrid and Tumeric Sub take its parameter builders (<code>fm_params::build</code>) and some of its choice enums (<code>SyncDivision</code>, <code>VoiceModeParam</code> and others; Hybrid the whole <code>VoiceParams</code>), so their ids match. The preset format, files and bar are shared with the other plugins in <a href="../plugin-ui.html#presets">plugin-ui</a>.</td></tr>
+    <tr><td><code>crates/fm-synth</code></td><td>The nih-plug CLAP wrapper and its egui editor. Maps parameters to a <code>fm_core::Patch</code> and note events to <code>Synth</code> calls.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="api">fm-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);  // starts on the init patch, Patch::default
+synth.set_patch(&amp;patch);                  // every block; values glide, switches jump
+synth.note_on(key, velocity);             // key 0..127, velocity 0..1 (0 = note-off)
+synth.note_off(key);
+synth.sustain_pedal(down);                // MIDI CC 64, in every voice mode
+synth.release_all();
+synth.pitch_bend(amount);                 // -1..1 = ±2 semitones
+synth.set_tempo(bpm);                     // for a tempo-synced LFO
+synth.render(&amp;mut left, &amp;mut right);      // overwrites; split blocks at event times
+synth.reset();                            // silence now, next patch without gliding
+synth.active_voices();
+eq_patch.response_db(hz, sample_rate);    // the EQ curve, for drawing
+filter_patch.response_db(hz, sample_rate); // the voice filter's curve at C4, for drawing</code></pre>
+
+<p><code>Patch</code> is plain <code>Copy</code> data nested like the editor: <code>chains: [ChainPatch; 2]</code>, <code>mixer: MixerPatch</code>, <code>filter: FilterPatch</code> (<code>enabled</code>, <code>kind: FilterType</code>, <code>slope: FilterSlope</code>, <code>cutoff_hz</code>, <code>resonance</code>, <code>key_tracking</code>, <code>envelope_octaves</code>, <code>velocity</code> and <code>envelope: EnvelopePatch</code>) and <code>voice: VoicePatch</code> (<code>mode: VoiceMode</code>, <code>glide</code>, <code>pitch_envelope: PitchEnvelopePatch</code> and <code>lfo: LfoPatch</code>; the last two pick their chains with a <code>ChainSelect</code>, and the LFO its wave with an <code>LfoWaveform</code>). A <code>ChainPatch</code> holds the chain's switch and tuning, <code>carrier: OperatorPatch</code> (which includes <code>key_level</code> and <code>key_rate</code>) with its <code>carrier_input: InputPatch</code>, <code>mod_a: ModulatorPatch</code> (<code>enabled</code>, <code>operator</code>) with its <code>mod_a_input</code>, and <code>mod_b</code>. An <code>InputPatch</code> is a box: <code>sources: [bool; 2]</code> (the two chains' A's for a carrier, B's for an A), <code>mode: InputMode</code>, <code>balance</code>, <code>stack</code> and <code>depths: ModDepths</code>. <code>Patch::routing()</code> gives the switches as a <code>Routing</code>, and <code>Routing::reach()</code> what runs and which routes carry sound (the editor draws from it). Units are SI: seconds, hertz, cents, linear gain; EQ gains in dB. <code>limits</code> holds every range; <code>set_patch</code> clamps into them, and the plugin builds its parameter ranges from the same constants.</p>
+
+<h2 id="modules">Modules</h2>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 318" role="img" aria-label="Module and data flow. editor.rs sets FmParams through the host's ParamSetter; TumericFm reads them as a patch each block and calls fm-core's Synth with set_patch, notes and render. Synth hands the patch to Controls, which every voice reads each sample, and notes to its 16 voices. Audio runs from each Voice's operators through the VoiceFilter and the Mixer to stereo out.">
+  <defs>
+    <marker id="fa-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+    <marker id="fa-key" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="key-head"/></marker>
+  </defs>
+
+  <rect x="12" y="16" width="150" height="52" rx="6" class="box"/>
+  <text x="87" y="38" text-anchor="middle">TumericFm</text>
+  <text x="87" y="56" text-anchor="middle" class="sub">lib.rs: process</text>
+  <rect x="220" y="16" width="190" height="52" rx="6" class="box"/>
+  <text x="315" y="38" text-anchor="middle">FmParams</text>
+  <text x="315" y="56" text-anchor="middle" class="sub">fm-params: ids, ranges, presets</text>
+  <rect x="490" y="16" width="278" height="52" rx="6" class="box"/>
+  <text x="629" y="38" text-anchor="middle">editor.rs</text>
+  <text x="629" y="56" text-anchor="middle" class="sub">plugin-ui widgets · PresetBar · routing curves</text>
+
+  <line x1="489" y1="42" x2="411" y2="42" class="wire" marker-end="url(#fa-arrow)"/>
+  <text x="450" y="34" text-anchor="middle" class="sub">ParamSetter</text>
+  <line x1="219" y1="42" x2="163" y2="42" class="wire" marker-end="url(#fa-arrow)"/>
+  <text x="191" y="34" text-anchor="middle" class="sub">patch()</text>
+
+  <rect x="12" y="120" width="150" height="52" rx="6" class="box"/>
+  <text x="87" y="142" text-anchor="middle">Synth</text>
+  <text x="87" y="160" text-anchor="middle" class="sub">Voices&lt;Voice&gt;</text>
+  <rect x="220" y="120" width="548" height="52" rx="6" class="box"/>
+  <text x="494" y="142" text-anchor="middle">Controls</text>
+  <text x="494" y="160" text-anchor="middle" class="sub">shared by every voice: a smoother per value, derived rates, Reach, the free-running LFO</text>
+
+  <line x1="87" y1="68" x2="87" y2="119" class="wire" marker-end="url(#fa-arrow)"/>
+  <text x="95" y="98" class="sub">set_patch · notes · render</text>
+  <line x1="162" y1="146" x2="219" y2="146" class="wire" marker-end="url(#fa-arrow)"/>
+
+  <rect x="12" y="224" width="150" height="52" rx="6" class="box"/>
+  <text x="87" y="246" text-anchor="middle">Voice × 16</text>
+  <text x="87" y="264" text-anchor="middle" class="sub">Note · VoiceModulators</text>
+  <rect x="220" y="224" width="190" height="52" rx="6" class="box"/>
+  <text x="315" y="246" text-anchor="middle">B's ▶ A's ▶ carriers</text>
+  <text x="315" y="264" text-anchor="middle" class="sub">Operator · InputControls</text>
+  <rect x="440" y="224" width="140" height="52" rx="6" class="box"/>
+  <text x="510" y="246" text-anchor="middle">VoiceFilter</text>
+  <text x="510" y="264" text-anchor="middle" class="sub">envelope · two SVFs</text>
+  <rect x="610" y="224" width="158" height="52" rx="6" class="box"/>
+  <text x="689" y="246" text-anchor="middle">Mixer</text>
+  <text x="689" y="264" text-anchor="middle" class="sub">EQ · level · pan · gain</text>
+
+  <line x1="87" y1="172" x2="87" y2="223" class="wire" marker-end="url(#fa-arrow)"/>
+  <text x="95" y="202" class="sub">start · retrigger · legato</text>
+  <line x1="315" y1="172" x2="315" y2="223" class="wire" marker-end="url(#fa-arrow)"/>
+  <line x1="510" y1="172" x2="510" y2="223" class="wire" marker-end="url(#fa-arrow)"/>
+  <line x1="689" y1="172" x2="689" y2="223" class="wire" marker-end="url(#fa-arrow)"/>
+  <text x="518" y="202" class="sub">&amp;Controls each sample</text>
+
+  <line x1="162" y1="250" x2="219" y2="250" class="key" marker-end="url(#fa-key)"/>
+  <line x1="410" y1="250" x2="439" y2="250" class="key" marker-end="url(#fa-key)"/>
+  <line x1="580" y1="250" x2="609" y2="250" class="key" marker-end="url(#fa-key)"/>
+  <line x1="689" y1="276" x2="689" y2="303" class="key" marker-end="url(#fa-key)"/>
+  <text x="697" y="298" class="sub">stereo out</text>
+
+  <line x1="12" y1="302" x2="40" y2="302" class="key"/>
+  <text x="48" y="306" class="sub">audio, per sample</text>
+  <line x1="190" y1="302" x2="218" y2="302" class="wire"/>
+  <text x="226" y="306" class="sub">settings, notes and calls</text>
+</svg>
+<figcaption>The plugin crates on top, fm-core below. The host's automation and the editor both write <code>FmParams</code>; <code>process</code> turns them into a <code>Patch</code> every block.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>patch.rs</code></td><td>The plain-data patch, the init patch (<code>Default</code>), <code>balance_weights</code>, sanitising</td></tr>
+    <tr><td><code>limits.rs</code></td><td>Parameter ranges and fixed constants (EQ corner frequencies, bend range, the filter's cutoff limits); <code>ENVELOPE_SECONDS</code> (0–30&nbsp;s) for every envelope</td></tr>
+    <tr><td><code>routing.rs</code></td><td><code>Routing</code> (the switches and sources) and <code>Reach</code>: which operators run and which routes carry sound</td></tr>
+    <tr><td><code>controls.rs</code></td><td>The patch as voices see it: a smoother per continuous value, derived values (pitch factors, envelope rates) computed once per change, and the <code>Reach</code> recomputed every sample; shared by every voice. <code>Controls</code> holds a <code>ChainControls</code> per chain (an <code>OperatorControls</code> per operator, the <code>InputControls</code> of its boxes), the <code>FilterControls</code>, the <code>VoiceControls</code> and the chains the pitch envelope and LFO act on</td></tr>
+    <tr><td><code>input.rs</code></td><td><code>InputControls</code>: one box's sources, mode, ramps for balance and stack, and <code>DepthRamps</code>; <code>combine</code> (parallel or series) and <code>drive</code></td></tr>
+    <tr><td><code>smoothing.rs</code></td><td><code>ramp</code>: fx-core's linear <code>Smoother</code>, set to glide over 10&nbsp;ms</td></tr>
+    <tr><td><code>synth.rs</code></td><td><code>Synth</code>: owns controls, voices (<code>Voices&lt;Voice&gt;</code>) and mixer; passes notes and the pedal to the voices; the per-sample render loop</td></tr>
+    <tr><td><code>voices.rs</code></td><td>Note handling, shared with Tumeric Hybrid and Sub: <code>Note</code> (a voice's key and its glide, velocity, held, sustained and active state, age), the <code>PlayingVoice</code> trait a synth's voice implements, and <code>Voices</code>, the 16 voices with poly allocation, mono and legato over the held keys, the sustain pedal and <code>release_all</code>; <code>key_hz</code> and <code>hash_seed</code></td></tr>
+    <tr><td><code>allocator.rs</code></td><td>Voice stealing, <code>allocate</code>: a pure function over any voices that implement <code>PlayingVoice</code>, which <code>Voices</code> calls in Poly</td></tr>
+    <tr><td><code>key_stack.rs</code></td><td><code>KeyStack</code>: the keys held in Mono and Legato, oldest first, with those only the pedal holds marked</td></tr>
+    <tr><td><code>glide.rs</code></td><td><code>Glide</code>: constant-time portamento in semitones</td></tr>
+    <tr><td><code>voice.rs</code></td><td>One voice: its <code>Note</code>, both chains' operators, the boxes' state, its <code>VoiceModulators</code> and <code>VoiceFilter</code>; implements <code>PlayingVoice</code> (<code>start</code>, <code>retrigger</code>, <code>release</code>); wires the six operators through the boxes in <code>render</code>, after <code>voice_modulation</code> works out each chain's pitch offset, tremolo and index factor</td></tr>
+    <tr><td><code>voice_modulation.rs</code></td><td>The pitch envelope and LFO, shared with Tumeric Hybrid: <code>VoiceControls</code> (the pitch envelope's rates and amount, the LFO's rate or sync, delay, fade and depth ramps, and the shared free-running LFO), shared by every voice; <code>VoiceModulators</code>, one voice's pitch envelope and LFO, whose <code>next</code> gives the pitch offset and, while the LFO acts, an <code>LfoOutput</code> (swing, vibrato, tremolo, index factor)</td></tr>
+    <tr><td><code>pitch_envelope.rs</code></td><td>The per-voice pitch envelope and its shared rates</td></tr>
+    <tr><td><code>lfo.rs</code></td><td>The LFO: phase, the four waves, sample-and-hold</td></tr>
+    <tr><td><code>chain.rs</code></td><td>One chain's three operators within a voice: start, retrigger, release</td></tr>
+    <tr><td><code>modulation.rs</code></td><td><code>ModDepths</code> (patch), <code>ModInput</code> (what an operator receives), <code>ModDepths::drive(m)</code>, and <code>DepthRamps</code>, the four depths gliding</td></tr>
+    <tr><td><code>operator.rs</code></td><td>Applies a <code>ModInput</code> to an operator: increment, lookup phase, shape, gain; feedback; keyboard scaling, with the envelope rates scaled for the note cached. <code>stacked</code> re-evaluates the latest sample at a moved phase for series boxes</td></tr>
+    <tr><td><code>oscillator.rs</code></td><td>Phase accumulator; <code>step</code> measures how fast a lookup phase moves for band-limiting; <code>periodic</code> evaluates a waveform at any phase (noise excepted)</td></tr>
+    <tr><td><code>waveform.rs</code></td><td><code>Waveform</code> and the shaped, band-limited periodic waves as pure functions of <code>(t, dt, shape)</code>; <code>sweep</code> maps shape exponentially</td></tr>
+    <tr><td><code>noise.rs</code></td><td>Pitched sample-and-hold noise on fx-core's <code>Rng</code> (stateful, so not in <code>waveform.rs</code>)</td></tr>
+    <tr><td><code>blep.rs</code></td><td>PolyBLEP and PolyBLAMP residuals</td></tr>
+    <tr><td><code>envelope.rs</code></td><td>The ADSR state per operator, and <code>EnvelopeRates</code> shared per operator slot; <code>EnvelopeRates::scaled</code> for key rate</td></tr>
+    <tr><td><code>filter.rs</code></td><td>The voice filter's trapezoidal state-variable stages (<code>FilterType</code>, <code>FilterSlope</code>, <code>FilterCoefficients</code>), the resonance-to-damping map and <code>response_db</code></td></tr>
+    <tr><td><code>voice_filter.rs</code></td><td><code>FilterControls</code>, shared by the voices: switch crossfade, cutoff in octaves, key tracking, envelope depth and velocity; <code>VoiceFilter</code>, one voice's envelope and a filter per chain, with its coefficients cached until the cutoff moves</td></tr>
+    <tr><td><code>eq.rs</code></td><td>RBJ biquads, the three-band EQ with gliding settings, and its response curve</td></tr>
+    <tr><td><code>mixer.rs</code></td><td>Per-chain EQ, level and pan; master gain</td></tr>
+  </tbody>
+</table></div>
+
+<p>The render loop is sample-major: each sample advances every ramp, the shared LFO and the reach once, lets every active voice add its two carrier outputs to the two buses, then runs the mixer. <code>Voice::render</code> advances the pitch envelope, LFO and glide, then runs the B's, the A's and the carriers, skipping operators the reach leaves out, each box combining the outputs computed before it; last, if the filter is on or fading, <code>VoiceFilter::process</code> filters both carriers' outputs. Voices hold no references to the controls; they get <code>&amp;Controls</code> each sample. Nothing allocates after <code>Synth::new</code>.</p>
+
+<h2 id="parts">Parts for other synths</h2>
+
+<p><code>fm_core::parts</code> exposes the building blocks other synths reuse unchanged: <code>Operator</code> and its <code>OperatorControls</code>, <code>Oscillator</code> with <code>periodic</code>, <code>Envelope</code> and <code>EnvelopeRates</code>, <code>DepthRamps</code> and <code>ModInput</code>, and <code>ramp</code>; the pitch envelope and LFO (<code>VoiceControls</code>, <code>VoiceModulators</code>, <code>LfoOutput</code>, <code>is_moving_or_on</code>); note handling (<code>Voices</code>, <code>Note</code>, <code>PlayingVoice</code>, <code>key_hz</code>, <code>hash_seed</code>); and <code>Glide</code> and <code>KeyStack</code> on their own. Tumeric Hybrid builds its Oscs and Mods from them and takes the note handling and the pitch envelope and LFO (<a href="../hybrid-synth/architecture.html#reuse">its architecture</a>); Tumeric Sub takes the band-limited waves, envelopes, note handling and ramps (<a href="../sub-synth/architecture.html#crates">its architecture</a>); Tumeric LA takes <code>Glide</code> and <code>KeyStack</code>. A change to any of them changes those synths too, so run their tests as well.</p>
+
+<h2 id="changing">Changing things</h2>
+
+<p><strong>Add a waveform.</strong> Add the variant to <code>Waveform</code> and document its shape. Write <code>fn name(t, dt, shape) -&gt; f32</code> in <code>waveform.rs</code>: zero-mean, fundamental in phase with the sine, band-limited with <code>blep.rs</code>, shape mapped so brightness changes evenly. Add the arm in <code>oscillator::periodic</code>; a stateful waveform gets its own module like <code>noise.rs</code>, a field in <code>Oscillator</code>, and the <code>None</code> path that noise takes (it then cannot be stacked into). In <code>fm-params</code>, add a <code>WaveformParam</code> variant with a new stable <code>#[id]</code> at the end and name it in its <code>same_variants!</code>. Add it to <code>Waveform::ALL</code>, which the robustness test and the shape chart in <code>crates/docs-gen/src/fm_synth.rs</code> run over.</p>
+
+<p><strong>Add a modulation target.</strong> Add a depth to <code>ModDepths</code>, an offset to <code>ModInput</code> (and to <code>ModInput::NONE</code> and <code>ModInput::scaled</code>), and map one to the other in <code>ModDepths::drive</code>. Apply the offset in <code>Operator::process</code> (or deeper, e.g. pass it into the envelope). Then add a ramp in <code>modulation.rs</code>'s <code>DepthRamps</code>, a range in <code>limits.rs</code>, clamping in <code>ModDepths::sanitize</code>, a parameter in <code>InputMixParams</code> with a new short id, the id in <code>fm-params</code>' <code>expected_ids</code>, its field in <code>presets.rs</code>'s <code>set_input</code>, and a knob in the editor's <code>input_box</code>. Keep <code>m = 0</code> meaning "no effect". Tumeric Hybrid's Osc boxes use the same <code>ModDepths</code>, <code>DepthRamps</code> and <code>ModInput</code>, and its <code>UnisonOscillator</code> applies a <code>ModInput</code> itself, so apply the offset there too.</p>
+
+<p><strong>Add an LFO destination.</strong> Add a depth to <code>LfoPatch</code> (with its default, a range in <code>limits.rs</code> and clamping in <code>VoicePatch::sanitize</code>), a smoother in <code>voice_modulation.rs</code>'s <code>LfoControls</code> that <code>is_active</code> checks, a field in <code>LfoOutput</code> that <code>VoiceModulators::next</code> fills, a field in <code>voice.rs</code>'s <code>VoiceModulation</code> that <code>Voice::voice_modulation</code> fills for the selected chains, and apply it in <code>Voice::render</code>. Tumeric Hybrid runs the same modulators: it builds its <code>LfoPatch</code> for them in <code>fm_voice</code> and reads the <code>LfoOutput</code> in its own <code>voice_modulation</code>. In <code>fm-params</code>: a parameter in <code>LfoParams</code> and <code>expected_ids</code>, and its arm in <code>presets.rs</code>'s <code>set_patch_value</code>. In the editor: a knob in <code>voice_row</code>.</p>
+
+<p><strong>Add a factory preset.</strong> Save it from the editor or write it by hand, put the <code>.ron</code> file in <code>crates/fm-params/presets/</code> and add an <code>include_str!</code> of it to <code>LIBRARY</code>'s <code>factory</code> list in <code>fm-params</code>'s <code>presets.rs</code>, which sets the display order. The tests then check it parses, uses only known ids and values (<code>LIBRARY.problems</code>), has headroom and ends (<code>every_factory_preset_loads_has_headroom_and_ends</code>, beside <code>LIBRARY</code>), and fits the editor.</p>
+
+<p><strong>Change the topology.</strong> <code>Voice::render</code> is the only place that wires operators together, in the order B's, A's, carriers; <code>Routing::reach</code> decides what runs and must agree with it. A box combines at most two sources through <code>InputControls::combine</code>; summing more into one operator means adding their <code>ModInput</code>s field by field. More chains means longer arrays in <code>Patch</code>, <code>Routing</code>, <code>Controls</code>, <code>Voice</code> and <code>Mixer</code>.</p>
+
+<p><strong>Change voice stealing or the voice modes.</strong> <code>allocator::allocate</code> alone decides in Poly; <code>Voices::note_on</code>, <code>note_off</code>, <code>sustain_pedal</code> and <code>follow_held_keys</code> in <code>voices.rs</code> handle Mono and Legato. <code>PlayingVoice::start</code> (fresh), <code>PlayingVoice::retrigger</code> (soft restart) and <code>Note::legato</code> (pitch only, the voice untouched) are the three ways a voice takes a note. Tumeric Hybrid and Sub use the same <code>Voices</code>, so a change here changes them too.</p>
+
+<p><strong>Change the filter.</strong> <code>filter.rs</code> is self-contained: a new response is a <code>FilterType</code> variant, its output in <code>Stage::process</code> and its numerator in <code>response_db</code>, then a <code>FilterTypeParam</code> variant with a new stable <code>#[id]</code>, named in its <code>same_variants!</code>. A new modulation of the cutoff goes into <code>FilterControls::cutoff_octaves</code>, in octaves, before the clamp. The filter must stay linear in its input, or filtering per chain before the mixer stops matching the documented behaviour.</p>
+
+<p><strong>Change envelopes or smoothing.</strong> <code>Envelope</code> is a small self-contained type; <code>EnvelopeRates::new</code> is where times become per-sample rates. Every ramp is fx-core's <code>Smoother</code>, which <code>smoothing::ramp</code> sets to 10&nbsp;ms; Tumeric Hybrid and Sub ramp through the same function.</p>
+
+<h2 id="tests">Tests</h2>
+
+<p>Integration tests in <code>crates/fm-core/tests/synth/</code>, one test binary with a module per topic: <code>modulation</code>, <code>voices</code>, <code>robustness</code>. They render through the public API and assert on measured signals: Bessel sidebands for PM (at 44.1, 48 and 96&nbsp;kHz) and FM, <var>f<sub>c</sub></var> ± <var>f<sub>m</sub></var> for AM, pulse-width harmonics, spectral peaks and zero crossings for pitch, envelope levels per 5&nbsp;ms window, exact zeros for silence.</p>
+
+<ul>
+  <li><code>modulation</code>: each of the four targets against its textbook spectrum; PM also with its sidebands folded at 1:1, FM keeping its timbre across keys, and FM, AM and shape under a constant modulator;</li>
+  <li><code>voices</code>: the note handling Tumeric Hybrid and Sub share through <code>fm_core::parts</code> (allocation and stealing, mono, legato, glide and the pedal) is tested here, once; released voices end in exact zeros;</li>
+  <li><code>robustness</code>: every waveform with everything at its extreme stays finite and bounded; NaN, infinite and negative settings leave the output finite.</li>
+</ul>
+
+<p><code>tests/synth/common.rs</code> has the render helpers, <code>sine_patch()</code> (a bare sine carrier at unity gain) and <code>constant_modulator</code> (a 0.05&nbsp;Hz square, so <code>m = +1</code> for ten seconds, for testing a target's static effect); the Bessel series comes from <code>analysis</code>.</p>
+
+<p>The parameter and plugin crates test the parameter ids and value texts, the factory presets and the editor:</p>
+
+<ul>
+  <li>the id list is spelled out independently of the structs, so renaming an id fails <code>parameter_ids_are_stable_and_value_texts_round_trip_through_a_host</code> in <code>fm-params</code>, which also checks that the CLAP id hashes are unique and that every value text parses back to the same value through a host;</li>
+  <li>every factory preset has no <code>problems</code>, has headroom for a loud chord and is silent after a few seconds (<code>every_factory_preset_loads_has_headroom_and_ends</code>). The preset format's round trip through RON is tested in <a href="../plugin-ui.html#preset-tests">plugin-ui</a>;</li>
+  <li>in <code>fm-synth</code>, every parameter has exactly one control across the editor's layouts (Balance and Stack share a slot, as do LFO Rate and Division), and the contents fit the window with default, parallel and series routing, the voice features and the filter in use, and every factory preset. <code>FM_SYNTH_SNAPSHOTS=DIR cargo test -p fm-synth contents_fit</code> writes each of them as a PPM image to look at.</li>
+</ul>
+
+<h2 id="plugin">Plugin</h2>
+
+<p>The parameters and presets live in <code>crates/fm-params</code> (<code>params.rs</code>, <code>presets.rs</code>, <code>build.rs</code>, and <code>EDITOR_SIZE</code> in <code>lib.rs</code>), which <code>fm-synth</code> re-exports. <code>build.rs</code> holds the parameter builders over fm-core's <code>Range</code>s, shared with Tumeric Hybrid and Sub: <code>float</code>, <code>skewed</code>, <code>percent</code>, <code>time</code> and <code>milliseconds</code> (times in ms over a range in seconds), <code>gain</code> (shown in dB), and <code>parse_coarse</code>, which reads a typed coarse ratio.</p>
+
+<p><code>params.rs</code> mirrors <code>Patch</code> as nested nih-plug <code>Params</code>: <code>FmParams { chain1, carrier1_input, a1_input, chain2, carrier2_input, a2_input, mixer, voice, pitch_envelope, lfo, filter }</code>, with <code>ChainParams { carrier: OperatorParams, mod_a, mod_b: ModulatorParams }</code>, <code>CarrierInputParams</code> and <code>AInputParams</code> (two source switches, the mode, and the shared <code>InputMixParams</code>), <code>FilterParams</code>, <code>VoiceParams</code>, <code>PitchEnvelopeParams</code> and <code>LfoParams</code>, the persisted editor state (plugin-ui's <code>EditorState</code>), and <code>preset</code>, plugin-ui's <code>PresetState</code> (the loaded preset's name and user file). <code>FmParams</code> implements <code>PresetParams</code> to hand it to the preset bar. <code>FmParams::with_defaults(&amp;patch)</code> makes a parameter set whose defaults are any patch, which is how tests and <code>docs-gen</code> render routed editors; <code>Default</code> uses <code>Patch::default()</code>. <code>FmParams::patch()</code> builds the <code>Patch</code>. The choice enums convert to and from fm-core's through plugin-ui's <code>same_variants!</code>.</p>
+
+<p class="note">Parameter ids are <code>cN_{operator}_{param}</code> (such as <code>c1_ma_fb</code>), <code>in_{box}_{param}</code> for the input boxes (such as <code>in_c1_pm</code>), <code>mx_cN_{param}</code> for the mixer, <code>flt_</code> for the filter, and <code>vc_</code>, <code>pe_</code> and <code>lfo_</code> for the voice row; the <a href="user-guide.html#ids">user guide</a> lists them. Songs store automation by id: never rename one; add new ones instead.</p>
+
+<p><code>lib.rs</code> is the <code>Plugin</code> impl. <code>initialize</code> creates the <code>Synth</code> at the host's sample rate; <code>process</code> sets the patch and the host's tempo, then plugin-ui's <code>events::render_between_events</code> alternates between handling the events due at the current sample (<code>handle_event</code>, with plugin-ui's CC constants) and rendering up to the next event.</p>
+
+<p><code>presets.rs</code> re-exports <a href="../plugin-ui.html#presets">plugin-ui's</a> preset format and files and adds what is Tumeric FM's own: <code>LIBRARY</code> (the compiled-in factory presets in display order, the user folder <code>fm-synth</code> and its override <code>TUMERIC_FM_PRESETS</code>), <code>factory()</code>, and <code>PresetPatch</code>, whose <code>preset.patch()</code> builds an <code>fm_core::Patch</code> straight from a preset for rendering without a host (<code>set_patch_value</code> maps each id onto its field). Files are never touched on the audio thread. <code>crates/fm-synth/examples/fm_preset_args.rs</code> turns a preset file into <code>mm-render</code> arguments.</p>
+
+<h3 id="editor">Editor</h3>
+
+<p><code>editor.rs</code> builds on <a href="../plugin-ui.html">plugin-ui</a> at a fixed 1686 × 966 (<code>fm_params::EDITOR_SIZE</code>, re-exported as <code>editor::SIZE</code>): plugin-ui's <code>editor::header</code> with the preset bar, the two chain rows with the mixer beside them, and the voice row (Voice, Pitch Envelope, LFO and Filter) underneath.</p>
+
+<ul>
+  <li>Each chain row is a strip (switch, transpose, fine tune) and three columns: Carrier and A, each an operator section over its input box, and B, an operator section over a note saying where its output is chosen. The mixer section spans both rows and aligns each channel block with its row.</li>
+  <li>Routing curves are painted in the gaps between columns from <code>Routing::reach</code>: bright for routes that reach a heard carrier, dim for connected routes that carry nothing heard.</li>
+  <li>Inside an operator every knob sits in one of five fixed-width slots per row and a fixed-width side column holds selectors and captions, so knob columns line up across rows. The filter section draws its response at C4 with <code>FilterPatch::response_db</code>.</li>
+  <li>All widgets go through plugin-ui's <code>Controls</code>, which records the parameter each control binds; <code>draw_with</code> returns that list in a <code>Drawn</code> for the coverage test. The envelope outlines are plugin-ui's <code>envelope::preview</code>.</li>
+  <li>The editor, opened through plugin-ui's <code>editor::create</code>, keeps a <code>PresetBar</code> for <code>LIBRARY</code> as its state and rescans the user folder each time the window opens; <code>draw</code> uses one with the factory presets only, touching no files, for tests and screenshots.</li>
+  <li>Dimming shows state: a column that contributes nothing heard, a box with no source, mode knobs with fewer than two sources, a disabled A's depths, whichever pitch knobs the current mode ignores, Glide in Poly, the pitch envelope's other controls while Amount is 0, a mixer channel whose chain is off, the whole filter while it is off, and its Velocity and envelope while Env is 0.</li>
+</ul>
+
+<p><code>cargo run -p docs-gen -- fm-synth</code> (<code>crates/docs-gen/src/fm_synth.rs</code> and <code>fm_voice.rs</code>) renders the editor with Tine E-Piano loaded and with cross routing into <code>docs/img/</code>, and regenerates the charts in these pages from <code>fm-core</code> and the factory presets.</p>
+
+</main>
+</body>
+</html>

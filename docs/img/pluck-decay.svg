@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" viewBox="0 0 720 260" role="img">
+<title>Measured decay time of the fundamental over the keyboard for three Decay settings</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="260" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">Decay 0.5 s</text>
+<line x1="179" y1="18" x2="197" y2="18" class="line r1"/>
+<text x="203" y="22" class="" text-anchor="start">Decay 2 s</text>
+<line x1="288" y1="18" x2="306" y2="18" class="line r3"/>
+<text x="312" y="22" class="" text-anchor="start">Decay 8 s</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="158"/></clipPath>
+<line x1="73.1" y1="58" x2="73.1" y2="208" class="grid"/>
+<text x="73.1" y="223" class="muted small" text-anchor="middle">E1</text>
+<line x1="175.4" y1="58" x2="175.4" y2="208" class="grid"/>
+<text x="175.4" y="223" class="muted small" text-anchor="middle">E2</text>
+<line x1="277.7" y1="58" x2="277.7" y2="208" class="grid"/>
+<text x="277.7" y="223" class="muted small" text-anchor="middle">E3</text>
+<line x1="380" y1="58" x2="380" y2="208" class="grid"/>
+<text x="380" y="223" class="muted small" text-anchor="middle">E4</text>
+<line x1="482.3" y1="58" x2="482.3" y2="208" class="grid"/>
+<text x="482.3" y="223" class="muted small" text-anchor="middle">E5</text>
+<line x1="584.6" y1="58" x2="584.6" y2="208" class="grid"/>
+<text x="584.6" y="223" class="muted small" text-anchor="middle">E6</text>
+<line x1="686.9" y1="58" x2="686.9" y2="208" class="grid"/>
+<text x="686.9" y="223" class="muted small" text-anchor="middle">E7</text>
+<line x1="56" y1="208" x2="704" y2="208" class="grid"/>
+<text x="50" y="212" class="muted small" text-anchor="end">0.25</text>
+<line x1="56" y1="183" x2="704" y2="183" class="grid"/>
+<text x="50" y="187" class="muted small" text-anchor="end">0.5</text>
+<line x1="56" y1="158" x2="704" y2="158" class="grid"/>
+<text x="50" y="162" class="muted small" text-anchor="end">1</text>
+<line x1="56" y1="133" x2="704" y2="133" class="grid"/>
+<text x="50" y="137" class="muted small" text-anchor="end">2</text>
+<line x1="56" y1="108" x2="704" y2="108" class="grid"/>
+<text x="50" y="112" class="muted small" text-anchor="end">4</text>
+<line x1="56" y1="83" x2="704" y2="83" class="grid"/>
+<text x="50" y="87" class="muted small" text-anchor="end">8</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">16</text>
+<text x="380" y="240" class="muted small" text-anchor="middle">key, Damping 60 %</text>
+<text x="56" y="50" class="muted small" text-anchor="start">T60 of the fundamental (s)</text>
+<polyline points="56,183 704,183" class="line ref" clip-path="url(#clip0)"/>
+<circle cx="73.1" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="124.2" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="175.4" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="226.5" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="277.7" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="328.8" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="380" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="431.2" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="482.3" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="533.5" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="584.6" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="635.8" cy="183" r="3" class="r0-fill ring"/>
+<circle cx="686.9" cy="183" r="3" class="r0-fill ring"/>
+<polyline points="56,133 704,133" class="line ref" clip-path="url(#clip0)"/>
+<circle cx="73.1" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="124.2" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="175.4" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="226.5" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="277.7" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="328.8" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="380" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="431.2" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="482.3" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="533.5" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="584.6" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="635.8" cy="133" r="3" class="r1-fill ring"/>
+<circle cx="686.9" cy="133.1" r="3" class="r1-fill ring"/>
+<polyline points="56,83 704,83" class="line ref" clip-path="url(#clip0)"/>
+<circle cx="73.1" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="124.2" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="175.4" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="226.5" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="277.7" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="328.8" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="380" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="431.2" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="482.3" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="533.5" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="584.6" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="635.8" cy="83" r="3" class="r3-fill ring"/>
+<circle cx="686.9" cy="83.3" r="3" class="r3-fill ring"/>
+</svg>

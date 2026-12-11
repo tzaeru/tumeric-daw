@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plugin-ui · Tumeric DAW</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="index.html">Tumeric DAW</a>
+  <nav aria-label="plugin-ui pages">
+    <span class="component">plugin-ui</span>
+    <a href="plugin-ui.html" aria-current="page">Widgets and theme</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>plugin-ui: editor widgets, theme and presets</h1>
+
+<p class="lede">The shared egui widgets and theme every plugin editor is built from, the generic editor of the <a href="effects/architecture.html#fx-plugins">Tumeric Effects</a> included (<code>crates/plugin-ui</code>), and the <a href="#presets">preset system</a> every plugin but Tumeric Sampler uses: RON presets, user folders and the preset bar. It also holds the glue the plugins would otherwise each repeat: the <a href="#editor">editor window</a> and its header, <a href="#controls">knob grids</a>, the <a href="#envelope">envelope preview</a>, <a href="#format">value texts</a>, <a href="#values">parameter values and enums</a>, and <a href="#events">rendering between note events</a>.</p>
+
+<figure class="screenshot">
+  <img src="img/plugin-ui-widgets.png" width="486" height="159" alt="Three themed sections with knobs, a toggle, a segmented selector and a drop-down; the third is switched off and its knob dimmed.">
+  <figcaption>Every widget, rendered headlessly: knobs for a linear float, a skewed float and an integer, a toggle, both selector styles, and a switched-off section.</figcaption>
+</figure>
+
+<p>It builds on <code>nih_plug_egui</code>, which pins egui 0.31. Use the re-export <code>plugin_ui::egui</code> instead of depending on egui or <code>nih_plug_egui</code> yourself, so the versions always match.</p>
+
+<h2 id="setup">Setup</h2>
+
+<pre><code>[dependencies]
+plugin-ui.workspace = true</code></pre>
+
+<pre><code>use plugin_ui::{EditorState, Knob, PresetBar, Section, editor, egui};
+
+// In the parameters, persisted with the plugin: EditorState::new(SIZE) in Default.
+#[persist = "editor-state"]
+pub editor_state: EditorState,
+
+pub fn create(params: Arc&lt;MyParams&gt;) -&gt; Option&lt;Box&lt;dyn Editor&gt;&gt; {
+    editor::create(
+        params.editor_state.egui_state(),
+        PresetBar::new(&amp;LIBRARY),
+        move |ctx, setter, bar| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                editor::header(ui, "My Plugin", "Bittify ▶ Out", bar, params.as_ref(), setter);
+                Section::new("Bittify").switch(&amp;params.bits_on, setter).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(Knob::new(&amp;params.bits, setter));
+                        ui.add(Knob::new(&amp;params.strength, setter).label("Strength"));
+                    });
+                });
+            });
+        },
+    )
+}</code></pre>
+
+<h3 id="editor">The editor window</h3>
+
+<ul>
+  <li><code>editor::create(state, bar, draw)</code> opens the editor with the <a href="#theme">theme</a> applied and the <a href="#preset-bar">preset bar</a> as its state, and rescans the bar's user folder every time the window opens, so presets saved elsewhere show up; <code>draw(ctx, setter, bar)</code> runs every frame.</li>
+  <li><code>EditorState</code> (<code>plugin_ui::EditorState</code>) is the window's state, for <code>#[persist = "editor-state"]</code> in the parameters: <code>EditorState::new(size)</code> in logical pixels, and <code>egui_state()</code> for <code>create</code>. The layouts have one fixed size, so a size a song saved is not restored.</li>
+  <li><code>editor::header(ui, title, flow, bar, params, setter)</code> draws the plugin's name, the preset bar and, on the right, <code>flow</code>, a short line on how its signal runs.</li>
+</ul>
+
+<p>Every synth uses all three. Bit SFX draws its own header, to keep its latency note in view, and Tumeric Effects' generic editor uses <code>editor::create</code> with a plain <code>EguiState</code> and its own title rows. Tumeric Sampler has its own window, header and <code>EguiState</code>: its title row carries the kit buttons instead of a preset bar, and it restores a saved size.</p>
+
+<h2 id="widgets">Widgets</h2>
+
+<p><code>Knob</code>, <code>Toggle</code> and <code>Selector</code> each take a parameter and the editor's <code>ParamSetter</code> and implement <code>egui::Widget</code>, so <code>ui.add(…)</code> returns a <code>Response</code> to chain <code>.on_hover_text(…)</code> onto. Labels default to the parameter's name; <code>.label("Text")</code> replaces it and <code>.label("")</code> hides it.</p>
+
+<p>Every change reaches the host inside a gesture (<code>begin_set_parameter</code>, <code>set_parameter</code>, <code>end_set_parameter</code>), so automation records a whole drag as one gesture and each click, reset or wheel step as one more. A click, reset or wheel step that would not change the value sends nothing.</p>
+
+<h3><code>Knob::new(&amp;param, setter)</code></h3>
+
+<p>A rotary knob for any parameter: <code>FloatParam</code>, <code>IntParam</code> or an enum. Label above, the formatted value below, and a 270° arc showing the value.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Input</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>Drag up or down</td><td>200 points sweep the knob's whole travel</td></tr>
+    <tr><td><kbd>Shift</kbd> + drag</td><td>Ten times finer</td></tr>
+    <tr><td>Double-click, or <kbd>Ctrl</kbd> + click</td><td>Reset to the default</td></tr>
+    <tr><td>Mouse wheel over the knob</td><td>2% of the travel per notch, 0.5% with <kbd>Shift</kbd>; stepped parameters move one step</td></tr>
+  </tbody>
+</table></div>
+
+<p>Option: <code>.diameter(f32)</code> (default 40, at least 16). A drag accumulates an unsnapped position, so stepped parameters and fine drags never stick.</p>
+
+<h3><code>Toggle::new(&amp;bool_param, setter)</code></h3>
+
+<p>A pill switch with its label on the right; a click anywhere on it flips the value.</p>
+
+<h3><code>Selector::new(&amp;param, setter)</code></h3>
+
+<p>Picks one value of a stepped parameter, usually an <code>EnumParam</code>. It draws segmented buttons, or a drop-down list with <code>.dropdown()</code> for longer lists such as five waveforms. The options and their order come from the parameter's step count and value-to-string. The label sits above.</p>
+
+<h3><code>Section::new(title)</code></h3>
+
+<p>A titled panel that lays its contents out top to bottom; use <code>ui.horizontal</code> inside for a row of knobs. <code>show</code> returns an <code>egui::InnerResponse</code> whose <code>response.rect</code> is the panel's outer rectangle.</p>
+
+<ul>
+  <li><code>.switch(&amp;bool_param, setter)</code> puts an on/off switch before the title. While it is off the contents dim but stay editable.</li>
+  <li><code>.min_size(vec2(w, h))</code> sets the smallest <strong>outer</strong> size, frame included. A dimension of 0 fits the contents.</li>
+</ul>
+
+<h2 id="controls">Knob grids</h2>
+
+<p>The synth editors lay their knobs out in grids of fixed-width slots. <code>Controls</code> (<code>controls.rs</code>) builds each widget and remembers which parameter it controls, so a test can check that every parameter has exactly one control:</p>
+
+<pre><code>use plugin_ui::{Controls, Drawn};
+
+let controls = Controls::new(setter, SLOT);    // knobs centred in SLOT-wide slots
+controls.section("Amp", None).show(ui, |ui| {
+    ui.horizontal_top(|ui| {
+        controls.knob(ui, &amp;params.attack, "Attack", "");
+        controls.knob(ui, &amp;params.level, "Level", "How loud the note is");
+    });
+});
+let drawn: Drawn = controls.finish(ui.min_rect());   // the area used and every bound parameter</code></pre>
+
+<ul>
+  <li><code>knob(ui, &amp;param, label, hint)</code> is a compact knob (<code>KNOB_DIAMETER</code>, 26 points) centred in a slot, <code>knob_in(ui, width, …)</code> one in a slot of another width; <code>selector(ui, &amp;param, label, dropdown)</code>, <code>toggle(ui, &amp;bool_param, label, hint)</code> and <code>section(title, switch)</code> (with an on/off switch when given one) wrap the widgets above; <code>chip(ui, &amp;bool_param, label, padding, hint)</code> is a small on/off button labelled with a source's name, as in Tumeric FM's and Hybrid's input boxes. A hint, unless empty, shows on hover.</li>
+  <li><code>bind(&amp;param)</code> records a control drawn some other way; <code>finish(rect)</code> returns a <code>Drawn</code> with <code>rect</code> and <code>bound</code>, the parameters in the order they were bound.</li>
+  <li>Layout helpers: <code>knob_height(ui)</code> is a compact knob's height with its label and value; <code>dimmed(ui, dim, add)</code> draws <code>add</code> at <code>theme::DIMMED_OPACITY</code> when <code>dim</code>, and <code>dimmed_if</code> does the same for a row; <code>fixed_width(ui, width, align, add)</code> lays <code>add</code> out in a column exactly that wide.</li>
+</ul>
+
+<h3 id="envelope">Envelope preview</h3>
+
+<p><code>envelope::preview(ui, width, [&amp;attack, &amp;decay, &amp;release], sustain)</code> draws an envelope's outline under an "Envelope" caption from its time parameters, in milliseconds, on a log time scale so 2&nbsp;ms and 5&nbsp;s both read; the decay and release are fm-core's exponential segments. <code>envelope::exponential(from, to, start, width)</code> gives the points of such a segment, for editors that draw their own outlines.</p>
+
+<h2 id="format">Value text</h2>
+
+<p>Hosts and clap-validator check that a parameter's value → text → value → text round trip gives the same text. A formatter breaks that when it picks a unit or sign from the unrounded value: nih-plug's own <code>v2s_f32_hz_then_khz</code> shows 1004&nbsp;Hz as "1.0 kHz", but the parsed value comes back from the host as 999.99994 and reads "1000 Hz". <code>plugin_ui::format</code> rounds first and decides on the rounded value:</p>
+
+<ul>
+  <li><code>hz_then_khz(digits)</code>, <code>panning()</code> and <code>gain_to_db(digits)</code> replace nih-plug's formatters of the same names and pair with its parsers (<code>s2v_f32_hz_then_khz</code>, <code>s2v_f32_panning</code>, <code>s2v_f32_gain_to_db</code>);</li>
+  <li><code>format_milliseconds</code> ("5.0 ms", "250 ms", "1.50 s") with its parser <code>parse_milliseconds</code> (which takes "250", "250 ms" and "1.5 s"), and <code>format_hz</code> ("0.05 Hz", "440.0 Hz", "2.50 kHz"), which pairs with nih-plug's <code>s2v_f32_hz_then_khz</code>: plain functions, short enough to sit under a compact knob, for <code>with_value_to_string(Arc::new(…))</code>;</li>
+  <li><code>round_to(value, digits)</code> rounds without a negative zero, for custom formatters;</li>
+  <li><code>text_round_trip_failures(&amp;params, points)</code> runs the host's round trip on every parameter at evenly spread values; a plugin test asserts it returns nothing.</li>
+</ul>
+
+<h2 id="values">Parameter values and enums</h2>
+
+<ul>
+  <li><code>same_variants!(WaveParam, Wave, [Sine, Saw, Square])</code> writes <code>From</code> both ways between a parameter enum and the DSP enum with the same variants.</li>
+  <li><code>presets::Values</code> is where a patch reads its parameter values from: <code>Values::Current</code>, the parameters themselves, or <code>Values::of_preset(&amp;params, &amp;preset)</code>, the values a preset lists with every other parameter at its default exactly. <code>float</code>, <code>int</code>, <code>flag</code> and <code>choice</code> read one parameter. A plugin that builds its patch through <code>Values</code> renders a preset without a host from the same mapping (Tumeric Hybrid's <code>preset_patch</code>, for one).</li>
+</ul>
+
+<h2 id="events">Note events</h2>
+
+<p><code>events::render_between_events(plugin, buffer, context, handle, render)</code> renders a block's first two channels in slices, handing each note event to <code>handle</code> before the slice that starts at its sample, so every note lands on its exact sample; events timed at or past the end of the block come last. The instruments call it from <code>process</code> after setting the patch. <code>events</code> also names the MIDI controllers they answer: <code>SUSTAIN_PEDAL</code> (64), <code>ALL_SOUND_OFF</code> (120) and <code>ALL_NOTES_OFF</code> (123).</p>
+
+<h2 id="vst3">VST3 class ids</h2>
+
+<p>The plugin crates' <code>vst3</code> feature also exports each plugin as VST3, for the Windows builds <code>just vst3</code> makes for Ableton Live under Wine. A VST3 plugin is identified by a 16-byte class id: <code>vst3::class_id(clap_id)</code> derives it from the CLAP id (its 128-bit FNV-1a hash), so a plugin keeps one identity. Hosts save the class id in their projects, so neither a CLAP id nor this function may change.</p>
+
+<h2 id="layout">Layout</h2>
+
+<p>Sizes are outer sizes and every gap is <code>theme::SPACING</code> (8 points), so grids are plain arithmetic: two stacked sections of height <code>h</code> span <code>2h + SPACING</code>, which is the height to give a section beside them. Two rows of three cells with a full-height column beside them:</p>
+
+<pre><code>let cell = egui::vec2(170.0, 150.0);
+ui.horizontal_top(|ui| {
+    ui.vertical(|ui| {
+        for _ in 0..2 {
+            ui.horizontal_top(|ui| {
+                for title in ["Carrier", "A", "B"] {
+                    Section::new(title).min_size(cell).show(ui, |ui| { /* knobs */ });
+                }
+            });
+        }
+    });
+    let height = 2.0 * cell.y + theme::SPACING;
+    Section::new("Mixer")
+        .min_size(egui::vec2(cell.x, height))
+        .show(ui, |ui| { /* levels */ });
+});</code></pre>
+
+<p>To line up knob rows across sections when one has an extra control on top, measure that control's <code>Response::rect</code> and <code>ui.add_space</code> the same height in the others, as the Bit SFX editor does with its mode selector.</p>
+
+<h2 id="theme">Theme</h2>
+
+<p><code>theme::apply(ctx)</code> sets egui's visuals, spacing and text sizes (body 13, small 11, heading 15 points), so plain egui widgets such as labels, buttons and combo boxes match too. The colours are hand-picked from the Tumeric 256 palette and hardcoded in <code>theme::palette</code>. Use these constants for any custom painting.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Constant</th><th>Palette entry</th><th>Used for</th></tr></thead>
+  <tbody>
+    <tr><td><span class="swatch" style="background:#372318"></span><code>BACKGROUND</code></td><td>Dark Timber Deep</td><td>Window background</td></tr>
+    <tr><td><span class="swatch" style="background:#4e311d"></span><code>PANEL</code></td><td>Dark Timber Shade</td><td>Section fill</td></tr>
+    <tr><td><span class="swatch" style="background:#704a2a"></span><code>PANEL_EDGE</code></td><td>Tavern Wood Shade</td><td>Section borders and header rules</td></tr>
+    <tr><td><span class="swatch" style="background:#261712"></span><code>WELL</code></td><td>Rich Earth Deep</td><td>Knob tracks, switch wells, selector bars, text fields, text on accent fills</td></tr>
+    <tr><td><span class="swatch" style="background:#845830"></span><code>CONTROL</code></td><td>Tavern Wood</td><td>Knob caps, buttons</td></tr>
+    <tr><td><span class="swatch" style="background:#a87a48"></span><code>CONTROL_HOVER</code></td><td>Light Oak</td><td>Hovered caps and buttons</td></tr>
+    <tr><td><span class="swatch" style="background:#956f4b"></span><code>CONTROL_EDGE</code></td><td>Tavern Wood Light</td><td>Cap rims, control outlines</td></tr>
+    <tr><td><span class="swatch" style="background:#da9b34"></span><code>ACCENT</code></td><td>Warm Amber</td><td>Value arcs, selections, switches that are on</td></tr>
+    <tr><td><span class="swatch" style="background:#f2d475"></span><code>ACCENT_BRIGHT</code></td><td>Treasure Gold Bright</td><td>The accent while hovered or dragged</td></tr>
+    <tr><td><span class="swatch" style="background:#a96125"></span><code>SELECTION</code></td><td>Sunset Orange Shade</td><td>Text selection</td></tr>
+    <tr><td><span class="swatch" style="background:#f0dcb9"></span><code>TEXT</code></td><td>Parchment</td><td>Values and body text</td></tr>
+    <tr><td><span class="swatch" style="background:#a28960"></span><code>TEXT_DIM</code></td><td>Sandy Tan Shade</td><td>Control labels</td></tr>
+    <tr><td><span class="swatch" style="background:#e7bd76"></span><code>TITLE</code></td><td>Warm Amber Bright</td><td>Section titles</td></tr>
+    <tr><td><span class="swatch" style="background:#ffe19b"></span><code>HIGHLIGHT</code></td><td>Candle Glow</td><td>Knob pointers, text on hovered controls</td></tr>
+    <tr><td><span class="swatch" style="background:#8d847c"></span><code>OFF</code></td><td>Warm Stone Light</td><td>The thumb of a switch that is off</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="presets">Presets</h2>
+
+<p>Every plugin but Tumeric Sampler (which loads <a href="sampler/user-guide.html#kit-files">kit files</a> instead) has presets: <strong>factory presets</strong> compiled into the plugin, and <strong>user presets</strong>, one RON file each in the plugin's user folder. They share one format, one folder scheme and one preset bar, all in <code>plugin_ui::presets</code> and <code>PresetBar</code>.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 780 172" role="img" aria-label="The preset bar lists the factory presets, compiled in from presets/*.ron, and the user presets, one RON file each in the user folder, which it reads and writes. Loading a preset sets the plugin's parameters through the host, one gesture per changed value, and records the preset's name and file in the PresetState, which is saved with the project.">
+  <defs>
+    <marker id="pu-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="head"/></marker>
+  </defs>
+  <rect x="8" y="20" width="200" height="52" rx="6" class="box"/>
+  <text x="108" y="42" text-anchor="middle">factory presets</text>
+  <text x="108" y="60" text-anchor="middle" class="sub">presets/*.ron, compiled in</text>
+  <rect x="8" y="110" width="200" height="52" rx="6" class="box"/>
+  <text x="108" y="132" text-anchor="middle">user folder</text>
+  <text x="108" y="150" text-anchor="middle" class="sub">one .ron file per preset</text>
+  <rect x="290" y="65" width="180" height="52" rx="6" class="box"/>
+  <text x="380" y="87" text-anchor="middle">PresetBar</text>
+  <text x="380" y="105" text-anchor="middle" class="sub">editor thread only</text>
+  <rect x="540" y="20" width="232" height="52" rx="6" class="box"/>
+  <text x="656" y="42" text-anchor="middle">parameters</text>
+  <text x="656" y="60" text-anchor="middle" class="sub">one host gesture per changed value</text>
+  <rect x="540" y="110" width="232" height="52" rx="6" class="box"/>
+  <text x="656" y="132" text-anchor="middle">PresetState</text>
+  <text x="656" y="150" text-anchor="middle" class="sub">saved with the project</text>
+  <path d="M208,46 H248 V80 H289" class="wire" marker-end="url(#pu-arrow)"/>
+  <path d="M208,136 H248 V102 H289" class="wire" marker-start="url(#pu-arrow)" marker-end="url(#pu-arrow)"/>
+  <text x="256" y="134" class="sub">read; Save and Save As write</text>
+  <path d="M470,80 H505 V46 H539" class="wire" marker-end="url(#pu-arrow)"/>
+  <path d="M470,102 H505 V136 H539" class="wire" marker-end="url(#pu-arrow)"/>
+  <text x="499" y="66" text-anchor="end" class="sub">load</text>
+</svg>
+<figcaption>Where presets come from and what loading one does. Files are touched only by the bar, never on the audio thread.</figcaption>
+</figure>
+
+<h3 id="preset-use">Using the preset bar</h3>
+
+<ul>
+  <li><strong>◀ ▶</strong> step through the presets, wrapping around: the factory presets, then the user's.</li>
+  <li>The list shows them under <em>Factory</em> and <em>User</em> headings and ends with <em>Rescan user folder</em>, for files added while the editor was open. The editor also rescans whenever it opens.</li>
+  <li><strong>Save</strong> overwrites the loaded user preset; on a factory preset or Init it asks for a name, like <strong>Save As</strong>, which saves the current settings under a new name (<kbd>Enter</kbd> or OK; Cancel). A short message after the buttons says what happened.</li>
+  <li><strong>Init</strong> sets every parameter to its default.</li>
+  <li>The project saves the name of the loaded preset and, for a user preset, its file, so the bar shows it again when the song reopens. The settings themselves are saved in the plugin's state as always, edited or not.</li>
+</ul>
+
+<h3 id="preset-folders">User folders</h3>
+
+<p>User presets live in <code>$XDG_DATA_HOME/tumeric-daw/&lt;folder&gt;/presets</code>, or <code>~/.local/share/tumeric-daw/&lt;folder&gt;/presets</code> when <code>XDG_DATA_HOME</code> is unset. A plugin's environment variable, when set, names its folder instead. Windows builds have neither variable (under Wine too, which hides <code>HOME</code>) and use <code>%APPDATA%\tumeric-daw\&lt;folder&gt;\presets</code>; under Wine, linking that <code>tumeric-daw</code> folder in the prefix to <code>~/.local/share/tumeric-daw</code> shares the presets with the Linux plugins.</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Plugin</th><th>Folder</th><th>Variable</th></tr></thead>
+  <tbody>
+    <tr><td>Tumeric FM</td><td><code>fm-synth</code></td><td><code>TUMERIC_FM_PRESETS</code></td></tr>
+    <tr><td>Tumeric Hybrid</td><td><code>hybrid-synth</code></td><td><code>TUMERIC_HYBRID_PRESETS</code></td></tr>
+    <tr><td>Tumeric Sub</td><td><code>sub-synth</code></td><td><code>TUMERIC_SUB_PRESETS</code></td></tr>
+    <tr><td>Tumeric LA</td><td><code>la-synth</code></td><td><code>TUMERIC_LA_PRESETS</code></td></tr>
+    <tr><td>Tumeric Chip</td><td><code>chip-synth</code></td><td><code>TUMERIC_CHIP_PRESETS</code></td></tr>
+    <tr><td>Tumeric Pluck</td><td><code>pluck-synth</code></td><td><code>TUMERIC_PLUCK_PRESETS</code></td></tr>
+    <tr><td>Tumeric Vox</td><td><code>vox-synth</code></td><td><code>TUMERIC_VOX_PRESETS</code></td></tr>
+    <tr><td>Bit SFX</td><td><code>bit-sfx</code></td><td><code>TUMERIC_BIT_SFX_PRESETS</code></td></tr>
+    <tr><td>Each Tumeric effect</td><td><code>fx-&lt;effect&gt;</code>: <code>fx-delay</code>, <code>fx-vintage-reverb</code></td><td><code>TUMERIC_FX_&lt;EFFECT&gt;_PRESETS</code>: <code>TUMERIC_FX_VINTAGE_REVERB_PRESETS</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="preset-format">The format</h3>
+
+<pre><code class="language-ron">(
+    format: 1,
+    name: "Round Bass",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 60,
+        "c2_car_crs": 0,
+        "in_c2_src_a2": false,
+    },
+)</code></pre>
+
+<ul>
+  <li><code>params</code> maps parameter ids, as <code>param_map</code> gives them with their nested prefixes, to values: a number is the plain value in the parameter's own unit (Tumeric FM's times are milliseconds), a switch is <code>true</code> or <code>false</code>, a choice is its variant id. In code: <code>Value::Number</code>, <code>Bool</code> or <code>Text</code>.</li>
+  <li>Missing ids load as their defaults; unknown ids and values a parameter cannot take are ignored, so presets keep loading as parameters are added. Never rename an id. Save writes every parameter, each number the shortest decimal that reads back as the same <code>f32</code>; hand-written presets may list only what differs from the defaults.</li>
+  <li><code>format</code> is 1; a newer format is refused. Factory files may start with <code>//</code> comments saying what the sound is.</li>
+  <li>A user preset's file is named after it: letters and digits in lower case, <code>-</code> for anything else (<em>My Lead</em> is <code>my-lead.ron</code>). A different preset whose name gives the same file name gets <code>my-lead-2.ron</code>. Save As replaces a file only when it holds a preset of exactly that name. Files that do not parse are left out of the list; user presets are sorted by name.</li>
+</ul>
+
+<h3 id="preset-adding">Giving a plugin presets</h3>
+
+<p>Four pieces. Tumeric FM's are in <code>crates/fm-params/src/params.rs</code> and <code>presets.rs</code> and <code>crates/fm-synth/src/editor.rs</code>; the synths follow the same pattern. Tumeric Effects get them through their framework: each <code>Effect</code> declares <code>PRESETS</code> (factory files in <code>crates/fx-plugins/presets/&lt;effect&gt;/</code>) and its <code>Params</code> implement <code>PresetParams</code>; the generic editor draws the bar.</p>
+
+<h3 id="preset-state">1. The preset state in the parameters</h3>
+
+<pre><code>use plugin_ui::presets::{PresetParams, PresetState};
+
+#[derive(Params)]
+pub struct FmParams {
+    /// The preset last loaded or saved, persisted as `preset-name` and `preset-file`.
+    #[nested]
+    pub preset: PresetState,
+    // … the parameters
+}
+
+impl PresetParams for FmParams {
+    fn preset_state(&amp;self) -&gt; &amp;PresetState {
+        &amp;self.preset
+    }
+}</code></pre>
+
+<ul>
+  <li>Nest it with a bare <code>#[nested]</code>; an <code>id_prefix</code> would prefix its keys. It has no parameters, so hosts see nothing new. It persists <code>preset-name</code> and <code>preset-file</code> (empty for a factory preset or Init, so a user preset named like a factory one is told apart).</li>
+  <li><code>PresetState::default()</code> is Init with no file; <code>name()</code>, <code>file()</code> and <code>set(name, file)</code> read and record it (e.g. a factory preset's name before rendering a screenshot).</li>
+  <li><code>PresetParams</code> requires <code>Default</code>: choices are resolved on a scratch default copy. Its <code>NOT_IN_PRESETS</code> lists ids that presets leave alone: never saved in one, and kept as they are when one loads, Init included (Tumeric Vox's word).</li>
+  <li>Give every variant of every enum parameter a stable <code>#[id = "…"]</code>: presets store a choice by its id.</li>
+</ul>
+
+<h3 id="preset-library">2. The library</h3>
+
+<pre><code>use plugin_ui::presets::Library;
+
+/// Tumeric FM's factory presets, in display order, and its user folder.
+pub const LIBRARY: Library = Library {
+    plugin: "fm-synth",
+    env_var: Some("TUMERIC_FM_PRESETS"),
+    factory: &amp;[
+        include_str!("../presets/tine-e-piano.ron"),
+        include_str!("../presets/glass-bell.ron"),
+        // …
+    ],
+};</code></pre>
+
+<ul>
+  <li><code>plugin</code> is the <a href="#preset-folders">folder name</a>; <code>env_var</code> the override, <code>TUMERIC_&lt;NAME&gt;_PRESETS</code> by convention, or <code>None</code>.</li>
+  <li><code>factory</code> is each factory preset's RON text in display order, from a <code>presets/</code> folder of the crate that declares the library.</li>
+  <li><code>factory_presets()</code> parses them, leaving out any that fail; <code>user_dir()</code> gives the folder, or <code>None</code> without a home.</li>
+</ul>
+
+<h3 id="preset-bar">3. The bar in the editor</h3>
+
+<pre><code>use plugin_ui::{Controls, Drawn, PresetBar, editor, egui};
+
+pub fn create(params: Arc&lt;FmParams&gt;) -&gt; Option&lt;Box&lt;dyn Editor&gt;&gt; {
+    // Rescans the user folder every time the editor opens, so presets saved elsewhere show up.
+    editor::create(
+        params.editor_state.egui_state(),
+        PresetBar::new(&amp;LIBRARY),
+        move |ctx, setter, bar| {
+            draw_with(ctx, &amp;params, setter, bar);
+        },
+    )
+}
+
+/// For tests and screenshots: the factory presets only, touching no files.
+pub fn draw(ctx: &amp;egui::Context, params: &amp;FmParams, setter: &amp;ParamSetter) -&gt; Drawn {
+    draw_with(ctx, params, setter, &amp;mut PresetBar::factory_only(&amp;LIBRARY))
+}
+
+pub fn draw_with(ctx: &amp;egui::Context, params: &amp;FmParams, setter: &amp;ParamSetter, bar: &amp;mut PresetBar) -&gt; Drawn {
+    let controls = Controls::new(setter, SLOT);
+    let rect = egui::CentralPanel::default()
+        .show(ctx, |ui| {
+            editor::header(ui, "Tumeric FM", FLOW, bar, params, setter);
+            // … the sections
+            ui.min_rect()
+        })
+        .inner;
+    controls.finish(rect)
+}</code></pre>
+
+<ul>
+  <li><code>editor::header</code> draws the bar after the title. To place it yourself, <code>bar.ui(ui, params, setter)</code> draws on one line, so call it inside <code>ui.horizontal</code>. It takes about 390 × 22 points, about 490 wide while Save As shows its name field, plus a status message shortened with "…" where the row ends. In a short row the list gives up room first (down to 90 points), then the name field; draw anything that must stay visible on the same line first (Bit SFX lays out its latency note right to left before the bar).</li>
+  <li><code>.list_width(140.0)</code> narrows the list from its usual 170 points for small editors; Tumeric Effects' generic editor does so and puts the bar on its own line under the title.</li>
+  <li><code>PresetBar::new</code> reads the user folder, <code>factory_only</code> touches no files, <code>with_dir(&amp;LIBRARY, Some(dir))</code> uses another folder, for tests.</li>
+  <li>Loading sends each changed parameter to the host as one begin, set and end gesture, then records the preset in the <code>PresetState</code>.</li>
+  <li>The buttons' actions are public: <code>step(delta, params, setter)</code>, <code>init</code>, <code>save</code>, <code>save_as(name, params)</code> and <code>rescan</code>.</li>
+</ul>
+
+<h3 id="preset-tests">4. Tests</h3>
+
+<pre><code>#[test]
+fn factory_presets_use_only_known_ids_and_values() {
+    let problems = LIBRARY.problems::&lt;FmParams&gt;();
+    assert!(problems.is_empty(), "{problems:#?}");
+}</code></pre>
+
+<p><code>problems</code> lists factory presets that do not parse, two with one name, ids the parameters lack or keep out of presets, and values they cannot take. Also draw the editor with each factory preset's name in the bar and check that it fits. <a href="#testing">Headless</a> widgets keep seeing the defaults, so to show a preset's settings, build the parameters with its values as defaults: Tumeric FM maps a preset onto its <code>Patch</code> (<code>PresetPatch</code> in <code>fm-params</code>, with <code>Value::number()</code>, <code>flag()</code> and <code>variant::&lt;T&gt;()</code>) and uses <code>FmParams::with_defaults</code>, which also lets docs-gen render a preset without a host; plugins that build their patch through <a href="#values"><code>presets::Values</code></a> render a preset from the same mapping.</p>
+
+<p>For tools: <code>Preset::from_ron</code>, <code>to_ron</code>, <code>capture(name, &amp;params)</code>, <code>normalized(&amp;params)</code> (each parameter's normalized value in <code>param_map</code> order, which Tumeric FM's <code>examples/fm_preset_args.rs</code> turns into host arguments) and <code>apply(&amp;params, setter)</code>; <code>load_user(dir)</code>, <code>save_user(dir, &amp;preset)</code> and <code>overwrite_user(path, &amp;preset)</code>. The crate's own test of the format (a round trip through RON, and a hand-written preset loading what the parameters know) uses a small test plugin (<code>presets::tests::TestParams</code>).</p>
+
+<h2 id="testing">Testing and screenshots without a host</h2>
+
+<p><code>plugin_ui::testing</code> runs an editor headlessly:</p>
+
+<ul>
+  <li><code>Headless::new(w, h)</code> is a themed egui context of the editor's size. <code>frame(events, draw)</code> runs one frame with simulated input (<code>egui::Event</code>s); set <code>headless.modifiers</code> for held keys.</li>
+  <li><code>headless.recorder.take()</code> returns the <code>Call::Begin</code>, <code>Set</code> and <code>End</code> calls the widgets sent. The recorder cannot change parameter values (only nih-plug's wrappers can), so widgets keep seeing the defaults.</li>
+  <li><code>render(draw)</code> rasterises a frame in software into an <code>Image</code>, one pixel per point, which <code>write_ppm</code> saves. It is close enough to the OpenGL output to check layout, overlap and colours.</li>
+</ul>
+
+<p><code>crates/plugin-ui/tests/widgets.rs</code> shows the first two: every widget's change reaches the host as one gesture on its parameter. The plugins' editor tests show the third. <code>docs-gen</code> renders the screenshots in these docs the same way; <code>cargo run -p docs-gen</code> refreshes them.</p>
+
+</main>
+</body>
+</html>

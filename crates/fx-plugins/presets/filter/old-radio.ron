@@ -1,0 +1,14 @@
+// A voice from an old radio or a gramophone horn: a band-pass around 1.4 kHz keeps the middle
+// and drops the lows and highs, and 12 dB of drive in front roughens it and makes up the level
+// the band-pass takes.
+(
+    format: 1,
+    name: "Old Radio",
+    params: {
+        "type": "bp",
+        "slope": "12",
+        "cutoff": 1400,
+        "res": 0.25,
+        "drive": 12,
+    },
+)

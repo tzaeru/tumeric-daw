@@ -1,0 +1,21 @@
+// Someone just woken up: a young voice gone low, lax and breathy, slow and mumbled, the words
+// trailing down into a creak.
+(
+    format: 1,
+    name: "Sleepyhead",
+    params: {
+        "ch_gender": 0.2,
+        "ch_depth": 0.0,
+        "ch_age": -0.15,
+        "ch_mood": "sleepy",
+        "ch_amount": 1.0,
+        "src_tension": 0.5,
+        "src_breath": 0.15,
+        "src_rough": 0.05,
+        "sp_speed": 0.9,
+        "sp_expr": 0.8,
+        "sp_infl": -0.3,
+        "sp_clarity": 0.55,
+        "out_level": 1.5,
+    },
+)

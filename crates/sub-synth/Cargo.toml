@@ -1,0 +1,25 @@
+[package]
+name = "sub-synth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tumeric Sub: a one-oscillator subtractive CLAP synth for cozy basses, leads and textures, with phantom harmonics for small speakers (nih-plug wrapper and egui editor for sub-core)"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# Also export the plugin as VST3, for `just vst3`. nih-plug's VST3 bindings are GPLv3.
+vst3 = ["nih_plug/vst3"]
+
+[dependencies]
+sub-core.workspace = true
+fm-params.workspace = true
+nih_plug.workspace = true
+plugin-ui.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+hound.workspace = true
+song.workspace = true

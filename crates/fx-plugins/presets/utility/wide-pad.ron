@@ -1,0 +1,8 @@
+// Widens a stereo pad or reverb to 150%: the sides come up 3.5 dB, the middle stays as it is.
+(
+    format: 1,
+    name: "Wide Pad",
+    params: {
+        "width": 1.5,
+    },
+)

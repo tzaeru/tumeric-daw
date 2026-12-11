@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="230" viewBox="0 0 720 230" role="img">
+<title>Harmonics of a full-level triangle through each model's open filter</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="230" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">6581</text>
+<line x1="130" y1="18" x2="148" y2="18" class="line input"/>
+<text x="154" y="22" class="" text-anchor="start">8580</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="128"/></clipPath>
+<line x1="94.1" y1="58" x2="94.1" y2="178" class="grid"/>
+<text x="94.1" y="193" class="muted small" text-anchor="middle">1</text>
+<line x1="157.6" y1="58" x2="157.6" y2="178" class="grid"/>
+<text x="157.6" y="193" class="muted small" text-anchor="middle">2</text>
+<line x1="221.2" y1="58" x2="221.2" y2="178" class="grid"/>
+<text x="221.2" y="193" class="muted small" text-anchor="middle">3</text>
+<line x1="284.7" y1="58" x2="284.7" y2="178" class="grid"/>
+<text x="284.7" y="193" class="muted small" text-anchor="middle">4</text>
+<line x1="348.2" y1="58" x2="348.2" y2="178" class="grid"/>
+<text x="348.2" y="193" class="muted small" text-anchor="middle">5</text>
+<line x1="411.8" y1="58" x2="411.8" y2="178" class="grid"/>
+<text x="411.8" y="193" class="muted small" text-anchor="middle">6</text>
+<line x1="475.3" y1="58" x2="475.3" y2="178" class="grid"/>
+<text x="475.3" y="193" class="muted small" text-anchor="middle">7</text>
+<line x1="538.8" y1="58" x2="538.8" y2="178" class="grid"/>
+<text x="538.8" y="193" class="muted small" text-anchor="middle">8</text>
+<line x1="602.4" y1="58" x2="602.4" y2="178" class="grid"/>
+<text x="602.4" y="193" class="muted small" text-anchor="middle">9</text>
+<line x1="665.9" y1="58" x2="665.9" y2="178" class="grid"/>
+<text x="665.9" y="193" class="muted small" text-anchor="middle">10</text>
+<line x1="56" y1="178" x2="704" y2="178" class="grid"/>
+<text x="50" y="182" class="muted small" text-anchor="end">−100</text>
+<line x1="56" y1="154" x2="704" y2="154" class="grid"/>
+<text x="50" y="158" class="muted small" text-anchor="end">−80</text>
+<line x1="56" y1="130" x2="704" y2="130" class="grid"/>
+<text x="50" y="134" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="106" x2="704" y2="106" class="grid"/>
+<text x="50" y="110" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="82" x2="704" y2="82" class="grid"/>
+<text x="50" y="86" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="58" x2="704" y2="58" class="grid"/>
+<text x="50" y="62" class="muted small" text-anchor="end">0</text>
+<text x="380" y="210" class="muted small" text-anchor="middle">harmonic of A2 (110 Hz)</text>
+<text x="56" y="50" class="muted small" text-anchor="start">dB re the fundamental</text>
+<polyline points="86.5,178 86.5,58" class="line output" clip-path="url(#clip0)"/>
+<polyline points="150,178 150,95.7" class="line output" clip-path="url(#clip0)"/>
+<polyline points="213.6,178 213.6,81.5" class="line output" clip-path="url(#clip0)"/>
+<polyline points="277.1,178 277.1,110.5" class="line output" clip-path="url(#clip0)"/>
+<polyline points="340.6,178 340.6,92.2" class="line output" clip-path="url(#clip0)"/>
+<polyline points="404.1,178 404.1,119" class="line output" clip-path="url(#clip0)"/>
+<polyline points="467.7,178 467.7,99.2" class="line output" clip-path="url(#clip0)"/>
+<polyline points="531.2,178 531.2,125" class="line output" clip-path="url(#clip0)"/>
+<polyline points="594.7,178 594.7,104.4" class="line output" clip-path="url(#clip0)"/>
+<polyline points="658.3,178 658.3,129.7" class="line output" clip-path="url(#clip0)"/>
+<circle cx="86.5" cy="58" r="2.5" class="output-fill ring"/>
+<circle cx="150" cy="95.7" r="2.5" class="output-fill ring"/>
+<circle cx="213.6" cy="81.5" r="2.5" class="output-fill ring"/>
+<circle cx="277.1" cy="110.5" r="2.5" class="output-fill ring"/>
+<circle cx="340.6" cy="92.2" r="2.5" class="output-fill ring"/>
+<circle cx="404.1" cy="119" r="2.5" class="output-fill ring"/>
+<circle cx="467.7" cy="99.2" r="2.5" class="output-fill ring"/>
+<circle cx="531.2" cy="125" r="2.5" class="output-fill ring"/>
+<circle cx="594.7" cy="104.4" r="2.5" class="output-fill ring"/>
+<circle cx="658.3" cy="129.7" r="2.5" class="output-fill ring"/>
+<polyline points="101.7,178 101.7,58" class="line input" clip-path="url(#clip0)"/>
+<polyline points="165.3,178 165.3,178" class="line input" clip-path="url(#clip0)"/>
+<polyline points="228.8,178 228.8,80.9" class="line input" clip-path="url(#clip0)"/>
+<polyline points="292.3,178 292.3,178" class="line input" clip-path="url(#clip0)"/>
+<polyline points="355.9,178 355.9,91.5" class="line input" clip-path="url(#clip0)"/>
+<polyline points="419.4,178 419.4,178" class="line input" clip-path="url(#clip0)"/>
+<polyline points="482.9,178 482.9,98.6" class="line input" clip-path="url(#clip0)"/>
+<polyline points="546.4,178 546.4,178" class="line input" clip-path="url(#clip0)"/>
+<polyline points="610,178 610,103.8" class="line input" clip-path="url(#clip0)"/>
+<polyline points="673.5,178 673.5,178" class="line input" clip-path="url(#clip0)"/>
+<circle cx="101.7" cy="58" r="2.5" class="input-fill ring"/>
+<circle cx="165.3" cy="178" r="2.5" class="input-fill ring"/>
+<circle cx="228.8" cy="80.9" r="2.5" class="input-fill ring"/>
+<circle cx="292.3" cy="178" r="2.5" class="input-fill ring"/>
+<circle cx="355.9" cy="91.5" r="2.5" class="input-fill ring"/>
+<circle cx="419.4" cy="178" r="2.5" class="input-fill ring"/>
+<circle cx="482.9" cy="98.6" r="2.5" class="input-fill ring"/>
+<circle cx="546.4" cy="178" r="2.5" class="input-fill ring"/>
+<circle cx="610" cy="103.8" r="2.5" class="input-fill ring"/>
+<circle cx="673.5" cy="178" r="2.5" class="input-fill ring"/>
+</svg>

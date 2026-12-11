@@ -1,0 +1,22 @@
+[package]
+name = "fm-synth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# Also export the plugin as VST3, for `just vst3`. nih-plug's VST3 bindings are GPLv3.
+vst3 = ["nih_plug/vst3"]
+
+[dependencies]
+fm-core.workspace = true
+fm-params.workspace = true
+nih_plug.workspace = true
+plugin-ui.workspace = true
+
+[dev-dependencies]
+song.workspace = true

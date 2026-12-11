@@ -1,0 +1,465 @@
+// Tumeric Vox example: ten tracks, each its own voice saying its own sound. Made by Claude as
+// a starting point, not a composition: change anything.
+//
+// - Bars 1 to 9: each voice in turn says its word twice, first on middle C, which is the
+//   voice's own pitch, then on another key. Higher keys say it higher.
+// - Bars 10 to 13: the voices chatter, one after another.
+// - Bars 14 to 17: the Choir holds chords. Its Hold is on, so the vowel lasts as long as the
+//   key; In tune puts it exactly on the key; Solo is off, so several keys sound at once.
+//
+// Each track's instrument is Tumeric Vox with one of its presets (Villager, Kid, Granny, Grump,
+// Giant, Imp, Shy One, Whisper, Robot, Choir) and a word chosen on Say. Open a track's plugin
+// to change the word or the voice: Gender, Depth, Age and Mood are the quick ones. The Robot
+// track says custom text, written the Finnish way ("terve-tuloa."): pick Custom on Say and
+// type. Solo a track to hear one voice alone.
+(
+    format_version: 3,
+    name: "Vox example",
+    bpm: 100.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tempo_changes: [],
+    tracks: [
+        (
+            id: 1,
+            name: "Villager: Oi!",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 369,
+                    crc32: 3304855334,
+                    data: "aQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjotMC4yfSwiY2hfZGVwdGgiOnsiZjMyIjowLjB9LCJjaF9hZ2UiOnsiZjMyIjowLjB9LCJjaF9tb29kIjp7InN0cmluZyI6ImhhcHB5In0sImNoX2Ftb3VudCI6eyJmMzIiOjAuNH0sInNyY190ZW5zaW9uIjp7ImYzMiI6MC41NX0sInNyY19icmVhdGgiOnsiZjMyIjowLjE1fSwic3JjX3JvdWdoIjp7ImYzMiI6MC4xfSwic3Bfc3BlZWQiOnsiZjMyIjoxLjB9LCJzcF9leHByIjp7ImYzMiI6MS4xfSwic3BfY2xhcml0eSI6eyJmMzIiOjAuNzV9LCJzcF92YXJ5Ijp7ImYzMiI6MC4yNX0sInNwX3dvcmQiOnsic3RyaW5nIjoib2kifX0sImZpZWxkcyI6e319",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 64, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 1152, length: 96, key: 64, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Kid: Moi!",
+            source: Instrument((
+                id: 2,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 323,
+                    crc32: 124133150,
+                    data: "OwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjF9LCJjaF9kZXB0aCI6eyJmMzIiOjAuMH0sImNoX2FnZSI6eyJmMzIiOi0wLjg1fSwiY2hfbW9vZCI6eyJzdHJpbmciOiJleGNpdGVkIn0sImNoX2Ftb3VudCI6eyJmMzIiOjAuNX0sInNyY19icmVhdGgiOnsiZjMyIjowLjEyfSwic3JjX3JvdWdoIjp7ImYzMiI6MC4wNX0sInNwX2V4cHIiOnsiZjMyIjoxLjJ9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC42NX0sInNwX3ZhcnkiOnsiZjMyIjowLjN9LCJzcF93b3JkIjp7InN0cmluZyI6Im1vaSJ9fSwiZmllbGRzIjp7fX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 67, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 144, length: 96, key: 62, velocity: 0.9),
+                        (start: 1248, length: 96, key: 67, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 3,
+            name: "Granny: No niin.",
+            source: Instrument((
+                id: 3,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 349,
+                    crc32: 2931067700,
+                    data: "VQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjZ9LCJjaF9kZXB0aCI6eyJmMzIiOjAuMH0sImNoX2FnZSI6eyJmMzIiOjAuNzV9LCJjaF9tb29kIjp7InN0cmluZyI6ImhhcHB5In0sImNoX2Ftb3VudCI6eyJmMzIiOjAuNX0sInNyY190ZW5zaW9uIjp7ImYzMiI6MC41fSwic3JjX2JyZWF0aCI6eyJmMzIiOjAuMX0sInNyY19yb3VnaCI6eyJmMzIiOjAuMX0sInNwX3NwZWVkIjp7ImYzMiI6MC45NX0sInNwX2V4cHIiOnsiZjMyIjoxLjF9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC42fSwic3Bfd29yZCI6eyJzdHJpbmciOiJub19uaWluIn19LCJmaWVsZHMiOnt9fQ==",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 62, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 384, length: 96, key: 60, velocity: 0.9),
+                        (start: 1440, length: 96, key: 60, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 4,
+            name: "Grump: Hmph!",
+            source: Instrument((
+                id: 4,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 395,
+                    crc32: 1311834759,
+                    data: "gwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjotMC41fSwiY2hfZGVwdGgiOnsiZjMyIjowLjN9LCJjaF9hZ2UiOnsiZjMyIjowLjJ9LCJjaF9tb29kIjp7InN0cmluZyI6ImdydW1weSJ9LCJjaF9hbW91bnQiOnsiZjMyIjoxLjB9LCJzcmNfdGVuc2lvbiI6eyJmMzIiOjAuNTV9LCJzcmNfYnJlYXRoIjp7ImYzMiI6MC4xfSwic3JjX3JvdWdoIjp7ImYzMiI6MC4yfSwic3JjX2NyZWFrIjp7ImYzMiI6MC4xfSwic3Bfc3BlZWQiOnsiZjMyIjowLjk1fSwic3BfZXhwciI6eyJmMzIiOjAuOH0sInNwX2luZmwiOnsiZjMyIjotMC4zfSwic3BfY2xhcml0eSI6eyJmMzIiOjAuNn0sInNwX3dvcmQiOnsic3RyaW5nIjoiaG1waCJ9fSwiZmllbGRzIjp7fX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: 3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 57, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 288, length: 96, key: 58, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 5,
+            name: "Giant: Oho!",
+            source: Instrument((
+                id: 5,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 348,
+                    crc32: 1091781162,
+                    data: "VAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjotMC42fSwiY2hfZGVwdGgiOnsiZjMyIjoxLjB9LCJjaF9hZ2UiOnsiZjMyIjowLjB9LCJjaF9tb29kIjp7InN0cmluZyI6Im5ldXRyYWwifSwic3JjX3BpdGNoIjp7ImYzMiI6LTUuMH0sInNyY190ZW5zaW9uIjp7ImYzMiI6MC42fSwic3JjX2JyZWF0aCI6eyJmMzIiOjAuMX0sInNyY19yb3VnaCI6eyJmMzIiOjAuMTV9LCJzcF9zcGVlZCI6eyJmMzIiOjAuN30sInNwX2V4cHIiOnsiZjMyIjowLjd9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC42fSwic3Bfd29yZCI6eyJzdHJpbmciOiJvaG8ifX0sImZpZWxkcyI6e319",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 55, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 672, length: 96, key: 57, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 6,
+            name: "Imp: Hups!",
+            source: Instrument((
+                id: 6,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 445,
+                    crc32: 801076252,
+                    data: "tQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjN9LCJjaF9kZXB0aCI6eyJmMzIiOi0wLjl9LCJjaF9hZ2UiOnsiZjMyIjotMC4zfSwiY2hfbW9vZCI6eyJzdHJpbmciOiJleGNpdGVkIn0sImNoX2Ftb3VudCI6eyJmMzIiOjAuNn0sInNyY19waXRjaCI6eyJmMzIiOjMuMH0sInNyY190ZW5zaW9uIjp7ImYzMiI6MC43NX0sInNyY19icmVhdGgiOnsiZjMyIjowLjF9LCJzcmNfcm91Z2giOnsiZjMyIjowLjE1fSwic3JjX25hc2FsIjp7ImYzMiI6MC40fSwic3Bfc3BlZWQiOnsiZjMyIjoxLjV9LCJzcF9leHByIjp7ImYzMiI6MS40fSwic3BfY2xhcml0eSI6eyJmMzIiOjAuOH0sInNwX3ZhcnkiOnsiZjMyIjowLjM1fSwib3V0X2xldmVsIjp7ImYzMiI6Mi4wfSwic3Bfd29yZCI6eyJzdHJpbmciOiJodXBzIn19LCJmaWVsZHMiOnt9fQ==",
+                )),
+            )),
+            effects: [],
+            volume_db: 6.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 67, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 576, length: 96, key: 65, velocity: 0.9),
+                        (start: 1344, length: 96, key: 69, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 7,
+            name: "Shy one: Um…",
+            source: Instrument((
+                id: 7,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 396,
+                    crc32: 3937699568,
+                    data: "hAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjR9LCJjaF9kZXB0aCI6eyJmMzIiOjAuMH0sImNoX2FnZSI6eyJmMzIiOi0wLjR9LCJjaF9tb29kIjp7InN0cmluZyI6Im5lcnZvdXMifSwiY2hfYW1vdW50Ijp7ImYzMiI6MC42fSwic3JjX3RlbnNpb24iOnsiZjMyIjowLjQ1fSwic3JjX2JyZWF0aCI6eyJmMzIiOjAuMjV9LCJzcmNfcm91Z2giOnsiZjMyIjowLjA1fSwic3Bfc3BlZWQiOnsiZjMyIjoxLjA1fSwic3BfZXhwciI6eyJmMzIiOjAuNn0sInNwX2luZmwiOnsiZjMyIjowLjR9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC41NX0sIm91dF9sZXZlbCI6eyJmMzIiOjAuOH0sInNwX3dvcmQiOnsic3RyaW5nIjoidW0ifX0sImZpZWxkcyI6e319",
+                )),
+            )),
+            effects: [],
+            volume_db: 6.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 62, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 768, length: 96, key: 60, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 8,
+            name: "Whisper: Psst",
+            source: Instrument((
+                id: 8,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 347,
+                    crc32: 3572485082,
+                    data: "UwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjB9LCJjaF9kZXB0aCI6eyJmMzIiOjAuMH0sImNoX2FnZSI6eyJmMzIiOjAuMH0sImNoX21vb2QiOnsic3RyaW5nIjoibmV1dHJhbCJ9LCJzcmNfdGVuc2lvbiI6eyJmMzIiOjAuNH0sInNyY19icmVhdGgiOnsiZjMyIjoxLjB9LCJzcmNfcm91Z2giOnsiZjMyIjowLjB9LCJzcF9zcGVlZCI6eyJmMzIiOjAuOTV9LCJzcF9leHByIjp7ImYzMiI6MC42fSwic3BfY2xhcml0eSI6eyJmMzIiOjAuOH0sIm91dF9sZXZlbCI6eyJmMzIiOjEuNn0sInNwX3dvcmQiOnsic3RyaW5nIjoicHNzdCJ9fSwiZmllbGRzIjp7fX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: 6.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 60, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 912, length: 96, key: 60, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 9,
+            name: "Robot: custom text",
+            source: Instrument((
+                id: 9,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 449,
+                    crc32: 1960288050,
+                    data: "uQEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjotMC4zfSwiY2hfZGVwdGgiOnsiZjMyIjowLjB9LCJjaF9hZ2UiOnsiZjMyIjowLjB9LCJjaF9tb29kIjp7InN0cmluZyI6Im5ldXRyYWwifSwiY2hfYW1vdW50Ijp7ImYzMiI6MC4wfSwic3JjX3RlbnNpb24iOnsiZjMyIjowLjd9LCJzcmNfYnJlYXRoIjp7ImYzMiI6MC4wfSwic3JjX3JvdWdoIjp7ImYzMiI6MC4wfSwic3JjX2NyZWFrIjp7ImYzMiI6MC4wfSwic3Bfc3BlZWQiOnsiZjMyIjowLjl9LCJzcF9leHByIjp7ImYzMiI6MC4wfSwic3BfaW5mbCI6eyJmMzIiOjAuMH0sInNwX2NsYXJpdHkiOnsiZjMyIjoxLjB9LCJzcF92YXJ5Ijp7ImYzMiI6MC4wfSwic3Bfd29yZCI6eyJzdHJpbmciOiJjdXN0b20ifX0sImZpZWxkcyI6eyJjdXN0b20td29yZCI6IlwidGVydmUtdHVsb2EuXCIifX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Says it twice",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 96, key: 60, velocity: 0.9),
+                        (start: 192, length: 96, key: 67, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Chatter",
+                    length: 1536,
+                    notes: [
+                        (start: 1008, length: 96, key: 60, velocity: 0.9),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 10,
+            name: "Choir: Aa (held, in tune)",
+            source: Instrument((
+                id: 10,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 471,
+                    crc32: 4159383927,
+                    data: "zwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjN9LCJjaF9kZXB0aCI6eyJmMzIiOjAuMH0sImNoX2FnZSI6eyJmMzIiOjAuMH0sImNoX21vb2QiOnsic3RyaW5nIjoibmV1dHJhbCJ9LCJzcmNfdGVuc2lvbiI6eyJmMzIiOjAuNX0sInNyY19icmVhdGgiOnsiZjMyIjowLjIyfSwic3JjX3JvdWdoIjp7ImYzMiI6MC4wfSwic3BfY2xhcml0eSI6eyJmMzIiOjAuOH0sInNwX3ZhcnkiOnsiZjMyIjowLjN9LCJzcF9ob2xkIjp7ImJvb2wiOnRydWV9LCJwaXRfdHVuZSI6eyJib29sIjp0cnVlfSwidmliX2RlcHRoIjp7ImYzMiI6MjUuMH0sInZpYl9yYXRlIjp7ImYzMiI6NS4yfSwidmliX2RlbGF5Ijp7ImYzMiI6MzAwLjB9LCJvdXRfbGV2ZWwiOnsiZjMyIjowLjV9LCJvdXRfc29sbyI6eyJib29sIjpmYWxzZX0sInNwX3dvcmQiOnsic3RyaW5nIjoiYWgifX0sImZpZWxkcyI6e319",
+                )),
+            )),
+            effects: [],
+            volume_db: 0.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "C, F, G, C",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 360, key: 60, velocity: 0.8),
+                        (start: 0, length: 360, key: 64, velocity: 0.8),
+                        (start: 0, length: 360, key: 67, velocity: 0.8),
+                        (start: 384, length: 360, key: 60, velocity: 0.8),
+                        (start: 384, length: 360, key: 65, velocity: 0.8),
+                        (start: 384, length: 360, key: 69, velocity: 0.8),
+                        (start: 768, length: 360, key: 59, velocity: 0.8),
+                        (start: 768, length: 360, key: 62, velocity: 0.8),
+                        (start: 768, length: 360, key: 67, velocity: 0.8),
+                        (start: 1152, length: 360, key: 60, velocity: 0.8),
+                        (start: 1152, length: 360, key: 64, velocity: 0.8),
+                        (start: 1152, length: 360, key: 67, velocity: 0.8),
+                        (start: 1152, length: 360, key: 72, velocity: 0.8),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+    ],
+    arrangement: [
+        (track: 1, pattern: 1, start: 0, repeats: 1),
+        (track: 1, pattern: 2, start: 3456, repeats: 1),
+        (track: 2, pattern: 1, start: 384, repeats: 1),
+        (track: 2, pattern: 2, start: 3456, repeats: 1),
+        (track: 3, pattern: 1, start: 768, repeats: 1),
+        (track: 3, pattern: 2, start: 3456, repeats: 1),
+        (track: 4, pattern: 1, start: 1152, repeats: 1),
+        (track: 4, pattern: 2, start: 3456, repeats: 1),
+        (track: 5, pattern: 1, start: 1536, repeats: 1),
+        (track: 5, pattern: 2, start: 3456, repeats: 1),
+        (track: 6, pattern: 1, start: 1920, repeats: 1),
+        (track: 6, pattern: 2, start: 3456, repeats: 1),
+        (track: 7, pattern: 1, start: 2304, repeats: 1),
+        (track: 7, pattern: 2, start: 3456, repeats: 1),
+        (track: 8, pattern: 1, start: 2688, repeats: 1),
+        (track: 8, pattern: 2, start: 3456, repeats: 1),
+        (track: 9, pattern: 1, start: 3072, repeats: 1),
+        (track: 9, pattern: 2, start: 3456, repeats: 1),
+        (track: 10, pattern: 1, start: 4992, repeats: 1),
+    ],
+    loop_region: Some((
+        start: 0,
+        end: 6528,
+    )),
+)

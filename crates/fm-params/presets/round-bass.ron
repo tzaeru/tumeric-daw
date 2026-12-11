@@ -1,0 +1,38 @@
+// A round, warm bass for one line at a time: legato with a short glide, so tied notes slide
+// and detached notes pluck again. A1 (1:1, with some feedback for warmth) gives a bright
+// attack that its envelope pulls back to a soft sustain: the pluck. Chain 2 doubles the line
+// an octave down as a pure sine, and a small pitch blip at the start adds punch.
+(
+    format: 1,
+    name: "Round Bass",
+    params: {
+        "vc_mode": "legato",
+        "vc_glide": 60,
+        "pe_amt": 3,
+        "pe_dec": 30,
+        "pe_ch": "1",
+        "c1_car_vel": 0.5,
+        "c1_car_atk": 2,
+        "c1_car_dec": 1500,
+        "c1_car_sus": 0.65,
+        "c1_car_rel": 90,
+        "c1_ma_fb": 0.6,
+        "c1_ma_vel": 0.5,
+        "c1_ma_atk": 0,
+        "c1_ma_dec": 200,
+        "c1_ma_sus": 0.2,
+        "c1_ma_rel": 90,
+        "in_c1_pm": 2.6,
+        "c2_on": true,
+        "c2_car_crs": 0,
+        "c2_car_lvl": 0.55,
+        "c2_car_vel": 0.5,
+        "c2_car_atk": 2,
+        "c2_car_dec": 1500,
+        "c2_car_sus": 0.65,
+        "c2_car_rel": 90,
+        "in_c2_src_a2": false,
+        "mx_c1_lo": 2,
+        "mx_gain": 0.4,
+    },
+)

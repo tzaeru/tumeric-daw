@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" viewBox="0 0 720 260" role="img">
+<title>Cutoff against the cutoff register for the 6581 and the 8580</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="260" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">6581</text>
+<line x1="130" y1="18" x2="148" y2="18" class="line input"/>
+<text x="154" y="22" class="" text-anchor="start">8580</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="158"/></clipPath>
+<line x1="56" y1="58" x2="56" y2="208" class="grid"/>
+<text x="56" y="223" class="muted small" text-anchor="middle">0</text>
+<line x1="137" y1="58" x2="137" y2="208" class="grid"/>
+<text x="137" y="223" class="muted small" text-anchor="middle">256</text>
+<line x1="218.1" y1="58" x2="218.1" y2="208" class="grid"/>
+<text x="218.1" y="223" class="muted small" text-anchor="middle">512</text>
+<line x1="299.1" y1="58" x2="299.1" y2="208" class="grid"/>
+<text x="299.1" y="223" class="muted small" text-anchor="middle">768</text>
+<line x1="380.2" y1="58" x2="380.2" y2="208" class="grid"/>
+<text x="380.2" y="223" class="muted small" text-anchor="middle">1024</text>
+<line x1="461.2" y1="58" x2="461.2" y2="208" class="grid"/>
+<text x="461.2" y="223" class="muted small" text-anchor="middle">1280</text>
+<line x1="542.2" y1="58" x2="542.2" y2="208" class="grid"/>
+<text x="542.2" y="223" class="muted small" text-anchor="middle">1536</text>
+<line x1="623.3" y1="58" x2="623.3" y2="208" class="grid"/>
+<text x="623.3" y="223" class="muted small" text-anchor="middle">1792</text>
+<line x1="704" y1="58" x2="704" y2="208" class="grid"/>
+<text x="704" y="223" class="muted small" text-anchor="middle">2047</text>
+<line x1="56" y1="173.1" x2="704" y2="173.1" class="grid"/>
+<text x="50" y="177.1" class="muted small" text-anchor="end">100</text>
+<line x1="56" y1="123.1" x2="704" y2="123.1" class="grid"/>
+<text x="50" y="127.1" class="muted small" text-anchor="end">1k</text>
+<line x1="56" y1="73.1" x2="704" y2="73.1" class="grid"/>
+<text x="50" y="77.1" class="muted small" text-anchor="end">10k</text>
+<text x="380" y="240" class="muted small" text-anchor="middle">cutoff register</text>
+<text x="56" y="50" class="muted small" text-anchor="start">Hz</text>
+<polyline points="56,155.9 96.5,155 137,153.2 177.5,149.2 197.8,145.2 218,141.9 225.6,138.7 235.7,135 245.8,131.9 258.5,128.5 266.1,124.6 276.2,120.3 286.3,116.7 299,112.9 304.1,110.6 311.7,107.6 324.3,103.4 331.9,101.2 344.6,97.9 362.3,93.8 380,90.4 397.7,87.9 428.1,84.2 461,80.8 499,78.1 542,75.4 623,72 704,70" class="line output" clip-path="url(#clip0)"/>
+<polyline points="56,199.2 58.5,178.8 61.1,168.5 63.6,161.5 66.1,156.2 68.7,152 71.2,148.4 73.7,145.4 76.3,142.7 78.8,140.4 81.3,138.2 86.4,134.5 94,129.8 101.6,126 111.7,121.8 121.8,118.3 134.5,114.5 147.1,111.4 162.3,108.1 180,104.8 200.3,101.5 220.5,98.7 243.3,95.9 268.6,93.2 296.5,90.5 326.8,88 357.2,85.7 392.7,83.3 428.1,81.1 466.1,79 509.1,76.8 600.2,72.9 704,69.1" class="line input" clip-path="url(#clip0)"/>
+</svg>

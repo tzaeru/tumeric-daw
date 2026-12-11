@@ -1,0 +1,13 @@
+[package]
+name = "chip-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "DSP for Tumeric Chip, a C64 SID-style synth. No plugin or GUI dependencies."
+
+[dependencies]
+fx-core = { path = "../fx-core" }
+
+[dev-dependencies]
+analysis.workspace = true

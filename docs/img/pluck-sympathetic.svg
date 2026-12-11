@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="270" viewBox="0 0 720 270" role="img">
+<title>Spectrum of what rings on after a damped G2, with sympathetic strings tuned in fifths from G and without</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="270" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line output"/>
+<text x="80" y="22" class="" text-anchor="start">Amount 100 %</text>
+<line x1="186" y1="18" x2="204" y2="18" class="line input"/>
+<text x="210" y="22" class="" text-anchor="start">Amount 0</text>
+<clipPath id="clip0"><rect x="52" y="54" width="656" height="168"/></clipPath>
+<line x1="101.9" y1="58" x2="101.9" y2="218" class="grid"/>
+<text x="101.9" y="233" class="muted small" text-anchor="middle">G2</text>
+<line x1="258.9" y1="58" x2="258.9" y2="218" class="grid"/>
+<text x="258.9" y="233" class="muted small" text-anchor="middle">G3</text>
+<line x1="350.7" y1="58" x2="350.7" y2="218" class="grid"/>
+<text x="350.7" y="233" class="muted small" text-anchor="middle">D4</text>
+<line x1="415.8" y1="58" x2="415.8" y2="218" class="grid"/>
+<text x="415.8" y="233" class="muted small" text-anchor="middle">G4</text>
+<line x1="507.2" y1="58" x2="507.2" y2="218" class="grid"/>
+<text x="507.2" y="233" class="muted small" text-anchor="middle">D5</text>
+<line x1="572.7" y1="58" x2="572.7" y2="218" class="grid"/>
+<text x="572.7" y="233" class="muted small" text-anchor="middle">G5</text>
+<line x1="664.3" y1="58" x2="664.3" y2="218" class="grid"/>
+<text x="664.3" y="233" class="muted small" text-anchor="middle">D6</text>
+<line x1="56" y1="218" x2="704" y2="218" class="grid"/>
+<text x="50" y="222" class="muted small" text-anchor="end">−120</text>
+<line x1="56" y1="170" x2="704" y2="170" class="grid"/>
+<text x="50" y="174" class="muted small" text-anchor="end">−90</text>
+<line x1="56" y1="122" x2="704" y2="122" class="grid"/>
+<text x="50" y="126" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="74" x2="704" y2="74" class="grid"/>
+<text x="50" y="78" class="muted small" text-anchor="end">−30</text>
+<text x="380" y="250" class="muted small" text-anchor="middle">frequency; G2 is held for 0.5 s and damped in 30 ms, measured 0.2 – 0.8 s later</text>
+<text x="56" y="50" class="muted small" text-anchor="start">level (dBFS)</text>
+<polyline points="56,218 704,218" class="line input" clip-path="url(#clip0)"/>
+<polyline points="56,218 242.3,218 245.5,214.5 247.2,217.4 248.8,208.7 250.4,194.5 253.6,173.5 255.3,161.9 256.9,127.5 258.5,117.7 260.1,121.2 261.7,141.5 263.4,166.5 266.6,200.9 268.2,210.8 271.5,214.4 273.1,217.5 274.7,218 342.7,218 344.4,201.1 347.6,172.2 349.2,129.6 350.8,122.5 352.5,150.1 354.1,187.7 355.7,202.2 357.3,206.8 358.9,218 407.5,218 409.2,216.4 410.8,206.7 414,159.5 415.6,116.8 417.3,141.6 418.9,183.6 420.5,208.9 422.1,211.6 423.7,218 504.7,218 506.4,168.7 508,194.5 509.6,214.2 511.2,218 569.5,218 571.2,198.3 572.8,132 574.4,197.6 576,218 597.1,218 598.7,160.9 600.3,210.4 601.9,218 621.4,218 623,149.6 624.6,212.9 626.2,218 661.9,218 663.5,209.3 665.1,194.4 666.7,218 697.5,218 699.1,185.5 700.8,218 704,218" class="line output" clip-path="url(#clip0)"/>
+</svg>
