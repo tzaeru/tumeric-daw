@@ -182,6 +182,8 @@ just install                            # the plugins into ~/.clap, for other ho
 just                                    # the other recipes
 ```
 
+`examples/` has songs to start from: `simple-example.ron` is the least a song needs, `complex-example.ron` uses nearly everything.
+
 Folders of your own (more plugins, where to install) go in a `tumeric-daw.env`. The top of the [justfile](justfile) says what it takes.
 
 ## Contributions

@@ -1,0 +1,158 @@
+// Simple example: a four-on-the-floor beat and a tune, the least a song needs. AI-made: composed
+// by Claude as an example to start from. Change anything.
+//
+// - Drums: a Tumeric Sampler with four sounds from drums/ beside this song (kick on C2, snare on
+//   D2, closed hi-hat on F#2, open hi-hat on A#2; the two hats cut each other off), through a
+//   Tumeric Reverb (the Cottage Room preset). Two one-bar patterns: the beat, and the beat with
+//   an open hat at its end, which plays every fourth bar.
+// - Melody: a Tumeric Sub (the Lantern Lead preset) playing eight bars in A minor, through a
+//   Tumeric Delay (the Dotted Eighth preset, turned down a little).
+//
+// The eight bars play twice, and the loop is set around the first eight. To make it yours: draw
+// other notes in the Tune pattern, pick another preset on either plugin, or add a track.
+(
+    format_version: 3,
+    name: "Simple example",
+    bpm: 110.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tracks: [
+        (
+            id: 1,
+            name: "Drums",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric-quest.sampler",
+                state: Some((
+                    length: 1594,
+                    crc32: 273678579,
+                    data: "MgYAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6e30sImZpZWxkcyI6eyJraXQiOiJ7XCJ6b25lc1wiOiBbe1wibmFtZVwiOiBcIktpY2tcIiwgXCJmaWxlXCI6IFwiZHJ1bXMva2ljay53YXZcIiwgXCJrZXlfbG9cIjogMzYsIFwia2V5X2hpXCI6IDM2LCBcInJvb3RcIjogMzYsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IDAuMCwgXCJwYW5cIjogMC4wLCBcInN0YXJ0XCI6IDAuMCwgXCJlbmRcIjogbnVsbCwgXCJsb29wXCI6IG51bGwsIFwibW9kZVwiOiBcIm9uZV9zaG90XCIsIFwiYXR0YWNrXCI6IDAuMCwgXCJkZWNheVwiOiAwLjAsIFwic3VzdGFpblwiOiAxLjAsIFwicmVsZWFzZVwiOiAwLjAwNSwgXCJ2ZWxvY2l0eVwiOiAxLjAsIFwiY2hva2VcIjogMCwgXCJzYW1wbGVfYnBtXCI6IG51bGx9LCB7XCJuYW1lXCI6IFwiU25hcmVcIiwgXCJmaWxlXCI6IFwiZHJ1bXMvc25hcmUud2F2XCIsIFwia2V5X2xvXCI6IDM4LCBcImtleV9oaVwiOiAzOCwgXCJyb290XCI6IDM4LCBcInZlbF9sb1wiOiAxLCBcInZlbF9oaVwiOiAxMjcsIFwidHVuZVwiOiAwLjAsIFwiZ2Fpbl9kYlwiOiAtMy4wLCBcInBhblwiOiAwLjAsIFwic3RhcnRcIjogMC4wLCBcImVuZFwiOiBudWxsLCBcImxvb3BcIjogbnVsbCwgXCJtb2RlXCI6IFwib25lX3Nob3RcIiwgXCJhdHRhY2tcIjogMC4wLCBcImRlY2F5XCI6IDAuMCwgXCJzdXN0YWluXCI6IDEuMCwgXCJyZWxlYXNlXCI6IDAuMDA1LCBcInZlbG9jaXR5XCI6IDEuMCwgXCJjaG9rZVwiOiAwLCBcInNhbXBsZV9icG1cIjogbnVsbH0sIHtcIm5hbWVcIjogXCJDbG9zZWQgaGF0XCIsIFwiZmlsZVwiOiBcImRydW1zL2hhdC1jbG9zZWQud2F2XCIsIFwia2V5X2xvXCI6IDQyLCBcImtleV9oaVwiOiA0MiwgXCJyb290XCI6IDQyLCBcInZlbF9sb1wiOiAxLCBcInZlbF9oaVwiOiAxMjcsIFwidHVuZVwiOiAwLjAsIFwiZ2Fpbl9kYlwiOiAtNi4wLCBcInBhblwiOiAwLjAsIFwic3RhcnRcIjogMC4wLCBcImVuZFwiOiBudWxsLCBcImxvb3BcIjogbnVsbCwgXCJtb2RlXCI6IFwib25lX3Nob3RcIiwgXCJhdHRhY2tcIjogMC4wLCBcImRlY2F5XCI6IDAuMCwgXCJzdXN0YWluXCI6IDEuMCwgXCJyZWxlYXNlXCI6IDAuMDA1LCBcInZlbG9jaXR5XCI6IDEuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH0sIHtcIm5hbWVcIjogXCJPcGVuIGhhdFwiLCBcImZpbGVcIjogXCJkcnVtcy9oYXQtb3Blbi53YXZcIiwgXCJrZXlfbG9cIjogNDYsIFwia2V5X2hpXCI6IDQ2LCBcInJvb3RcIjogNDYsIFwidmVsX2xvXCI6IDEsIFwidmVsX2hpXCI6IDEyNywgXCJ0dW5lXCI6IDAuMCwgXCJnYWluX2RiXCI6IC0xMC4wLCBcInBhblwiOiAwLjAsIFwic3RhcnRcIjogMC4wLCBcImVuZFwiOiBudWxsLCBcImxvb3BcIjogbnVsbCwgXCJtb2RlXCI6IFwib25lX3Nob3RcIiwgXCJhdHRhY2tcIjogMC4wLCBcImRlY2F5XCI6IDAuMCwgXCJzdXN0YWluXCI6IDEuMCwgXCJyZWxlYXNlXCI6IDAuMDA1LCBcInZlbG9jaXR5XCI6IDEuMCwgXCJjaG9rZVwiOiAxLCBcInNhbXBsZV9icG1cIjogbnVsbH1dfSJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 2,
+                    plugin_id: "tumeric-quest.fx.reverb",
+                    state: Some((
+                        length: 250,
+                        crc32: 3390727441,
+                        data: "8gAAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJkZWNheSI6eyJmMzIiOjAuN30sInNpemUiOnsiZjMyIjowLjI1fSwicHJlZGVsYXkiOnsiZjMyIjo1LjB9LCJkYW1wIjp7ImYzMiI6NTAwMC4wfSwibG93Y3V0Ijp7ImYzMiI6MTUwLjB9LCJ3aWR0aCI6eyJmMzIiOjAuOH0sIm1peCI6eyJmMzIiOjAuMTh9fSwiZmllbGRzIjp7InByZXNldC1maWxlIjoiXCJcIiIsInByZXNldC1uYW1lIjoiXCJDb3R0YWdlIFJvb21cIiJ9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -7.0,
+            pan: 0.0,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Beat",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 22, key: 36, velocity: 0.9),
+                        (start: 48, length: 22, key: 42, velocity: 0.6),
+                        (start: 96, length: 22, key: 36, velocity: 0.9),
+                        (start: 96, length: 22, key: 38, velocity: 0.85),
+                        (start: 144, length: 22, key: 42, velocity: 0.6),
+                        (start: 192, length: 22, key: 36, velocity: 0.9),
+                        (start: 240, length: 22, key: 42, velocity: 0.6),
+                        (start: 288, length: 22, key: 36, velocity: 0.9),
+                        (start: 288, length: 22, key: 38, velocity: 0.85),
+                        (start: 336, length: 22, key: 42, velocity: 0.6),
+                    ],
+                ),
+                (
+                    id: 2,
+                    name: "Beat with an open hat",
+                    length: 384,
+                    notes: [
+                        (start: 0, length: 22, key: 36, velocity: 0.9),
+                        (start: 48, length: 22, key: 42, velocity: 0.6),
+                        (start: 96, length: 22, key: 36, velocity: 0.9),
+                        (start: 96, length: 22, key: 38, velocity: 0.85),
+                        (start: 144, length: 22, key: 42, velocity: 0.6),
+                        (start: 192, length: 22, key: 36, velocity: 0.9),
+                        (start: 240, length: 22, key: 42, velocity: 0.6),
+                        (start: 288, length: 22, key: 36, velocity: 0.9),
+                        (start: 288, length: 22, key: 38, velocity: 0.85),
+                        (start: 336, length: 46, key: 46, velocity: 0.7),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Melody",
+            source: Instrument((
+                id: 3,
+                plugin_id: "tumeric-quest.sub",
+                state: Some((
+                    length: 883,
+                    crc32: 152667552,
+                    data: "awMAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJ2Y19tb2RlIjp7InN0cmluZyI6ImxlZ2F0byJ9LCJ2Y19nbGlkZSI6eyJmMzIiOjQ1LjB9LCJzcmNfc2F3Ijp7ImYzMiI6MC4wfSwic3JjX3NxciI6eyJmMzIiOjAuOH0sInNyY19wdyI6eyJmMzIiOjAuNH0sInNyY19zdWIiOnsiZjMyIjowLjJ9LCJzcmNfZGV0Ijp7ImYzMiI6Ny4wfSwiZHJ2X2FtdCI6eyJmMzIiOjAuMTV9LCJkcnZfY3VydmUiOnsic3RyaW5nIjoid2FybSJ9LCJocF9jdXQiOnsiZjMyIjo5MC4wfSwibHBfY3V0Ijp7ImYzMiI6MTgwMC4wfSwibHBfcmVzIjp7ImYzMiI6MC4yfSwibHBfa2V5Ijp7ImYzMiI6MC42fSwibHBfZW52Ijp7ImYzMiI6MS41fSwibHBfZGVjIjp7ImYzMiI6MzAwLjB9LCJscF9zdXMiOnsiZjMyIjowLjN9LCJhbXBfYXRrIjp7ImYzMiI6OC4wfSwiYW1wX2RlYyI6eyJmMzIiOjMwMC4wfSwiYW1wX3N1cyI6eyJmMzIiOjAuNzV9LCJhbXBfcmVsIjp7ImYzMiI6MjAwLjB9LCJhbXBfdmVsIjp7ImYzMiI6MC40fSwibGZvMV93YXZlIjp7InN0cmluZyI6InNpbmUifSwibGZvMV9yYXRlIjp7ImYzMiI6NS41fSwibGZvMV9mYWRlIjp7ImYzMiI6NDUwLjB9LCJsZm8xX2RzdF9hIjp7InN0cmluZyI6InBpdGNoIn0sImxmbzFfYW10X2EiOnsiZjMyIjowLjAxfSwibGZvMl93YXZlIjp7InN0cmluZyI6InRyaSJ9LCJsZm8yX3JhdGUiOnsiZjMyIjowLjZ9LCJsZm8yX2tleSI6eyJib29sIjpmYWxzZX0sImxmbzJfZHN0X2EiOnsic3RyaW5nIjoicHcifSwibGZvMl9hbXRfYSI6eyJmMzIiOjAuM30sIm91dF9sZXZlbCI6eyJmMzIiOjAuMjR9fSwiZmllbGRzIjp7InByZXNldC1maWxlIjoiXCJcIiIsInByZXNldC1uYW1lIjoiXCJMYW50ZXJuIExlYWRcIiJ9fQ==",
+                )),
+            )),
+            effects: [
+                (
+                    id: 4,
+                    plugin_id: "tumeric-quest.fx.delay",
+                    state: Some((
+                        length: 304,
+                        crc32: 510050695,
+                        data: "KAEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJzeW5jIjp7ImJvb2wiOnRydWV9LCJncmlkIjp7InN0cmluZyI6IjE2In0sInN0ZXBzX2wiOnsiaTMyIjozfSwic3RlcHNfciI6eyJpMzIiOjN9LCJmZWVkYmFjayI6eyJmMzIiOjAuMzV9LCJwaW5ncG9uZyI6eyJib29sIjp0cnVlfSwibG93Y3V0Ijp7ImYzMiI6MjAwLjB9LCJoaWdoY3V0Ijp7ImYzMiI6NDUwMC4wfSwibWl4Ijp7ImYzMiI6MC4yMn19LCJmaWVsZHMiOnsicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIkRvdHRlZCBFaWdodGhcIiJ9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Tune",
+                    length: 3072,
+                    notes: [
+                        (start: 0, length: 88, key: 69, velocity: 0.8),
+                        (start: 96, length: 88, key: 72, velocity: 0.8),
+                        (start: 192, length: 88, key: 76, velocity: 0.8),
+                        (start: 288, length: 88, key: 72, velocity: 0.8),
+                        (start: 384, length: 88, key: 74, velocity: 0.8),
+                        (start: 480, length: 88, key: 72, velocity: 0.8),
+                        (start: 576, length: 184, key: 69, velocity: 0.8),
+                        (start: 768, length: 88, key: 67, velocity: 0.8),
+                        (start: 864, length: 88, key: 71, velocity: 0.8),
+                        (start: 960, length: 88, key: 74, velocity: 0.8),
+                        (start: 1056, length: 88, key: 71, velocity: 0.8),
+                        (start: 1152, length: 88, key: 72, velocity: 0.8),
+                        (start: 1248, length: 88, key: 71, velocity: 0.8),
+                        (start: 1344, length: 184, key: 67, velocity: 0.8),
+                        (start: 1536, length: 88, key: 69, velocity: 0.8),
+                        (start: 1632, length: 88, key: 72, velocity: 0.8),
+                        (start: 1728, length: 88, key: 76, velocity: 0.8),
+                        (start: 1824, length: 88, key: 72, velocity: 0.8),
+                        (start: 1920, length: 88, key: 77, velocity: 0.8),
+                        (start: 2016, length: 88, key: 76, velocity: 0.8),
+                        (start: 2112, length: 184, key: 72, velocity: 0.8),
+                        (start: 2304, length: 88, key: 74, velocity: 0.8),
+                        (start: 2400, length: 88, key: 72, velocity: 0.8),
+                        (start: 2496, length: 88, key: 71, velocity: 0.8),
+                        (start: 2592, length: 88, key: 67, velocity: 0.8),
+                        (start: 2688, length: 376, key: 69, velocity: 0.8),
+                    ],
+                    highlight: Some((root: 9, kind: scale, name: "Minor")),
+                ),
+            ],
+        ),
+    ],
+    arrangement: [
+        (track: 1, pattern: 1, start: 0, repeats: 3),
+        (track: 2, pattern: 1, start: 0, repeats: 1),
+        (track: 1, pattern: 2, start: 1152, repeats: 1),
+        (track: 1, pattern: 1, start: 1536, repeats: 3),
+        (track: 1, pattern: 2, start: 2688, repeats: 1),
+        (track: 1, pattern: 1, start: 3072, repeats: 3),
+        (track: 2, pattern: 1, start: 3072, repeats: 1),
+        (track: 1, pattern: 2, start: 4224, repeats: 1),
+        (track: 1, pattern: 1, start: 4608, repeats: 3),
+        (track: 1, pattern: 2, start: 5760, repeats: 1),
+    ],
+    loop_region: Some((start: 0, end: 3072)),
+)

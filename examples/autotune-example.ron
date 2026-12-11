@@ -1,0 +1,361 @@
+// Autotune example: a small tune, Tumeric Vox singing words to it through Tumeric Voice, and a
+// vocoder to end with. AI-made: composed by Claude as an example to start from. Change anything.
+//
+// - Bars 1 to 4: the melody alone, a Tumeric FM electric piano (the Tine E-Piano preset) with a
+//   little Chorus. The Reverb on the master bus is on everything.
+// - Bars 5 to 12: the Voice track sings along, an octave below the piano. Tumeric Vox only
+//   speaks here: every one of its notes is middle C, the voice's own speaking pitch, and its
+//   Word is automated, a word a note ("hei, moi, hei, moi, terve, joo, hello, hello, moi", then
+//   "ooh, aa, jei, wau, no niin, joo, hei, moi, hei, moi, moikka"). Hold is on, so a held key
+//   holds the word's vowel. The Tumeric Voice after it does the singing: its Sidechain line
+//   names the Melody track, and it puts the voice on the melody's note at once (the Sing the
+//   Melody preset: Notes 1, Amount 100 %, Reach 12, Attack 0, Smooth 0). Bypass it to hear the
+//   words as spoken. Turn Smooth up for a glide between the notes, or Amount down for a
+//   gentler pull.
+// - Bars 13 to 16: the second line again on another track, vocoded (the Vocoder preset: Vocode
+//   100 %, Amount 0). Its Sidechain line names the Pad track, a Tumeric Hybrid Warm Pad that
+//   has played chords since bar 9: the pad says the words.
+//
+// To change the words, open a voice track's pattern: its Word lane sets what each note says.
+// The melody's notes are what the voice is tuned to, so change the melody and the voice follows.
+(
+    format_version: 3,
+    name: "Autotune example",
+    bpm: 100.0,
+    beats_per_bar: 4,
+    ticks_per_beat: 96,
+    tempo_changes: [],
+    tracks: [
+        (
+            id: 1,
+            name: "Melody (the tuning follows it)",
+            source: Instrument((
+                id: 1,
+                plugin_id: "tumeric-quest.fm-synth",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 918,
+                    crc32: 3163234362,
+                    data: "jgMAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjMV9jYXJfdmVsIjp7ImYzMiI6MC42fSwiYzFfY2FyX2F0ayI6eyJmMzIiOjEuNX0sImMxX2Nhcl9kZWMiOnsiZjMyIjozMjAwLjB9LCJjMV9jYXJfc3VzIjp7ImYzMiI6MC4wfSwiYzFfY2FyX3JlbCI6eyJmMzIiOjM1MC4wfSwiYzFfY2FyX2tyIjp7ImYzMiI6MC4zNX0sImMxX21hX3ZlbCI6eyJmMzIiOjAuOH0sImMxX21hX2F0ayI6eyJmMzIiOjAuMH0sImMxX21hX2RlYyI6eyJmMzIiOjE0MDAuMH0sImMxX21hX3N1cyI6eyJmMzIiOjAuMTV9LCJjMV9tYV9yZWwiOnsiZjMyIjozNTAuMH0sImMxX21hX2tsIjp7ImYzMiI6LTAuMzV9LCJpbl9jMV9wbSI6eyJmMzIiOjEuNn0sImMyX29uIjp7ImJvb2wiOnRydWV9LCJjMl9mdCI6eyJmMzIiOjMuMH0sImMyX2Nhcl9sdmwiOnsiZjMyIjowLjQ1fSwiYzJfY2FyX3ZlbCI6eyJmMzIiOjAuNn0sImMyX2Nhcl9hdGsiOnsiZjMyIjowLjV9LCJjMl9jYXJfZGVjIjp7ImYzMiI6MTYwMC4wfSwiYzJfY2FyX3N1cyI6eyJmMzIiOjAuMH0sImMyX2Nhcl9yZWwiOnsiZjMyIjoyNTAuMH0sImMyX2Nhcl9rciI6eyJmMzIiOjAuMzV9LCJjMl9tYV9jcnMiOnsiaTMyIjoxNH0sImMyX21hX3ZlbCI6eyJmMzIiOjEuMH0sImMyX21hX2F0ayI6eyJmMzIiOjAuMH0sImMyX21hX2RlYyI6eyJmMzIiOjE0MC4wfSwiYzJfbWFfc3VzIjp7ImYzMiI6MC4wfSwiYzJfbWFfcmVsIjp7ImYzMiI6OTAuMH0sImMyX21hX2tsIjp7ImYzMiI6LTAuNX0sImluX2MyX3BtIjp7ImYzMiI6Mi44fSwibXhfYzFfbHZsIjp7ImYzMiI6MC45fSwibXhfYzJfbHZsIjp7ImYzMiI6MC44fSwibXhfZ2FpbiI6eyJmMzIiOjAuOX19LCJmaWVsZHMiOnsicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIlRpbmUgRS1QaWFub1wiIn19",
+                )),
+            )),
+            effects: [
+                (
+                    id: 2,
+                    plugin_id: "tumeric-quest.fx.chorus",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: None,
+                    state: Some((
+                        length: 130,
+                        crc32: 4209187834,
+                        data: "egAAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJyYXRlIjp7ImYzMiI6MC4yNX0sImRlcHRoIjp7ImYzMiI6MC4zfSwiZGVsYXkiOnsiZjMyIjoyMC4wfSwibWl4Ijp7ImYzMiI6MC4yNX19LCJmaWVsZHMiOnt9fQ==",
+                    )),
+                ),
+            ],
+            volume_db: -9.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Phrase 1",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 90, key: 64, velocity: 0.75),
+                        (start: 96, length: 90, key: 67, velocity: 0.75),
+                        (start: 192, length: 90, key: 69, velocity: 0.75),
+                        (start: 288, length: 90, key: 67, velocity: 0.75),
+                        (start: 384, length: 90, key: 64, velocity: 0.75),
+                        (start: 480, length: 90, key: 62, velocity: 0.75),
+                        (start: 576, length: 186, key: 60, velocity: 0.75),
+                        (start: 768, length: 90, key: 62, velocity: 0.75),
+                        (start: 864, length: 90, key: 65, velocity: 0.75),
+                        (start: 960, length: 90, key: 64, velocity: 0.75),
+                        (start: 1056, length: 90, key: 62, velocity: 0.75),
+                        (start: 1152, length: 282, key: 60, velocity: 0.75),
+                    ],
+                    automation: [],
+                ),
+                (
+                    id: 2,
+                    name: "Phrase 2",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 90, key: 64, velocity: 0.75),
+                        (start: 96, length: 90, key: 67, velocity: 0.75),
+                        (start: 192, length: 90, key: 69, velocity: 0.75),
+                        (start: 288, length: 90, key: 72, velocity: 0.75),
+                        (start: 384, length: 90, key: 71, velocity: 0.75),
+                        (start: 480, length: 90, key: 69, velocity: 0.75),
+                        (start: 576, length: 186, key: 67, velocity: 0.75),
+                        (start: 768, length: 90, key: 69, velocity: 0.75),
+                        (start: 864, length: 90, key: 67, velocity: 0.75),
+                        (start: 960, length: 90, key: 64, velocity: 0.75),
+                        (start: 1056, length: 90, key: 62, velocity: 0.75),
+                        (start: 1152, length: 378, key: 60, velocity: 0.75),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 2,
+            name: "Pad (the vocoder speaks with its sound)",
+            source: Instrument((
+                id: 3,
+                plugin_id: "tumeric-quest.hybrid",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 5714,
+                    crc32: 137045205,
+                    data: "ShYAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjMV9maW5lIjp7ImYzMiI6MC4wfSwiYzFfZmx0Ijp7InN0cmluZyI6ImYxIn0sImMxX2ludCI6eyJzdHJpbmciOiJyb290In0sImMxX21vZF9hdGsiOnsiZjMyIjo1LjB9LCJjMV9tb2RfY3JzIjp7ImkzMiI6MX0sImMxX21vZF9kZWMiOnsiZjMyIjoyNTAuMH0sImMxX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmIiOnsiZjMyIjowLjB9LCJjMV9tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMxX21vZF9oeiI6eyJmMzIiOjYuMH0sImMxX21vZF9sdmwiOnsiZjMyIjoxLjB9LCJjMV9tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMV9tb2Rfb24iOnsiYm9vbCI6ZmFsc2V9LCJjMV9tb2RfcmVsIjp7ImYzMiI6MjUwLjB9LCJjMV9tb2Rfc2hwIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3N0ayI6eyJmMzIiOjEuMH0sImMxX21vZF9zdXMiOnsiZjMyIjoxLjB9LCJjMV9tb2RfdmVsIjp7ImYzMiI6MC4wfSwiYzFfbW9kX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjMV9vY3QiOnsiaTMyIjowfSwiYzFfb24iOnsiYm9vbCI6dHJ1ZX0sImMxX29zY19hbSI6eyJmMzIiOjAuMH0sImMxX29zY19hdGsiOnsiZjMyIjo2MC4wfSwiYzFfb3NjX2NycyI6eyJpMzIiOjF9LCJjMV9vc2NfZGVjIjp7ImYzMiI6MjAwMC4wfSwiYzFfb3NjX2RldCI6eyJmMzIiOjAuMH0sImMxX29zY19mYiI6eyJmMzIiOjAuMH0sImMxX29zY19maW5lIjp7ImYzMiI6MC4wfSwiYzFfb3NjX2ZtIjp7ImYzMiI6MC4wfSwiYzFfb3NjX2h6Ijp7ImYzMiI6NDQwLjB9LCJjMV9vc2NfbHZsIjp7ImYzMiI6MC43fSwiYzFfb3NjX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiYzFfb3NjX3BtIjp7ImYzMiI6MS4wfSwiYzFfb3NjX3JlbCI6eyJmMzIiOjMwMC4wfSwiYzFfb3NjX3NocCI6eyJmMzIiOjAuMH0sImMxX29zY19zbSI6eyJmMzIiOjAuMH0sImMxX29zY19zcHJlYWQiOnsiZjMyIjoyOC4wfSwiYzFfb3NjX3NyY19tMSI6eyJib29sIjp0cnVlfSwiYzFfb3NjX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImMxX29zY19zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJjMV9vc2Nfc3VzIjp7ImYzMiI6MC44NX0sImMxX29zY191bmkiOnsiaTMyIjo1fSwiYzFfb3NjX3ZlbCI6eyJmMzIiOjAuM30sImMxX29zY193YXZlIjp7InN0cmluZyI6InNhdyJ9LCJjMV9vc2Nfd2lkdGgiOnsiZjMyIjoxLjB9LCJjMV9wYW4iOnsiZjMyIjowLjB9LCJjMl9maW5lIjp7ImYzMiI6MC4wfSwiYzJfZmx0Ijp7InN0cmluZyI6ImYxIn0sImMyX2ludCI6eyJzdHJpbmciOiJyb290In0sImMyX21vZF9hdGsiOnsiZjMyIjo1LjB9LCJjMl9tb2RfY3JzIjp7ImkzMiI6MX0sImMyX21vZF9kZWMiOnsiZjMyIjoyNTAuMH0sImMyX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjMl9tb2RfZmIiOnsiZjMyIjowLjB9LCJjMl9tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMyX21vZF9oeiI6eyJmMzIiOjYuMH0sImMyX21vZF9sdmwiOnsiZjMyIjoxLjB9LCJjMl9tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMl9tb2Rfb24iOnsiYm9vbCI6ZmFsc2V9LCJjMl9tb2RfcmVsIjp7ImYzMiI6MjUwLjB9LCJjMl9tb2Rfc2hwIjp7ImYzMiI6MC4wfSwiYzJfbW9kX3N0ayI6eyJmMzIiOjEuMH0sImMyX21vZF9zdXMiOnsiZjMyIjoxLjB9LCJjMl9tb2RfdmVsIjp7ImYzMiI6MC4wfSwiYzJfbW9kX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjMl9vY3QiOnsiaTMyIjotMX0sImMyX29uIjp7ImJvb2wiOnRydWV9LCJjMl9vc2NfYW0iOnsiZjMyIjowLjB9LCJjMl9vc2NfYXRrIjp7ImYzMiI6NjAuMH0sImMyX29zY19jcnMiOnsiaTMyIjoxfSwiYzJfb3NjX2RlYyI6eyJmMzIiOjIwMDAuMH0sImMyX29zY19kZXQiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmIiOnsiZjMyIjowLjB9LCJjMl9vc2NfZmluZSI6eyJmMzIiOjAuMH0sImMyX29zY19mbSI6eyJmMzIiOjAuMH0sImMyX29zY19oeiI6eyJmMzIiOjQ0MC4wfSwiYzJfb3NjX2x2bCI6eyJmMzIiOjAuNDV9LCJjMl9vc2NfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjMl9vc2NfcG0iOnsiZjMyIjoxLjB9LCJjMl9vc2NfcmVsIjp7ImYzMiI6MzAwLjB9LCJjMl9vc2Nfc2hwIjp7ImYzMiI6MC4wfSwiYzJfb3NjX3NtIjp7ImYzMiI6MC4wfSwiYzJfb3NjX3NwcmVhZCI6eyJmMzIiOjIwLjB9LCJjMl9vc2Nfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiYzJfb3NjX3NyY19tMiI6eyJib29sIjp0cnVlfSwiYzJfb3NjX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImMyX29zY19zdXMiOnsiZjMyIjowLjg1fSwiYzJfb3NjX3VuaSI6eyJpMzIiOjN9LCJjMl9vc2NfdmVsIjp7ImYzMiI6MC4zfSwiYzJfb3NjX3dhdmUiOnsic3RyaW5nIjoic2F3In0sImMyX29zY193aWR0aCI6eyJmMzIiOjAuNn0sImMyX3BhbiI6eyJmMzIiOjAuMH0sImMzX2ZpbmUiOnsiZjMyIjowLjB9LCJjM19mbHQiOnsic3RyaW5nIjoiZGlyZWN0In0sImMzX2ludCI6eyJzdHJpbmciOiJyb290In0sImMzX21vZF9hdGsiOnsiZjMyIjoxMjAuMH0sImMzX21vZF9jcnMiOnsiaTMyIjoyfSwiYzNfbW9kX2RlYyI6eyJmMzIiOjMwMDAuMH0sImMzX21vZF9kZXQiOnsiZjMyIjowLjB9LCJjM19tb2RfZmIiOnsiZjMyIjowLjB9LCJjM19tb2RfZmluZSI6eyJmMzIiOjAuMH0sImMzX21vZF9oeiI6eyJmMzIiOjYuMH0sImMzX21vZF9sdmwiOnsiZjMyIjowLjh9LCJjM19tb2RfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJjM19tb2Rfb24iOnsiYm9vbCI6dHJ1ZX0sImMzX21vZF9yZWwiOnsiZjMyIjozMDAuMH0sImMzX21vZF9zaHAiOnsiZjMyIjowLjB9LCJjM19tb2Rfc3RrIjp7ImYzMiI6MS4wfSwiYzNfbW9kX3N1cyI6eyJmMzIiOjAuNn0sImMzX21vZF92ZWwiOnsiZjMyIjowLjB9LCJjM19tb2Rfd2F2ZSI6eyJzdHJpbmciOiJzaW5lIn0sImMzX29jdCI6eyJpMzIiOjF9LCJjM19vbiI6eyJib29sIjp0cnVlfSwiYzNfb3NjX2FtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2F0ayI6eyJmMzIiOjEyMC4wfSwiYzNfb3NjX2NycyI6eyJpMzIiOjF9LCJjM19vc2NfZGVjIjp7ImYzMiI6MzAwMC4wfSwiYzNfb3NjX2RldCI6eyJmMzIiOjAuMH0sImMzX29zY19mYiI6eyJmMzIiOjAuMH0sImMzX29zY19maW5lIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2ZtIjp7ImYzMiI6MC4wfSwiYzNfb3NjX2h6Ijp7ImYzMiI6NDQwLjB9LCJjM19vc2NfbHZsIjp7ImYzMiI6MC4zfSwiYzNfb3NjX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiYzNfb3NjX3BtIjp7ImYzMiI6MS4yfSwiYzNfb3NjX3JlbCI6eyJmMzIiOjMwMC4wfSwiYzNfb3NjX3NocCI6eyJmMzIiOjAuMH0sImMzX29zY19zbSI6eyJmMzIiOjAuMH0sImMzX29zY19zcHJlYWQiOnsiZjMyIjoxMC4wfSwiYzNfb3NjX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImMzX29zY19zcmNfbTIiOnsiYm9vbCI6ZmFsc2V9LCJjM19vc2Nfc3JjX20zIjp7ImJvb2wiOnRydWV9LCJjM19vc2Nfc3VzIjp7ImYzMiI6MC43fSwiYzNfb3NjX3VuaSI6eyJpMzIiOjJ9LCJjM19vc2NfdmVsIjp7ImYzMiI6MC4zfSwiYzNfb3NjX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJjM19vc2Nfd2lkdGgiOnsiZjMyIjoxLjB9LCJjM19wYW4iOnsiZjMyIjowLjB9LCJmMV9hdGsiOnsiZjMyIjoxNTAuMH0sImYxX2N1dCI6eyJmMzIiOjIuMH0sImYxX2RlYyI6eyJmMzIiOjI1MDAuMH0sImYxX2RyaXZlIjp7ImYzMiI6MC4wfSwiZjFfZW52Ijp7ImYzMiI6MS41fSwiZjFfaHoiOnsiZjMyIjoyMDAwLjB9LCJmMV9rZXkiOnsiZjMyIjowLjV9LCJmMV9tb2RlIjp7InN0cmluZyI6InJhdGlvIn0sImYxX29uIjp7ImJvb2wiOnRydWV9LCJmMV9yYXRpbyI6eyJmMzIiOjMuMH0sImYxX3JlbCI6eyJmMzIiOjMwMC4wfSwiZjFfcmVzIjp7ImYzMiI6MC4yfSwiZjFfcmVzbSI6eyJmMzIiOjAuMH0sImYxX3Nsb3BlIjp7InN0cmluZyI6IjI0In0sImYxX3NyY19tMSI6eyJib29sIjpmYWxzZX0sImYxX3NyY19tMiI6eyJib29sIjpmYWxzZX0sImYxX3NyY19tMyI6eyJib29sIjpmYWxzZX0sImYxX3N1cyI6eyJmMzIiOjAuNH0sImYxX3R5cGUiOnsic3RyaW5nIjoibHAifSwiZjFfdmVsIjp7ImYzMiI6MC4wfSwiZjJfYXRrIjp7ImYzMiI6MS4wfSwiZjJfY3V0Ijp7ImYzMiI6Mi4wfSwiZjJfZGVjIjp7ImYzMiI6NDAwLjB9LCJmMl9kcml2ZSI6eyJmMzIiOjAuMH0sImYyX2VudiI6eyJmMzIiOjAuMH0sImYyX2h6Ijp7ImYzMiI6MjAwMC4wfSwiZjJfa2V5Ijp7ImYzMiI6MC41fSwiZjJfbW9kZSI6eyJzdHJpbmciOiJyYXRpbyJ9LCJmMl9vbiI6eyJib29sIjp0cnVlfSwiZjJfcmF0aW8iOnsiZjMyIjo4LjB9LCJmMl9yZWwiOnsiZjMyIjozMDAuMH0sImYyX3JlcyI6eyJmMzIiOjAuMX0sImYyX3Jlc20iOnsiZjMyIjowLjB9LCJmMl9zbG9wZSI6eyJzdHJpbmciOiIyNCJ9LCJmMl9zcmNfbTEiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zcmNfbTIiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zcmNfbTMiOnsiYm9vbCI6ZmFsc2V9LCJmMl9zdXMiOnsiZjMyIjowLjB9LCJmMl90eXBlIjp7InN0cmluZyI6ImxwIn0sImYyX3ZlbCI6eyJmMzIiOjAuMH0sImYzX2F0ayI6eyJmMzIiOjEuMH0sImYzX2N1dCI6eyJmMzIiOjIuMH0sImYzX2RlYyI6eyJmMzIiOjQwMC4wfSwiZjNfZHJpdmUiOnsiZjMyIjowLjB9LCJmM19lbnYiOnsiZjMyIjowLjB9LCJmM19oeiI6eyJmMzIiOjIwMDAuMH0sImYzX2tleSI6eyJmMzIiOjAuNX0sImYzX21vZGUiOnsic3RyaW5nIjoicmF0aW8ifSwiZjNfb24iOnsiYm9vbCI6dHJ1ZX0sImYzX3JhdGlvIjp7ImYzMiI6OC4wfSwiZjNfcmVsIjp7ImYzMiI6MzAwLjB9LCJmM19yZXMiOnsiZjMyIjowLjF9LCJmM19yZXNtIjp7ImYzMiI6MC4wfSwiZjNfc2xvcGUiOnsic3RyaW5nIjoiMjQifSwiZjNfc3JjX20xIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3JjX20yIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3JjX20zIjp7ImJvb2wiOmZhbHNlfSwiZjNfc3VzIjp7ImYzMiI6MC4wfSwiZjNfdHlwZSI6eyJzdHJpbmciOiJscCJ9LCJmM192ZWwiOnsiZjMyIjowLjB9LCJsZm9fYW1wIjp7ImYzMiI6MC4wfSwibGZvX2NoIjp7InN0cmluZyI6IjEifSwibGZvX2N1dCI6eyJmMzIiOjAuNX0sImxmb19kaXYiOnsic3RyaW5nIjoiNCJ9LCJsZm9fZGx5Ijp7ImYzMiI6MC4wfSwibGZvX2ZhZGUiOnsiZjMyIjowLjB9LCJsZm9faWR4Ijp7ImYzMiI6MC4wfSwibGZvX3BpdGNoIjp7ImYzMiI6MC4wfSwibGZvX3JhdGUiOnsiZjMyIjowLjI1fSwibGZvX3JldHJpZyI6eyJib29sIjpmYWxzZX0sImxmb19zeW5jIjp7ImJvb2wiOmZhbHNlfSwibGZvX3dhdmUiOnsic3RyaW5nIjoic2luZSJ9LCJvdXRfZ2FpbiI6eyJmMzIiOjAuMn0sInBlX2FtdCI6eyJmMzIiOjAuMH0sInBlX2F0ayI6eyJmMzIiOjAuMH0sInBlX2NoIjp7InN0cmluZyI6ImFsbCJ9LCJwZV9kZWMiOnsiZjMyIjoyMDAuMH0sInN0a18xZnJvbTIiOnsiYm9vbCI6ZmFsc2V9LCJzdGtfMWZyb20zIjp7ImJvb2wiOmZhbHNlfSwic3RrXzJmcm9tMSI6eyJib29sIjpmYWxzZX0sInN0a18yZnJvbTMiOnsiYm9vbCI6ZmFsc2V9LCJzdGtfM2Zyb20xIjp7ImJvb2wiOmZhbHNlfSwic3RrXzNmcm9tMiI6eyJib29sIjpmYWxzZX0sInZjX2dsaWRlIjp7ImYzMiI6MC4wfSwidmNfbW9kZSI6eyJzdHJpbmciOiJwb2x5In19LCJmaWVsZHMiOnsicHJlc2V0LWZpbGUiOiJcIlwiIiwicHJlc2V0LW5hbWUiOiJcIldhcm0gUGFkXCIifX0=",
+                )),
+            )),
+            effects: [],
+            volume_db: -11.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "C, G, F G, C",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 378, key: 48, velocity: 0.6),
+                        (start: 0, length: 378, key: 55, velocity: 0.6),
+                        (start: 0, length: 378, key: 60, velocity: 0.6),
+                        (start: 0, length: 378, key: 64, velocity: 0.6),
+                        (start: 384, length: 378, key: 47, velocity: 0.6),
+                        (start: 384, length: 378, key: 55, velocity: 0.6),
+                        (start: 384, length: 378, key: 59, velocity: 0.6),
+                        (start: 384, length: 378, key: 62, velocity: 0.6),
+                        (start: 768, length: 186, key: 45, velocity: 0.6),
+                        (start: 768, length: 186, key: 53, velocity: 0.6),
+                        (start: 768, length: 186, key: 57, velocity: 0.6),
+                        (start: 768, length: 186, key: 60, velocity: 0.6),
+                        (start: 960, length: 186, key: 47, velocity: 0.6),
+                        (start: 960, length: 186, key: 55, velocity: 0.6),
+                        (start: 960, length: 186, key: 59, velocity: 0.6),
+                        (start: 960, length: 186, key: 62, velocity: 0.6),
+                        (start: 1152, length: 378, key: 48, velocity: 0.6),
+                        (start: 1152, length: 378, key: 55, velocity: 0.6),
+                        (start: 1152, length: 378, key: 60, velocity: 0.6),
+                        (start: 1152, length: 378, key: 64, velocity: 0.6),
+                    ],
+                    automation: [],
+                ),
+            ],
+        ),
+        (
+            id: 3,
+            name: "Voice, sung to the melody",
+            source: Instrument((
+                id: 4,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 395,
+                    crc32: 1421072388,
+                    data: "gwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjc1fSwiY2hfZGVwdGgiOnsiZjMyIjowLjE1fSwiY2hfYWdlIjp7ImYzMiI6MC4wfSwiY2hfbW9vZCI6eyJzdHJpbmciOiJoYXBweSJ9LCJjaF9hbW91bnQiOnsiZjMyIjowLjN9LCJzcmNfdGVuc2lvbiI6eyJmMzIiOjAuNDV9LCJzcmNfYnJlYXRoIjp7ImYzMiI6MC4xOH0sInNyY19yb3VnaCI6eyJmMzIiOjAuMDV9LCJzcF9zcGVlZCI6eyJmMzIiOjEuMH0sInNwX2V4cHIiOnsiZjMyIjowLjV9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC44NX0sInNwX3ZhcnkiOnsiZjMyIjowLjB9LCJzcF9ob2xkIjp7ImJvb2wiOnRydWV9LCJzcF93b3JkIjp7InN0cmluZyI6ImhleSJ9fSwiZmllbGRzIjp7fX0=",
+                )),
+            )),
+            effects: [
+                (
+                    id: 5,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((track: 1)),
+                    state: Some((
+                        length: 248,
+                        crc32: 1027182141,
+                        data: "8AAAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJ0dW5lX3RvIjp7InN0cmluZyI6InNpZGVjaGFpbiJ9LCJub3RlcyI6eyJpMzIiOjF9LCJhbW91bnQiOnsiZjMyIjoxLjB9LCJyZWFjaCI6eyJmMzIiOjEyLjB9LCJhdHRhY2siOnsiZjMyIjowLjB9LCJzbW9vdGgiOnsiZjMyIjowLjB9LCJyZWxlYXNlIjp7ImYzMiI6MTAwLjB9LCJ2b2NvZGUiOnsiZjMyIjowLjB9LCJtaXgiOnsiZjMyIjoxLjB9fSwiZmllbGRzIjp7fX0=",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Hei, moi",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 81, key: 60, velocity: 0.9),
+                        (start: 96, length: 81, key: 60, velocity: 0.9),
+                        (start: 192, length: 81, key: 60, velocity: 0.9),
+                        (start: 288, length: 81, key: 60, velocity: 0.9),
+                        (start: 384, length: 72, key: 60, velocity: 0.9),
+                        (start: 576, length: 172, key: 60, velocity: 0.9),
+                        (start: 768, length: 168, key: 60, velocity: 0.9),
+                        (start: 960, length: 168, key: 60, velocity: 0.9),
+                        (start: 1152, length: 259, key: 60, velocity: 0.9),
+                    ],
+                    automation: [
+                        (
+                            // Word: hei!, moi!, hei!, moi!, terve, joo, h@lOu, h@lOu, moi!
+                            target: (slot: 4, param_id: 134079404),
+                            points: [
+                                (tick: 0, value: 2.0),
+                                (tick: 96, value: 36.0),
+                                (tick: 192, value: 2.0),
+                                (tick: 288, value: 36.0),
+                                (tick: 384, value: 38.0),
+                                (tick: 576, value: 42.0),
+                                (tick: 768, value: 3.0),
+                                (tick: 960, value: 3.0),
+                                (tick: 1152, value: 36.0),
+                            ],
+                        ),
+                    ],
+                ),
+                (
+                    id: 2,
+                    name: "Ooh, aa",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 81, key: 60, velocity: 0.9),
+                        (start: 96, length: 81, key: 60, velocity: 0.9),
+                        (start: 192, length: 81, key: 60, velocity: 0.9),
+                        (start: 288, length: 81, key: 60, velocity: 0.9),
+                        (start: 384, length: 72, key: 60, velocity: 0.9),
+                        (start: 576, length: 172, key: 60, velocity: 0.9),
+                        (start: 768, length: 81, key: 60, velocity: 0.9),
+                        (start: 864, length: 81, key: 60, velocity: 0.9),
+                        (start: 960, length: 81, key: 60, velocity: 0.9),
+                        (start: 1056, length: 81, key: 60, velocity: 0.9),
+                        (start: 1152, length: 124, key: 60, velocity: 0.9),
+                    ],
+                    automation: [
+                        (
+                            // Word: uu~, aa, jei!, wau!, no-niin., joo, hei!, moi!, hei!, moi!, moikka
+                            target: (slot: 4, param_id: 134079404),
+                            points: [
+                                (tick: 0, value: 7.0),
+                                (tick: 96, value: 8.0),
+                                (tick: 192, value: 26.0),
+                                (tick: 288, value: 24.0),
+                                (tick: 384, value: 39.0),
+                                (tick: 576, value: 42.0),
+                                (tick: 768, value: 2.0),
+                                (tick: 864, value: 36.0),
+                                (tick: 960, value: 2.0),
+                                (tick: 1056, value: 36.0),
+                                (tick: 1152, value: 37.0),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+        (
+            id: 4,
+            name: "Voice, vocoded with the pad",
+            source: Instrument((
+                id: 6,
+                plugin_id: "tumeric-quest.vox",
+                bundle: None,
+                bypass: false,
+                state: Some((
+                    length: 395,
+                    crc32: 1421072388,
+                    data: "gwEAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJjaF9nZW5kZXIiOnsiZjMyIjowLjc1fSwiY2hfZGVwdGgiOnsiZjMyIjowLjE1fSwiY2hfYWdlIjp7ImYzMiI6MC4wfSwiY2hfbW9vZCI6eyJzdHJpbmciOiJoYXBweSJ9LCJjaF9hbW91bnQiOnsiZjMyIjowLjN9LCJzcmNfdGVuc2lvbiI6eyJmMzIiOjAuNDV9LCJzcmNfYnJlYXRoIjp7ImYzMiI6MC4xOH0sInNyY19yb3VnaCI6eyJmMzIiOjAuMDV9LCJzcF9zcGVlZCI6eyJmMzIiOjEuMH0sInNwX2V4cHIiOnsiZjMyIjowLjV9LCJzcF9jbGFyaXR5Ijp7ImYzMiI6MC44NX0sInNwX3ZhcnkiOnsiZjMyIjowLjB9LCJzcF9ob2xkIjp7ImJvb2wiOnRydWV9LCJzcF93b3JkIjp7InN0cmluZyI6ImhleSJ9fSwiZmllbGRzIjp7fX0=",
+                )),
+            )),
+            effects: [
+                (
+                    id: 7,
+                    plugin_id: "tumeric-quest.fx.voice",
+                    bundle: None,
+                    bypass: false,
+                    sidechain: Some((track: 2)),
+                    state: Some((
+                        length: 110,
+                        crc32: 143185419,
+                        data: "ZgAAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJhbW91bnQiOnsiZjMyIjowLjB9LCJ2b2NvZGUiOnsiZjMyIjoxLjB9LCJtaXgiOnsiZjMyIjoxLjB9fSwiZmllbGRzIjp7fX0=",
+                    )),
+                ),
+            ],
+            volume_db: -3.0,
+            pan: 0.0,
+            mute: false,
+            solo: false,
+            patterns: [
+                (
+                    id: 1,
+                    name: "Ooh, aa",
+                    length: 1536,
+                    notes: [
+                        (start: 0, length: 81, key: 60, velocity: 0.9),
+                        (start: 96, length: 81, key: 60, velocity: 0.9),
+                        (start: 192, length: 81, key: 60, velocity: 0.9),
+                        (start: 288, length: 81, key: 60, velocity: 0.9),
+                        (start: 384, length: 72, key: 60, velocity: 0.9),
+                        (start: 576, length: 172, key: 60, velocity: 0.9),
+                        (start: 768, length: 81, key: 60, velocity: 0.9),
+                        (start: 864, length: 81, key: 60, velocity: 0.9),
+                        (start: 960, length: 81, key: 60, velocity: 0.9),
+                        (start: 1056, length: 81, key: 60, velocity: 0.9),
+                        (start: 1152, length: 124, key: 60, velocity: 0.9),
+                    ],
+                    automation: [
+                        (
+                            // Word: uu~, aa, jei!, wau!, no-niin., joo, hei!, moi!, hei!, moi!, moikka
+                            target: (slot: 6, param_id: 134079404),
+                            points: [
+                                (tick: 0, value: 7.0),
+                                (tick: 96, value: 8.0),
+                                (tick: 192, value: 26.0),
+                                (tick: 288, value: 24.0),
+                                (tick: 384, value: 39.0),
+                                (tick: 576, value: 42.0),
+                                (tick: 768, value: 2.0),
+                                (tick: 864, value: 36.0),
+                                (tick: 960, value: 2.0),
+                                (tick: 1056, value: 36.0),
+                                (tick: 1152, value: 37.0),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        ),
+    ],
+    master: (
+        effects: [
+            (
+                id: 8,
+                plugin_id: "tumeric-quest.fx.reverb",
+                bundle: None,
+                bypass: false,
+                sidechain: None,
+                state: Some((
+                    length: 177,
+                    crc32: 2798337012,
+                    data: "qQAAAAAAAAB7InZlcnNpb24iOiIwLjEuMCIsInBhcmFtcyI6eyJkZWNheSI6eyJmMzIiOjEuOH0sInNpemUiOnsiZjMyIjowLjZ9LCJwcmVkZWxheSI6eyJmMzIiOjIwLjB9LCJkYW1wIjp7ImYzMiI6NTAwMC4wfSwibG93Y3V0Ijp7ImYzMiI6MTgwLjB9LCJtaXgiOnsiZjMyIjowLjE2fX0sImZpZWxkcyI6e319",
+                )),
+            ),
+        ],
+        volume_db: 3.0,
+    ),
+    arrangement: [
+        (track: 1, pattern: 1, start: 0, repeats: 2),
+        (track: 1, pattern: 2, start: 3072, repeats: 2),
+        (track: 3, pattern: 1, start: 1536, repeats: 1),
+        (track: 3, pattern: 2, start: 3072, repeats: 1),
+        (track: 2, pattern: 1, start: 3072, repeats: 2),
+        (track: 4, pattern: 1, start: 4608, repeats: 1),
+    ],
+    loop_region: Some((
+        start: 0,
+        end: 6144,
+    )),
+)

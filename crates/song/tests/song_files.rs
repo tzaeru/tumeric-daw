@@ -143,6 +143,22 @@ fn older_songs_and_the_documented_examples_load_unchanged() {
         "the bass's ducker and the pad's compressor"
     );
     assert_eq!(song.render_order()[0], kick, "the kick renders first");
+
+    // Every example song loads with its plugin states whole.
+    let examples = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples");
+    let mut loaded = 0;
+    for entry in std::fs::read_dir(examples).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "ron") {
+            let song = Song::from_ron(&std::fs::read_to_string(&path).unwrap())
+                .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+            for slot in song.all_slots() {
+                assert_eq!(slot.state_problem(), None, "{}", path.display());
+            }
+            loaded += 1;
+        }
+    }
+    assert!(loaded >= 6, "{loaded} example songs");
 }
 
 #[test]

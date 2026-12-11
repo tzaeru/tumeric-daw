@@ -3,6 +3,7 @@
 *.wav
 !**/tests/fixtures/*.wav
 !/examples/samples/*.wav
+!/examples/drums/*.wav
 **/*.rs.bk
 rustc-ice-*.txt
 /tumeric-daw.env
