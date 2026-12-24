@@ -5,6 +5,7 @@
 //! named components. Add a component by writing a module with a `generate` function and listing
 //! it in `COMPONENTS`.
 
+mod acid_synth;
 mod bit_sfx;
 mod chart;
 mod chip_synth;
@@ -32,6 +33,7 @@ use output::Output;
 type Generator = fn(&Output) -> std::io::Result<()>;
 
 const COMPONENTS: &[(&str, Generator)] = &[
+    ("acid-synth", acid_synth::generate),
     ("bit-sfx", bit_sfx::generate),
     ("chip-synth", chip_synth::generate),
     ("effects", effects::generate),

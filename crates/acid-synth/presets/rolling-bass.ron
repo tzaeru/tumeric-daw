@@ -1,0 +1,16 @@
+// The psytrance bass between the kicks: a very short envelope, little resonance and a touch of
+// drive for the click. Play 16ths, all but the first of each beat.
+(
+    format: 1,
+    name: "Rolling Bass",
+    params: {
+        "cut": 240,
+        "res": 0.3,
+        "env": 0.75,
+        "dec": 75,
+        "acc": 0.3,
+        "vol": 0.95,
+        "drv_amt": 0.25,
+        "drv_tone": 5000,
+    },
+)

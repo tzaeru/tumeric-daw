@@ -1,0 +1,18 @@
+// All the way up: full resonance into heavy drive, harder still on accents. The low end stays,
+// as the drive leaves it alone.
+(
+    format: 1,
+    name: "Screamer",
+    params: {
+        "cut": 700,
+        "res": 1,
+        "env": 0.6,
+        "dec": 380,
+        "acc": 0.9,
+        "vol": 0.65,
+        "fol_cut": 0.4,
+        "drv_amt": 0.8,
+        "drv_tone": 5200,
+        "drv_acc": 0.7,
+    },
+)

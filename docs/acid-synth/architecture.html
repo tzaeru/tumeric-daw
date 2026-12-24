@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Acid code architecture · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Acid pages">
+    <span class="component">Tumeric Acid</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html" aria-current="page">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Acid: code architecture</h1>
+
+<p class="lede">Where the code lives and how to change it. The algorithms are in <a href="technical.html">How it works</a>; the request and the design decisions are in <a href="../../specs/acid-synth.md"><code>specs/acid-synth.md</code></a>.</p>
+
+<h2 id="crates">Crates</h2>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td><code>crates/acid-core</code></td><td>All DSP, plain Rust. Uses fm-core's held-key stack, tuning and hash (<code>fm_core::parts</code>) and fx-core's one-pole and <code>Decimator</code>.</td></tr>
+    <tr><td><code>crates/acid-synth</code></td><td>The nih-plug CLAP wrapper, the parameters, the factory presets and the editor on <a href="../plugin-ui.html">plugin-ui</a>. It re-exports <code>acid_core</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="api">acid-core API</h2>
+
+<pre><code>let mut synth = Synth::new(sample_rate);  // starts on the init patch, Patch::default
+synth.set_patch(&amp;patch);                  // every block; values glide
+synth.set_transport(bpm, Some(beats));    // every block; None while the song stands still
+synth.note_on(key, velocity);             // key 0..127, velocity 0..1 (0 = note-off)
+synth.note_off(key);
+synth.sustain_pedal(down);
+synth.pitch_bend(amount);                 // -1..1 of two semitones
+synth.release_all();
+synth.render(&amp;mut left, &amp;mut right);      // overwrites; split blocks at event times
+synth.reset();                            // silence now, next patch without gliding
+synth.is_active();
+
+acid_core::envelope_range(&amp;patch);        // the cutoff closed and open, for drawing
+acid_core::filter::response_db(cutoff_hz, resonance, hz);
+acid_core::mutate::throw(&amp;mutate_patch, beats);  // what the dice do to a note there
+Shape::at(beats, length);                 // a motion's level, 0..1</code></pre>
+
+<h2 id="modules">Modules</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>acid-core</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>patch.rs</code>, <code>limits.rs</code></td><td>The settings as plain data, the init patch, and their ranges</td></tr>
+    <tr><td><code>oscillator.rs</code></td><td>Saw and square</td></tr>
+    <tr><td><code>filter.rs</code></td><td>The diode ladder and its response for drawing</td></tr>
+    <tr><td><code>motion.rs</code></td><td>The motions' shapes</td></tr>
+    <tr><td><code>mutate.rs</code></td><td>The dice</td></tr>
+    <tr><td><code>synth.rs</code></td><td>Notes, slides, accents, envelopes, the drive, and the signal path; the constants that set the character are at its top</td></tr>
+  </tbody>
+</table></div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>acid-synth</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>lib.rs</code></td><td>The plugin: a patch from the parameters and the song's position each block, split at note events. CLAP id <code>tumeric-quest.acid</code></td></tr>
+    <tr><td><code>params.rs</code></td><td>The parameters and their mapping to a <code>Patch</code></td></tr>
+    <tr><td><code>presets.rs</code></td><td>The factory presets (<code>presets/*.ron</code>) and the user folder</td></tr>
+    <tr><td><code>editor.rs</code></td><td>The window; <code>draw</code> renders it without a host for the tests and the screenshot</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="tests">Tests</h2>
+
+<ul>
+  <li><code>crates/acid-core/tests/synth/</code> plays the synth: the ladder against its curve, tuning and slides, accents, the drive, motions and Follow, Mutate, and extreme settings.</li>
+  <li><code>crates/acid-synth</code> checks the parameter ids and texts, that every factory preset has headroom and ends in silence, and that every parameter has one control and the window fits. <code>ACID_SYNTH_SNAPSHOTS=DIR cargo test -p acid-synth</code> writes pictures of the window.</li>
+</ul>
+
+<h2 id="changes">Making changes</h2>
+
+<ul>
+  <li><strong>Another knob for the motions</strong>: a depth in <code>MotionPatch</code> (and <code>is_still</code> and <code>sanitized</code>), its line in <code>Synth::targets</code>, a parameter in <code>MotionParams</code> and a knob in the editor's <code>motion_section</code>.</li>
+  <li><strong>Another shape or length</strong>: a variant in <code>Shape</code> or in the plugin's <code>Length</code>, with an id of its own.</li>
+  <li><strong>A factory preset</strong>: a file in <code>crates/acid-synth/presets/</code>, listed in <code>presets.rs</code> and in the user guide.</li>
+  <li>Songs and presets store parameter ids: add new ones, never rename them.</li>
+</ul>
+
+</main>
+</body>
+</html>

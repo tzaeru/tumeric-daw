@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" viewBox="0 0 720 250" role="img">
+<title>The filter's response at 800 Hz for three resonances</title>
+<style>
+svg { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; font-size: 12px; }
+.bg { fill: #f2e1c1; }
+.grid { stroke: #cab99d; stroke-width: 1; }
+.axis { stroke: #a28960; stroke-width: 1; }
+.band { fill: #cab99d; fill-opacity: 0.35; }
+text { fill: #3e2616; }
+.muted { fill: #73553d; }
+.title { font-weight: 600; }
+.small { font-size: 11px; }
+.big { font-size: 22px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.thin { stroke-width: 1.25; }
+.ring { stroke: #f2e1c1; stroke-width: 2; }
+.hollow { fill: none; stroke-width: 1.5; }
+.input { stroke: #7a7069; } .input-fill { fill: #7a7069; }
+.output { stroke: #b25826; } .output-fill { fill: #b25826; }
+.ref { stroke: #a28960; }
+.r0 { stroke: #d08646; } .r0-fill { fill: #d08646; }
+.r1 { stroke: #b25826; } .r1-fill { fill: #b25826; }
+.r2 { stroke: #964a22; } .r2-fill { fill: #964a22; }
+.r3 { stroke: #69341b; } .r3-fill { fill: #69341b; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #372318; }
+  .grid { stroke: #5c3a20; }
+  .axis { stroke: #957049; }
+  .band { fill: #704a2a; fill-opacity: 0.25; }
+  text { fill: #f0dcb9; }
+  .muted { fill: #c0a270; }
+  .ring { stroke: #372318; }
+  .input { stroke: #8d847c; } .input-fill { fill: #8d847c; }
+  .output { stroke: #da9b34; } .output-fill { fill: #da9b34; }
+  .ref { stroke: #957049; }
+  .r0 { stroke: #a96125; } .r0-fill { fill: #a96125; }
+  .r1 { stroke: #b8832e; } .r1-fill { fill: #b8832e; }
+  .r2 { stroke: #da9b34; } .r2-fill { fill: #da9b34; }
+  .r3 { stroke: #e7bd76; } .r3-fill { fill: #e7bd76; }
+}
+</style>
+<rect class="bg" width="720" height="250" rx="6"/>
+<line x1="56" y1="18" x2="74" y2="18" class="line r0"/>
+<text x="80" y="22" class="" text-anchor="start">Resonance 0 %</text>
+<line x1="193" y1="18" x2="211" y2="18" class="line r1"/>
+<text x="217" y="22" class="" text-anchor="start">60 %</text>
+<line x1="267" y1="18" x2="285" y2="18" class="line r3"/>
+<text x="291" y="22" class="" text-anchor="start">100 %</text>
+<clipPath id="clip0"><rect x="52" y="38" width="628" height="168"/></clipPath>
+<line x1="200.5" y1="42" x2="200.5" y2="202" class="grid"/>
+<text x="200.5" y="217" class="muted small" text-anchor="middle">100 Hz</text>
+<line x1="407.1" y1="42" x2="407.1" y2="202" class="grid"/>
+<text x="407.1" y="217" class="muted small" text-anchor="middle">1 kHz</text>
+<line x1="613.8" y1="42" x2="613.8" y2="202" class="grid"/>
+<text x="613.8" y="217" class="muted small" text-anchor="middle">10 kHz</text>
+<line x1="56" y1="202" x2="676" y2="202" class="grid"/>
+<text x="50" y="206" class="muted small" text-anchor="end">−60</text>
+<line x1="56" y1="162" x2="676" y2="162" class="grid"/>
+<text x="50" y="166" class="muted small" text-anchor="end">−40</text>
+<line x1="56" y1="122" x2="676" y2="122" class="grid"/>
+<text x="50" y="126" class="muted small" text-anchor="end">−20</text>
+<line x1="56" y1="82" x2="676" y2="82" class="grid"/>
+<text x="50" y="86" class="muted small" text-anchor="end">0</text>
+<line x1="56" y1="42" x2="676" y2="42" class="grid"/>
+<text x="50" y="46" class="muted small" text-anchor="end">+20</text>
+<text x="366" y="234" class="muted small" text-anchor="middle">frequency</text>
+<polyline points="56,82.5 101.5,83.2 120.1,83.8 136.6,84.5 153.1,85.4 167.6,86.5 184.1,87.9 198.6,89.4 215.1,91.5 231.7,93.8 248.2,96.5 264.7,99.4 281.3,102.6 297.8,106 314.3,109.8 328.8,113.4 343.3,117.2 355.7,120.8 368.1,124.7 380.5,128.9 392.9,133.4 403.2,137.4 415.6,142.6 425.9,147.2 436.3,152.1 446.6,157.3 456.9,162.7 469.3,169.7 479.7,175.7 492.1,183.3 504.5,191.3 518.9,200.9 521,202 676,202" class="line r0" clip-path="url(#clip0)"/>
+<polyline points="56,81.4 87,86.4 113.9,90.3 138.7,93.3 161.4,95.6 184.1,97.2 208.9,98.4 235.8,99.1 260.6,99.1 283.3,98.6 301.9,97.6 318.5,96.1 330.9,94.3 341.2,92.2 349.5,89.8 355.7,87.4 359.8,85.5 372.2,78.7 374.3,77.9 376.3,77.6 378.4,77.8 380.5,78.7 382.5,80.1 386.7,83.9 394.9,92.3 401.1,98 409.4,104.8 417.7,110.8 425.9,116.4 434.2,121.6 477.6,147.9 500.3,162.2 512.7,170.4 525.1,178.8 539.6,188.9 556.1,200.8 558.2,202 676,202" class="line r1" clip-path="url(#clip0)"/>
+<polyline points="56,81.7 95.3,88.1 126.3,92.3 140.7,94 155.2,95.5 169.7,96.7 184.1,97.7 200.7,98.6 217.2,99.3 233.7,99.6 252.3,99.8 268.9,99.7 285.4,99.4 299.9,98.8 314.3,97.9 322.6,97.1 330.9,96.1 339.1,94.8 345.3,93.6 351.5,92 357.7,90 361.9,88.3 366,86.2 370.1,83.5 372.2,81.8 374.3,79.9 376.3,77.7 378.4,75 380.5,71.7 382.5,67.6 384.6,62.3 386.7,56.4 388.7,54.9 390.8,60.7 392.9,67.4 394.9,73 397,77.6 399.1,81.5 401.1,84.8 405.3,90.5 409.4,95.3 413.5,99.4 419.7,104.9 428,111.3 440.4,119.8 452.8,127.8 490,150.9 514.8,167.1 537.5,182.8 564.4,202 676,202" class="line r3" clip-path="url(#clip0)"/>
+</svg>

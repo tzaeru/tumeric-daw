@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric Acid user guide · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Acid pages">
+    <span class="component">Tumeric Acid</span>
+    <a href="user-guide.html" aria-current="page">User guide</a>
+    <a href="technical.html">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>Tumeric Acid: user guide</h1>
+
+<p class="lede">A mono acid synth after the Roland TB-303: one oscillator, the diode filter, accents and slides. On top of that the filter can follow the notes and move by itself over the bars, so a psytrance lead needs no automation lanes. <a href="#mutate">Mutate</a> varies the pattern and <a href="#drive">Drive</a> distorts it without losing the bass.</p>
+
+<figure class="screenshot bleed">
+  <a href="../img/acid-synth-editor.png"><img src="../img/acid-synth-editor.png" width="860" height="512" alt="The Tumeric Acid editor with the Psy Lead preset: the preset bar, then Acid and the filter curve, Motion 1 and Motion 2, and Follow, Drive and Mutate."></a>
+  <figcaption>The Psy Lead preset. Motion 1 opens the filter and closes it over 16 bars, Motion 2 repeats every three 16ths.</figcaption>
+</figure>
+
+<h2 id="acid-line">An acid line</h2>
+
+<ol>
+  <li>Load <em>Silver Box</em> and write a bar of 16ths on one or two keys around C2 to C3, with a few octave jumps.</li>
+  <li><strong>Accent</strong>: set some notes to full velocity. Notes at <em>From</em> (90&nbsp;%) or harder are accented; Music Maker's default of 80&nbsp;% is a plain note.</li>
+  <li><strong>Slide</strong>: make a note long enough to overlap the next one. The pitch glides and the envelope does not restart.</li>
+  <li>Turn Cutoff, Resonance, Env Mod and Decay while it loops. That is the instrument.</li>
+  <li>When you like a sweep, let a <a href="#motions">Motion</a> do it.</li>
+</ol>
+
+<h2 id="acid">Acid</h2>
+
+<p>The TB-303's own controls, with wider ranges, and two it did not have: <em>From</em> and <em>Slide</em>. Drag a knob up or down, hold <kbd>Shift</kbd> for fine steps, double-click to reset. Every knob can also be automated from the host.</p>
+
+<ul>
+  <li><strong>Wave</strong>: <em>Saw</em> or <em>Square</em>. The square is wider on low notes, as on the original.</li>
+  <li><strong>Tuning</strong> (±12 semitones).</li>
+  <li><strong>Cutoff</strong> (60&nbsp;Hz – 8&nbsp;kHz, default 500&nbsp;Hz). The original covers about 300&nbsp;Hz to 2.4&nbsp;kHz of this.</li>
+  <li><strong>Resonance</strong> (default 70&nbsp;%). At 100&nbsp;% it stops just short of whistling by itself.</li>
+  <li><strong>Env Mod</strong> (default 50&nbsp;%): how far each note opens the filter, up to 4.5 octaves. Turning it up also lets the filter close further, as on the original.</li>
+  <li><strong>Decay</strong> (30&nbsp;ms – 3&nbsp;s, default 400&nbsp;ms): how fast the filter closes again. Accented notes never take longer than 200&nbsp;ms. The original starts at 200&nbsp;ms; shorter ones are for basses.</li>
+  <li><strong>Accent</strong> (default 60&nbsp;%): how much louder and brighter accented notes are. Accents close to each other climb, each opening the filter further than the last.</li>
+  <li><strong>From</strong> (default 90&nbsp;%): the velocity where accents begin.</li>
+  <li><strong>Slide</strong> (10–500&nbsp;ms, default 60&nbsp;ms): how long a slide takes.</li>
+  <li><strong>Volume</strong> (default 70&nbsp;%).</li>
+</ul>
+
+<figure>
+  <img src="../img/acid-accents.svg" width="720" height="220" alt="Eight 16ths on one key, the third to the sixth accented: those are about twice as tall and spikier.">
+  <figcaption>Eight 16ths on E2 with Accent at 100&nbsp;%, four of them accented.</figcaption>
+</figure>
+
+<p>The <strong>Filter</strong> chart shows the curve where the envelope leaves it (thick) and where it opens to (thin), for a plain note on C3 with the motions at rest.</p>
+
+<p>The synth plays one note at a time; when you let go of a key while holding another, it slides back to that one. The pitch wheel bends two semitones and the sustain pedal works.</p>
+
+<h2 id="follow">Follow</h2>
+
+<p>The notes themselves move the filter. The knobs are right at C3 and velocity 80&nbsp;%; Follow adds to them from there.</p>
+
+<ul>
+  <li><strong>Key ▶ Cut</strong> (−100 to +200&nbsp;%): at +100&nbsp;% the cutoff goes up an octave for each octave you play higher.</li>
+  <li><strong>Key ▶ Res</strong> (±50&nbsp;%): resonance added per octave. A little of it keeps the low notes solid and lets the high ones scream.</li>
+  <li><strong>Vel ▶ Cut</strong> (±3 octaves): how much the velocity opens the filter. With it the velocity lane draws the filter, note by note.</li>
+</ul>
+
+<h2 id="motions">Motion 1 and Motion 2</h2>
+
+<p>Two movements that keep to the song's position: bar 17 always sounds like bar 17, wherever you start playing, and an export matches what you heard. The knobs are where a motion starts; each depth is how far it takes that knob at its top. Depths can be negative, and both motions can move the same knob.</p>
+
+<ul>
+  <li><strong>Shape</strong>: <em>Up &amp; down</em>, <em>Sine</em> (the same, rounded), <em>Climb</em> (up all the way, then straight back), <em>Fall</em> (from the top down) and <em>Random</em> (a new level every round, the same ones each time you play).</li>
+  <li><strong>Length</strong>: from 64 bars down to 1/16. The odd ones, 3/16, 5/16 and 7/16, drift against the beat. A bar is four beats here, whatever the song's time signature.</li>
+  <li><strong>Cutoff</strong> (±5 octaves), <strong>Reso</strong>, <strong>Env Mod</strong>, <strong>Decay</strong> and <strong>Drive</strong> (±100&nbsp;%).</li>
+</ul>
+
+<p>Two that work: a long <em>Climb</em> on everything for the build before a drop, and a 3/16 <em>Fall</em> on the cutoff under a 16-bar <em>Sine</em>. A motion with every depth at 0 is off and dimmed.</p>
+
+<figure>
+  <img src="../img/acid-motion.svg" width="720" height="250" alt="The brightness of one repeated note over 64 bars. Long Climb rises from about 350 Hz to 2.7 kHz over 32 bars, drops and rises again; Psy Lead goes up and down every 16 bars with a faster ripple on top.">
+  <figcaption>The same note on every beat for 64 bars, and how bright it comes out. No automation.</figcaption>
+</figure>
+
+<h2 id="drive">Drive</h2>
+
+<p>Distortion after the filter and the accents, where a guitar pedal would go. It leaves everything below about 140&nbsp;Hz clean, so the line keeps its weight, and it evens the level out as you turn it up.</p>
+
+<ul>
+  <li><strong>Drive</strong> (default 0, off).</li>
+  <li><strong>Tone</strong> (800&nbsp;Hz – 18&nbsp;kHz, default 7&nbsp;kHz) rounds off the fizz.</li>
+  <li><strong>Accent</strong> (default 30&nbsp;%): how much harder accented notes are driven.</li>
+</ul>
+
+<h2 id="mutate">Mutate</h2>
+
+<p>Dice for the pattern. Each 16th of the loop gets its own throw, which can accent the note, slide it into the next one or move it an octave. The throws stay the same every time round and in every export, until you pick other ones. The pattern in the song is not changed.</p>
+
+<ul>
+  <li><strong>Accents</strong>, <strong>Slides</strong> and <strong>Octaves</strong> (default 0): the chance of each. Octaves go up twice as often as down. A slide needs a next note within a 16th.</li>
+  <li><strong>Loop</strong> (1–16 bars, default 2): when the throws repeat.</li>
+  <li><strong>Dice</strong> (0–99): another number is another set of throws. Go through them until one fits.</li>
+</ul>
+
+<p>The strip below shows the throws of the first two bars: accents on top, octaves up or down in the middle and slides at the bottom.</p>
+
+<h2 id="presets">Presets</h2>
+
+<p>The preset bar works as in <a href="../fm-synth/user-guide.html#presets">Tumeric FM</a>. The factory presets:</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td>Silver Box</td><td>The TB-303 as it came. Start here.</td></tr>
+    <tr><td>Rubber Square</td><td>A round square bass that only accents open.</td></tr>
+    <tr><td>Rolling Bass</td><td>The psytrance bass between the kicks: 16ths, all but the first of each beat.</td></tr>
+    <tr><td>Psy Lead</td><td>Driven lead with a 16-bar sweep and a 3/16 ripple.</td></tr>
+    <tr><td>Long Climb</td><td>The build before the drop, 32 bars long.</td></tr>
+    <tr><td>Forest Squelch</td><td>Motions of 5 and 3 16ths against each other.</td></tr>
+    <tr><td>Screamer</td><td>Full resonance into heavy drive.</td></tr>
+    <tr><td>Loaded Dice</td><td>Play one key in 16ths; Mutate makes the line.</td></tr>
+    <tr><td>Talking Notes</td><td>Velocity is the vowel.</td></tr>
+    <tr><td>Hollow Lead</td><td>A clean square for sliding melodies.</td></tr>
+  </tbody>
+</table></div>
+
+<p>Your own are files in <code>$TUMERIC_ACID_PRESETS</code>, or else <code>$XDG_DATA_HOME/tumeric-daw/acid-synth/presets</code>, or else <code>~/.local/share/tumeric-daw/acid-synth/presets</code>, in the <a href="../plugin-ui.html#preset-format">format every Tumeric plugin uses</a>.</p>
+
+<h2 id="ids">Parameter ids</h2>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Section</th><th>Ids</th></tr></thead>
+  <tbody>
+    <tr><td>Acid</td><td><code>wave</code> (<code>saw</code>, <code>square</code>), <code>tune</code>, <code>cut</code>, <code>res</code>, <code>env</code>, <code>dec</code> (ms), <code>acc</code>, <code>acc_at</code>, <code>sld_time</code> (ms), <code>vol</code></td></tr>
+    <tr><td>Follow</td><td><code>fol_cut</code>, <code>fol_res</code>, <code>fol_vel</code></td></tr>
+    <tr><td>Motion 1, 2</td><td><code>m1_shape</code> (<code>tri</code>, <code>sine</code>, <code>up</code>, <code>down</code>, <code>random</code>), <code>m1_len</code> (<code>64bar</code>, <code>32bar</code>, <code>16bar</code>, <code>8bar</code>, <code>4bar</code>, <code>2bar</code>, <code>1bar</code>, <code>2</code>, <code>7_16</code>, <code>3_8</code>, <code>5_16</code>, <code>4</code>, <code>3_16</code>, <code>8</code>, <code>8t</code>, <code>16</code>), <code>m1_cut</code> (octaves), <code>m1_res</code>, <code>m1_env</code>, <code>m1_dec</code>, <code>m1_drv</code>; the same with <code>m2_</code></td></tr>
+    <tr><td>Drive</td><td><code>drv_amt</code>, <code>drv_tone</code>, <code>drv_acc</code></td></tr>
+    <tr><td>Mutate</td><td><code>mut_acc</code>, <code>mut_sld</code>, <code>mut_oct</code>, <code>mut_len</code> (<code>1</code>, <code>2</code>, <code>4</code>, <code>8</code>, <code>16</code>), <code>mut_seed</code></td></tr>
+  </tbody>
+</table></div>
+
+</main>
+</body>
+</html>

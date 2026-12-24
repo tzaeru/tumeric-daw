@@ -22,6 +22,7 @@ audio-out = { path = "crates/audio-out" }
 fx-core = { path = "crates/fx-core" }
 sampler-core = { path = "crates/sampler-core" }
 chip-core = { path = "crates/chip-core" }
+acid-core = { path = "crates/acid-core" }
 la-core = { path = "crates/la-core" }
 hybrid-core = { path = "crates/hybrid-core" }
 sub-core = { path = "crates/sub-core" }

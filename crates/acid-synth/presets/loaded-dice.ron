@@ -1,0 +1,20 @@
+// One note is enough: hold down a run of 16ths on a single key and Mutate makes a line of it, with
+// accents, slides and octaves that come back every two bars. Turn Dice for another line.
+(
+    format: 1,
+    name: "Loaded Dice",
+    params: {
+        "cut": 450,
+        "res": 0.85,
+        "env": 0.55,
+        "dec": 260,
+        "acc": 0.8,
+        "vol": 0.7,
+        "mut_acc": 0.35,
+        "mut_sld": 0.25,
+        "mut_oct": 0.3,
+        "mut_len": "2",
+        "mut_seed": 7,
+        "drv_amt": 0.35,
+    },
+)

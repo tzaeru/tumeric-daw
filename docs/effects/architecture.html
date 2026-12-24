@@ -26,7 +26,7 @@
 
 <div class="table-wrap"><table>
   <tbody>
-    <tr><td><code>crates/fx-core</code></td><td>All DSP: one module per effect and the shared building blocks. Plain Rust with no dependencies; tested offline with <code>crates/analysis</code>. The synths reuse its blocks: FM, Hybrid, Sub, LA, Chip, Pluck and Vox take the SVF, one-pole, smoother, rng, drive curve, EQ or pan law from here. <code>examples/voice.rs</code> (<code>just voice</code>) plays a WAV file through the Voice without a host.</td></tr>
+    <tr><td><code>crates/fx-core</code></td><td>All DSP: one module per effect and the shared building blocks. Plain Rust with no dependencies; tested offline with <code>crates/analysis</code>. The synths reuse its blocks: FM, Hybrid, Sub, LA, Chip, Pluck, Vox and Acid take the SVF, one-pole, smoother, rng, drive curve, decimator, EQ or pan law from here. <code>examples/voice.rs</code> (<code>just voice</code>) plays a WAV file through the Voice without a host.</td></tr>
     <tr><td><code>crates/fx-plugins</code></td><td>One CLAP bundle, <em>Tumeric Effects</em>, one plugin per effect: a generic nih-plug wrapper and editor in <code>framework/</code>, one small module per effect that declares its parameters, layout and presets, and the factory presets in <code>presets/</code>. No DSP.</td></tr>
     <tr><td><code>crates/plugin-ui</code></td><td>Widgets, theme, the preset system and the editor window (<code>editor::create</code>) shared with the other plugins (<a href="../plugin-ui.html">plugin-ui</a>).</td></tr>
     <tr><td><code>crates/docs-gen</code></td><td>Regenerates the charts and every editor screenshot in these docs from the real code (<code>src/effects.rs</code>; the Voice's in <code>src/voice_effect.rs</code>).</td></tr>

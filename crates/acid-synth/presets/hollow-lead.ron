@@ -1,0 +1,20 @@
+// A clean square for long sliding melodies: the filter follows the keys, so high notes stay as
+// bright as low ones, and it breathes over two bars.
+(
+    format: 1,
+    name: "Hollow Lead",
+    params: {
+        "wave": "square",
+        "cut": 900,
+        "res": 0.55,
+        "env": 0.25,
+        "dec": 900,
+        "acc": 0.5,
+        "vol": 0.6,
+        "sld_time": 120,
+        "fol_cut": 1,
+        "m1_shape": "sine",
+        "m1_len": "2bar",
+        "m1_cut": 0.8,
+    },
+)

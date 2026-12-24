@@ -1,0 +1,23 @@
+[package]
+name = "acid-synth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tumeric Acid: a TB-303-style CLAP synth whose knobs move with the song (nih-plug wrapper and egui editor for acid-core)"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# Also export the plugin as VST3, for `just vst3`. nih-plug's VST3 bindings are GPLv3.
+vst3 = ["nih_plug/vst3"]
+
+[dependencies]
+acid-core.workspace = true
+nih_plug.workspace = true
+plugin-ui.workspace = true
+
+[dev-dependencies]
+analysis.workspace = true
+song.workspace = true

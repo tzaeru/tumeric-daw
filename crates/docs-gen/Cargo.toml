@@ -28,5 +28,6 @@ sampler = { path = "../sampler" }
 sampler-core.workspace = true
 song.workspace = true
 sub-synth = { path = "../sub-synth" }
+acid-synth = { path = "../acid-synth" }
 vox-core = { path = "../vox-core" }
 vox-synth = { path = "../vox-synth" }

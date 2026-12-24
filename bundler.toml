@@ -32,3 +32,6 @@ name = "Tumeric Sub"
 
 [vox-synth]
 name = "Tumeric Vox"
+
+[acid-synth]
+name = "Tumeric Acid"

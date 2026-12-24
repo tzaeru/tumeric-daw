@@ -1,0 +1,25 @@
+// Short, wet squelches that never fall on the same place in the bar: two motions of 5 and 3
+// 16ths run against each other and against the beat.
+(
+    format: 1,
+    name: "Forest Squelch",
+    params: {
+        "wave": "square",
+        "cut": 300,
+        "res": 0.92,
+        "env": 0.35,
+        "dec": 110,
+        "acc": 0.6,
+        "vol": 0.7,
+        "sld_time": 90,
+        "m1_shape": "tri",
+        "m1_len": "5_16",
+        "m1_cut": 2.2,
+        "m2_shape": "up",
+        "m2_len": "3_16",
+        "m2_env": 0.4,
+        "m2_dec": 0.3,
+        "drv_amt": 0.3,
+        "drv_tone": 8000,
+    },
+)

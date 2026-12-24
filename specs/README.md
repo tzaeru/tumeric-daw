@@ -11,6 +11,7 @@ What was asked for, kept as written: the requests and design decisions each plug
 | [chip-synth.md](chip-synth.md) | Tumeric Chip |
 | [pluck-synth.md](pluck-synth.md) | Tumeric Pluck |
 | [vox-synth.md](vox-synth.md) | Tumeric Vox |
+| [acid-synth.md](acid-synth.md) | Tumeric Acid |
 | [reverbs.md](reverbs.md) | Vintage Reverb and Ambience in Tumeric Effects |
 | [voice.md](voice.md) | Voice in Tumeric Effects |
 

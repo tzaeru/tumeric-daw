@@ -26,6 +26,7 @@ macro_rules! instruments {
 }
 
 instruments!(
+    acid_synth::acid_core::Synth,
     chip_core::Synth,
     fm_core::Synth,
     hybrid_synth::hybrid_core::Synth,

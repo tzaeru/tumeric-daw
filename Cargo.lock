@@ -132,6 +132,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "acid-core"
+version = "0.1.0"
+dependencies = [
+ "analysis",
+ "fm-core",
+ "fx-core",
+]
+
+[[package]]
+name = "acid-synth"
+version = "0.1.0"
+dependencies = [
+ "acid-core",
+ "analysis",
+ "nih_plug",
+ "plugin-ui",
+ "song",
+]
+
+[[package]]
 name = "addr2line"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1388,6 +1408,7 @@ dependencies = [
 name = "docs-gen"
 version = "0.1.0"
 dependencies = [
+ "acid-synth",
  "analysis",
  "bit-core",
  "bit-sfx",

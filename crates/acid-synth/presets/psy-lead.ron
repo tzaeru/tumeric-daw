@@ -1,0 +1,26 @@
+// A driven acid lead: high notes open the filter and ring more by themselves, Motion 2 leans
+// on every third 16th, and Motion 1 opens it all up and closes it again over 16 bars.
+(
+    format: 1,
+    name: "Psy Lead",
+    params: {
+        "cut": 520,
+        "res": 0.82,
+        "env": 0.5,
+        "dec": 240,
+        "acc": 0.7,
+        "vol": 0.7,
+        "fol_cut": 0.5,
+        "fol_res": 0.12,
+        "m1_shape": "sine",
+        "m1_len": "16bar",
+        "m1_cut": 1.6,
+        "m1_dec": 0.2,
+        "m2_shape": "down",
+        "m2_len": "3_16",
+        "m2_cut": 0.8,
+        "drv_amt": 0.5,
+        "drv_tone": 6500,
+        "drv_acc": 0.5,
+    },
+)

@@ -43,6 +43,7 @@ Builds of the latest commit are on the [releases page](https://github.com/tzaeru
 - Instrument: Tumeric Chip: C64 SID-style synth
 - Instrument: Tumeric Pluck: plucked and struck strings
 - Instrument: Tumeric Vox: voice saying short words
+- Instrument: Tumeric Acid: TB-303-style acid synth
 - Instrument: Tumeric Sampler: drum kits, samples, loops
 - Effect: Tumeric Bit SFX: lo-fi bit-crusher
 - Effect: Tumeric Filter: resonant multi-mode filter
@@ -90,6 +91,10 @@ Builds of the latest commit are on the [releases page](https://github.com/tzaeru
 - Tumeric Vox
 
   ![Tumeric Vox](docs/img/vox-synth-editor.png)
+
+- Tumeric Acid
+
+  ![Tumeric Acid](docs/img/acid-synth-editor.png)
 
 - Tumeric Sampler
 

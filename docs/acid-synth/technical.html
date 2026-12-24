@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Tumeric Acid works · Tumeric DAW</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="../index.html">Tumeric DAW</a>
+  <nav aria-label="Tumeric Acid pages">
+    <span class="component">Tumeric Acid</span>
+    <a href="user-guide.html">User guide</a>
+    <a href="technical.html" aria-current="page">How it works</a>
+    <a href="architecture.html">Code architecture</a>
+  </nav>
+</div></header>
+<main>
+
+<h1>How Tumeric Acid works</h1>
+
+<p class="lede">The DSP is in <code>crates/acid-core</code>. It models what the TB-303's circuit does to a note, not each component. The <a href="user-guide.html">user guide</a> covers the controls.</p>
+
+<h2 id="signal-flow">Signal flow</h2>
+
+<p>Oscillator ▶ high-pass (40&nbsp;Hz) ▶ diode ladder ▶ high-pass (20&nbsp;Hz) ▶ amp and accent ▶ drive ▶ volume. All of it up to the volume runs at four times the sample rate and comes down through fx-core's <code>Decimator</code>. The controls and envelopes run once per sample.</p>
+
+<h2 id="oscillator">Oscillator</h2>
+
+<p>One phase, a saw or a square with PolyBLEP corners. The square's high part is 68&nbsp;% of the cycle on low notes and narrows to 45&nbsp;% going up (50&nbsp;% at C4). The phase is never reset, so no two notes start quite alike.</p>
+
+<h2 id="filter">Filter</h2>
+
+<p>Four capacitors in a chain of diodes. Each stage loads the one before it, so the poles spread out and the slope is softer than a transistor ladder's. The first capacitor is half the size of the others. With the cutoff at 1:</p>
+
+<pre><code>y1' = 2 (u - y1 + y2)      y3' = y2 - 2 y3 + y4
+y2' =    y1 - 2 y2 + y3    y4' = y3 - 2 y4</code></pre>
+
+<p>The phase turns around at √2, where a feedback of 17 would make it oscillate; the Resonance knob ends at 16.7. Cutoff is given as the frequency of that peak. A 60&nbsp;Hz high-pass in the feedback keeps the lows when the resonance is up, and part of the level the feedback takes is given back.</p>
+
+<p>The stages are trapezoidal integrators, solved together with the feedback and its high-pass, so there is no delay in the loop and the cutoff can move every sample. The input difference goes through a <code>tanh</code>, as in the ladder's transistor pair: loud input tames the resonance.</p>
+
+<figure>
+  <img src="../img/acid-filter.svg" width="720" height="250" alt="The response at a cutoff of 800 Hz: a gentle slope at resonance 0, a small peak at 60 %, and a sharp one of about 14 dB at 100 %.">
+  <figcaption>Cutoff at 800&nbsp;Hz, three resonances.</figcaption>
+</figure>
+
+<h2 id="envelopes">Envelopes</h2>
+
+<ul>
+  <li><strong>Filter</strong>: an exponential decay with Decay as its time constant. It moves the cutoff by 4.5 octaves × Env Mod × (envelope − 0.3), so more Env Mod opens the filter further and closes it lower.</li>
+  <li><strong>Amp</strong>: a 3&nbsp;s decay while the note is held and a 4&nbsp;ms fall after it.</li>
+  <li>Both starts are rounded over 1.5&nbsp;ms against clicks.</li>
+</ul>
+
+<h2 id="accent">Accent and slide</h2>
+
+<p>An accented note has its filter decay cut to 200&nbsp;ms at most, and the filter envelope is added to its level (up to 2.2 times as loud). The envelope also charges a capacitor that pushes the cutoff, by up to 2.5 octaves. It charges in 40&nbsp;ms and empties in 160&nbsp;ms, so it is not empty yet when the next accent comes, and a row of accents climbs.</p>
+
+<p>A note that starts while another is held slides: the pitch approaches the new key like a capacitor charging, 98&nbsp;% there after the Slide time, and the envelopes run on.</p>
+
+<h2 id="motion">Follow and Motion</h2>
+
+<p>For every sample the knobs, Follow and both motions are added up (the cutoff in octaves, the decay on the knob's log scale), kept within the knobs' ranges and smoothed over 4&nbsp;ms. Follow reads the sliding pitch, so the filter slides too.</p>
+
+<p>A motion's level is a function of the song's position in beats and nothing else. <em>Random</em> hashes the number of the round. While the host's transport stands still the position runs on at the tempo, so motions can be heard when playing by hand.</p>
+
+<figure>
+  <img src="../img/acid-motion.svg" width="720" height="250" alt="The brightness of one repeated note over 64 bars with Long Climb and Psy Lead.">
+  <figcaption>Measured: the centre of the spectrum between 300&nbsp;Hz and 12&nbsp;kHz for A2 played on each beat.</figcaption>
+</figure>
+
+<h2 id="mutate">Mutate</h2>
+
+<p>When a note starts, its position is rounded to the nearest 16th and taken modulo the loop. That step and the seed are hashed into four numbers from 0 to 1: one against each chance, and one to choose between up (two in three) and down. Raising a chance only adds changes; the ones already there stay.</p>
+
+<p>A mutated slide keeps the note going for up to a 16th after its key is lifted. If a note starts within that, it slides; otherwise the note ends.</p>
+
+<h2 id="drive">Drive</h2>
+
+<p>The signal is split at 140&nbsp;Hz. The part above goes through a gain of 1 to 60 and a <code>tanh</code>, is brought back to an even level and passes two one-pole low-passes at Tone; the part below is added back untouched. The first 5&nbsp;% of the knob fades it in. It comes after the accents, so an accent is distorted more, and <em>Accent</em> raises the gain further.</p>
+
+</main>
+</body>
+</html>

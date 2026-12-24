@@ -1,0 +1,16 @@
+// A round square bass that bounces: the filter is low, the envelope short, and only accents open
+// it. Low notes ring less than high ones, so the bottom stays solid.
+(
+    format: 1,
+    name: "Rubber Square",
+    params: {
+        "wave": "square",
+        "cut": 260,
+        "res": 0.6,
+        "env": 0.45,
+        "dec": 220,
+        "acc": 0.8,
+        "vol": 0.6,
+        "fol_res": 0.15,
+    },
+)

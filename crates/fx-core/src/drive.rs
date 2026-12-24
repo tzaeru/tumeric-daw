@@ -17,6 +17,7 @@ use std::ops::RangeInclusive;
 
 pub use curve::Curve;
 pub use curve::Shaper;
+pub use oversampling::Decimator;
 use oversampling::{DELAY, OVERSAMPLING, Oversampler, Pad};
 
 use crate::effect::{StereoEffect, Transport, clamp, finite};

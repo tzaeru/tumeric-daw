@@ -1,0 +1,22 @@
+// The build before the drop: over 32 bars the filter climbs three octaves, the notes grow longer,
+// the resonance sharper and the drive harder, then all of it falls back at once.
+(
+    format: 1,
+    name: "Long Climb",
+    params: {
+        "cut": 220,
+        "res": 0.6,
+        "env": 0.4,
+        "dec": 140,
+        "acc": 0.65,
+        "vol": 0.85,
+        "m1_shape": "up",
+        "m1_len": "32bar",
+        "m1_cut": 3,
+        "m1_res": 0.35,
+        "m1_dec": 0.35,
+        "m1_drv": 0.4,
+        "drv_amt": 0.2,
+        "drv_acc": 0.4,
+    },
+)

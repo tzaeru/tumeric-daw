@@ -97,6 +97,33 @@ impl Oversampler {
     }
 }
 
+/// Both 2× stages down only, for a synth that makes its signal at four times the rate.
+#[derive(Clone, Copy, Debug)]
+pub struct Decimator {
+    inner: Downsampler,
+    outer: Downsampler,
+}
+
+impl Decimator {
+    pub const FACTOR: usize = OVERSAMPLING as usize;
+
+    /// Designs the filters: too costly for the audio thread.
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
+        Self {
+            inner: Downsampler::new(inner()),
+            outer: Downsampler::new(outer()),
+        }
+    }
+
+    /// One sample from the [`Self::FACTOR`] it is made of, oldest first.
+    #[inline]
+    pub fn process(&mut self, [a, b, c, d]: &[f32; Self::FACTOR]) -> f32 {
+        let halves = [self.inner.process([*a, *b]), self.inner.process([*c, *d])];
+        self.outer.process(halves)
+    }
+}
+
 /// The allpass coefficients of one half-band design.
 #[derive(Clone, Copy, Debug)]
 struct HalfBand {

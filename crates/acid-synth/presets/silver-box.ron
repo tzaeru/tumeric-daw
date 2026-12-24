@@ -1,0 +1,14 @@
+// The TB-303 as it came: a saw, the filter half open, a middling envelope, no drive and nothing
+// that moves by itself. Hit notes hard for accents, overlap them for slides, and turn Cutoff.
+(
+    format: 1,
+    name: "Silver Box",
+    params: {
+        "cut": 420,
+        "res": 0.8,
+        "env": 0.55,
+        "dec": 450,
+        "acc": 0.75,
+        "vol": 0.75,
+    },
+)

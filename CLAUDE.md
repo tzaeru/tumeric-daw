@@ -31,6 +31,7 @@ Each plugin is a plain-Rust DSP crate (`*-core`, testable without a host) and a 
 | Tumeric Chip | `chip-core` | `chip-synth` | C64 SID-style |
 | Tumeric Pluck | `pluck-core` | `pluck-synth` | Waveguide strings |
 | Tumeric Vox | `vox-core` | `vox-synth` | Formant voice saying short words; the custom text is persisted state, not a parameter |
+| Tumeric Acid | `acid-core` | `acid-synth` | Mono TB-303-style synth; its motions and Mutate are functions of the song position, never free-running state |
 | Tumeric Bit SFX | `bit-core` | `bit-sfx` | |
 | Tumeric Effects | `fx-core` | `fx-plugins` | One bundle of many effects; `framework/` declares them and builds their editors. fx-core also holds the shared blocks the synths reuse (SVF, one-pole, smoother, rng, drive shaper, EQ…). Tumeric Voice (`fx_core::voice`) is a voice changer, tuner (gentle to hard, to a sidechain's notes or a key) and vocoder; `just voice` runs a WAV through it |
 | Tumeric Sampler | `sampler-core` | `sampler` | Kits are JSON; no `presets/` |

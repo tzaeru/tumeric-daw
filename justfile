@@ -23,9 +23,9 @@ build:
 binaries:
     cargo build --profile {{profile}} -p player -p render -p standalone -p als-import
 
-# Bundle Tumeric FM, Hybrid, Sub, LA, Chip, Pluck, Vox, Bit SFX, Effects and Sampler into target/bundled, and into $TUMERIC_PLUGIN_DIR if that is set
+# Bundle Tumeric FM, Hybrid, Sub, LA, Chip, Pluck, Vox, Acid, Bit SFX, Effects and Sampler into target/bundled, and into $TUMERIC_PLUGIN_DIR if that is set
 bundle:
-    cargo xtask bundle -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p bit-sfx -p fx-plugins -p sampler --profile {{profile}}
+    cargo xtask bundle -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p acid-synth -p bit-sfx -p fx-plugins -p sampler --profile {{profile}}
     if [ -n "${TUMERIC_PLUGIN_DIR:-}" ]; then just _copy "$TUMERIC_PLUGIN_DIR" target/bundled/*.clap; fi
 
 # Bundle the plugins and copy them where other CLAP hosts find them: $TUMERIC_PLUGIN_DIR, or ~/.clap
@@ -42,7 +42,7 @@ _copy dir +bundles:
 
 # Bundle the synths, Bit SFX and Effects as Windows VST3 (for hosts without CLAP, such as Ableton Live under Wine) into target/windows/bundled, and into $TUMERIC_PLUGIN_DIR if that is set
 vst3:
-    CARGO_TARGET_DIR=target/windows cargo xtask bundle -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p bit-sfx -p fx-plugins --profile {{profile}} --target x86_64-pc-windows-gnu --features vst3
+    CARGO_TARGET_DIR=target/windows cargo xtask bundle -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p acid-synth -p bit-sfx -p fx-plugins --profile {{profile}} --target x86_64-pc-windows-gnu --features vst3
     if [ -n "${TUMERIC_PLUGIN_DIR:-}" ]; then just _copy "$TUMERIC_PLUGIN_DIR" target/windows/bundled/*.vst3; fi
 
 # Fully optimised plugins and binaries, e.g. for plugins you copy elsewhere

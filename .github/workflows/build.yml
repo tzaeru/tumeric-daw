@@ -19,7 +19,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   # The same lists as the justfile's `bundle` and `binaries` recipes.
-  PLUGINS: -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p bit-sfx -p fx-plugins -p sampler
+  PLUGINS: -p fm-synth -p hybrid-synth -p sub-synth -p la-synth -p chip-synth -p pluck-synth -p vox-synth -p acid-synth -p bit-sfx -p fx-plugins -p sampler
   PROGRAMS: -p player -p render -p standalone -p als-import
 
 defaults:

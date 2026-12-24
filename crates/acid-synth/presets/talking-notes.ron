@@ -1,0 +1,21 @@
+// The velocity of each note is its vowel: soft notes are dark, hard ones bright, and Motion 2
+// throws in another colour every beat. Draw the line with the velocity lane.
+(
+    format: 1,
+    name: "Talking Notes",
+    params: {
+        "cut": 650,
+        "res": 0.95,
+        "env": 0.2,
+        "dec": 300,
+        "acc": 0.5,
+        "acc_at": 1,
+        "vol": 0.75,
+        "fol_vel": 3,
+        "m2_shape": "random",
+        "m2_len": "4",
+        "m2_cut": 1.2,
+        "drv_amt": 0.4,
+        "drv_tone": 4500,
+    },
+)
