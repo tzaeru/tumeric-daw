@@ -153,23 +153,26 @@ fn drawing_and_moving_notes_and_clips_with_undo() {
     drag(&mut harness, clip, later);
     assert_eq!(clips(&harness), [(1920, 2)]);
 
-    // Zoomed in, the view turns the page with the playhead, and stays put with Follow off.
+    // Zoomed in, the view stays put while playing; Follow goes to the playhead and keeps up.
     let scroll = |h: &Harness<'_, Rig>| h.state().studio.views.arrangement.timeline.scroll;
     let studio = &mut harness.state_mut().studio;
     studio.views.arrangement.timeline.px_per_tick = 4.0;
     studio.views.arrangement.timeline.scroll = 0.0;
     studio.toggle_play();
-    let (tick, _) = play_to(&mut harness, 400.0);
-    harness.run_steps(1);
-    let followed = scroll(&harness);
-    let shown = harness.state().studio.views.arrangement.lanes.width() as f64 / 4.0;
-    assert!(
-        followed > 0.0 && (followed..followed + shown).contains(&tick),
-        "tick {tick} is not in the {shown} from {followed}"
-    );
+    play_to(&mut harness, 400.0);
+    assert_eq!(scroll(&harness), 0.0);
     harness.get_by_label("Follow").click();
-    play_to(&mut harness, tick + 2.0 * shown);
-    assert_eq!(scroll(&harness), followed);
+    harness.run_steps(3);
+    let shown = harness.state().studio.views.arrangement.lanes.width() as f64 / 4.0;
+    for tick in [400.0, 400.0 + 2.0 * shown] {
+        let (tick, _) = play_to(&mut harness, tick);
+        harness.run_steps(1);
+        let from = scroll(&harness);
+        assert!(
+            (from..from + shown).contains(&tick),
+            "tick {tick} is not in the {shown} from {from}"
+        );
+    }
 }
 
 /// Runs frames until the transport plays at or past `tick`; the playhead's tick and elapsed

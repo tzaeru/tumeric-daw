@@ -95,6 +95,11 @@ impl RollState {
         self.drag = None;
     }
 
+    /// Goes to the playhead on the next frame that follows it, wherever the view is now.
+    pub fn catch_up(&mut self) {
+        self.followed = Some(self.timeline.scroll);
+    }
+
     fn pitch(&self, top: f32, y: f32) -> f32 {
         self.top - (y - top) / self.row_height
     }
@@ -779,7 +784,7 @@ fn follow_playhead(
         .filter(|_| playhead.playing);
     let last = std::mem::replace(&mut studio.views.roll.followed, now);
     if let (Some(last), Some(now)) = (last, now)
-        && !studio.views.no_follow
+        && studio.views.follow
         && !ui.input(|i| i.pointer.any_down())
     {
         let timeline = &mut studio.views.roll.timeline;

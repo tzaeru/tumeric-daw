@@ -1,5 +1,6 @@
-# Builds Tumeric DAW for Linux, Windows and macOS on every push, and publishes the builds:
-# a push to main replaces the "latest" pre-release, a tag like v1.0 makes a release of its own.
+# Builds Tumeric DAW for Linux, Windows and macOS on every push, and publishes the builds, each
+# as two archives, the whole DAW and the plugins alone: a push to main replaces the "latest"
+# pre-release, a tag like v1.0 makes a release of its own.
 name: Build
 
 on:
@@ -36,13 +37,16 @@ jobs:
           # An older Ubuntu, so that the build also runs on distributions with an older glibc.
           - name: Linux
             os: ubuntu-24.04
-            archive: tumeric-daw-linux-x86_64.tar.gz
+            platform: linux-x86_64
+            archive: tar.gz
           - name: Windows
             os: windows-latest
-            archive: tumeric-daw-windows-x86_64.zip
+            platform: windows-x86_64
+            archive: zip
           - name: macOS
             os: macos-latest
-            archive: tumeric-daw-macos-arm64.tar.gz
+            platform: macos-arm64
+            archive: tar.gz
     steps:
       - uses: actions/checkout@v7
 
@@ -70,24 +74,31 @@ jobs:
         run: |
           cargo xtask package
           cd target/package
-          if [[ "${{ matrix.archive }}" == *.zip ]]; then
-            7z a -tzip "${{ matrix.archive }}" tumeric-daw
-          else
-            tar -czf "${{ matrix.archive }}" tumeric-daw
-          fi
+          for folder in tumeric-daw tumeric-plugins; do
+            archive="$folder-${{ matrix.platform }}.${{ matrix.archive }}"
+            if [[ $archive == *.zip ]]; then
+              7z a -tzip "$archive" "$folder"
+            else
+              tar -czf "$archive" "$folder"
+            fi
+          done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.archive }}
-          path: target/package/${{ matrix.archive }}
+          name: ${{ matrix.platform }}
+          path: target/package/*.${{ matrix.archive }}
           if-no-files-found: error
-          # The archive is compressed already.
+          # The archives are compressed already.
           compression-level: 0
 
   release:
     name: Release
     needs: build
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # A tag needs every platform. The latest build goes out with those that built, as a platform
+    # may fail for want of a runner; the others keep the archives they had.
+    if: >-
+      !cancelled() && github.event_name == 'push' && (github.ref == 'refs/heads/main' ||
+      (startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -95,8 +106,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       NOTES: >-
-        Unpack and run music-maker. README.txt in the archive has the rest, including the one
-        command an unsigned build needs on macOS. Developed and tested on Linux: the Windows
+        tumeric-daw is everything, the plugins included: unpack it and run music-maker.
+        tumeric-plugins is the CLAP plugins alone, for other hosts. README.txt in each archive
+        has the rest, including the one command an unsigned build needs on macOS. Developed and tested on Linux: the Windows
         and macOS builds have seen little use.
     steps:
       - uses: actions/download-artifact@v8
@@ -112,5 +124,23 @@ jobs:
       - name: Replace the latest build
         if: github.ref == 'refs/heads/main'
         run: |
+          if ! ls dist/*; then
+            echo "::error::no platform built"
+            exit 1
+          fi
+          mkdir -p before
+          gh release download latest --dir before || true
+          older=""
+          for platform in linux-x86_64.tar.gz windows-x86_64.zip macos-arm64.tar.gz; do
+            for archive in "tumeric-daw-$platform" "tumeric-plugins-$platform"; do
+              if [[ ! -e dist/$archive && -e before/$archive ]]; then
+                mv "before/$archive" dist/
+                older+=" $archive"
+              fi
+            done
+          done
+          if [[ -n $older ]]; then
+            NOTES+=" From an earlier commit, as their build failed this time:$older."
+          fi
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest dist/* --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes "Built from $GITHUB_SHA. $NOTES"

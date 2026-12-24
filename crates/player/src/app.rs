@@ -278,6 +278,7 @@ fn status_bar(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo) {
 /// room for both.
 fn message_and_hint(ui: &mut egui::Ui, studio: &mut Studio) {
     let hint = match studio.views.focus {
+        Focus::Roll if studio.views.bottom == views::BottomTab::Bench => "F1: all keys",
         Focus::Arrangement => {
             "Arrangement: double-click makes a pattern, drag a clip to move it, its right edge \
              to repeat it, right-click removes it. F1: all keys"

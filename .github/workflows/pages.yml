@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.again.outputs.page_url || steps.first.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -60,5 +60,12 @@ jobs:
         with:
           path: _site
 
-      - id: deployment
+      # Now and then GitHub does not find the site just uploaded; a minute later it does.
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - id: again
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v5

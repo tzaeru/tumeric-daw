@@ -1,4 +1,5 @@
-//! `cargo xtask package`: lays out a build to hand to others in `target/package/tumeric-daw`.
+//! `cargo xtask package`: lays out a build to hand to others in `target/package/tumeric-daw`, and
+//! the plugins alone, for other CLAP hosts, in `target/package/tumeric-plugins`.
 //!
 //! It collects what the release builds made (`just release`): the four binaries, the plugin
 //! bundles in a `plugins` folder beside them (where the binaries look), the manual, the
@@ -12,6 +13,7 @@ use std::process::Command;
 
 const BINARIES: [&str; 4] = ["music-maker", "mm-render", "mm-try", "mm-import"];
 const README: &str = include_str!("package-readme.txt");
+const PLUGINS_README: &str = include_str!("plugins-readme.txt");
 
 pub fn run(args: &[String]) -> Result<()> {
     let profile = match args {
@@ -23,10 +25,14 @@ pub fn run(args: &[String]) -> Result<()> {
     let root = PathBuf::from(text(&metadata, "workspace_root")?);
     let target = PathBuf::from(text(&metadata, "target_directory")?);
     let package = target.join("package").join("tumeric-daw");
-    if package.exists() {
-        std::fs::remove_dir_all(&package)?;
+    let alone = target.join("package").join("tumeric-plugins");
+    for folder in [&package, &alone] {
+        if folder.exists() {
+            std::fs::remove_dir_all(folder)?;
+        }
     }
     std::fs::create_dir_all(package.join("plugins"))?;
+    std::fs::create_dir_all(&alone)?;
 
     for binary in BINARIES {
         let file = format!("{binary}{}", std::env::consts::EXE_SUFFIX);
@@ -47,6 +53,7 @@ pub fn run(args: &[String]) -> Result<()> {
                 .is_some_and(|extension| extension == "clap")
         {
             copy(&path, &package.join("plugins").join(name))?;
+            copy(&path, &alone.join(name))?;
             plugins += 1;
         }
     }
@@ -58,13 +65,17 @@ pub fn run(args: &[String]) -> Result<()> {
     for folder in ["docs", "examples"] {
         copy(&root.join(folder), &package.join(folder))?;
     }
-    std::fs::copy(root.join("LICENSE"), package.join("LICENSE.txt"))?;
-    std::fs::write(package.join("README.txt"), README)?;
-    std::fs::write(
-        package.join("THIRD-PARTY-LICENSES.txt"),
-        third_party_licences(&metadata)?,
-    )?;
-    println!("Packaged {plugins} plugins in {}", package.display());
+    let licences = third_party_licences(&metadata)?;
+    for (folder, readme) in [(&package, README), (&alone, PLUGINS_README)] {
+        std::fs::copy(root.join("LICENSE"), folder.join("LICENSE.txt"))?;
+        std::fs::write(folder.join("README.txt"), readme)?;
+        std::fs::write(folder.join("THIRD-PARTY-LICENSES.txt"), &licences)?;
+    }
+    println!(
+        "Packaged {plugins} plugins in {} and in {}",
+        package.display(),
+        alone.display()
+    );
     Ok(())
 }
 

@@ -335,10 +335,13 @@ fn corner_ui(ui: &mut egui::Ui, studio: &mut Studio, rect: Rect) {
                 {
                     studio.views.arrangement.fit_pending = true;
                 }
-                let mut follow = !studio.views.no_follow;
-                ui.toggle_value(&mut follow, "Follow")
+                let follow = ui
+                    .toggle_value(&mut studio.views.follow, "Follow")
                     .on_hover_text("Keep the playhead in view while playing");
-                studio.views.no_follow = !follow;
+                if follow.clicked() && studio.views.follow {
+                    studio.views.arrangement.catch_up();
+                    studio.views.roll.catch_up();
+                }
             });
         },
     );
@@ -374,6 +377,11 @@ impl ArrangementState {
     pub fn cancel_drag(&mut self) {
         self.drag = None;
         self.cycle = None;
+    }
+
+    /// Goes to the playhead on the next frame that follows it, wherever the view is now.
+    pub fn catch_up(&mut self) {
+        self.followed = self.timeline.scroll;
     }
 
     /// Keeps the playhead in view as it moves to `now`.
@@ -425,7 +433,7 @@ fn lanes_ui(ui: &mut egui::Ui, studio: &mut Studio, lanes: Rect) {
     let playhead = studio.engine.playhead();
     let following = playhead.playing
         && studio.playback.mode == PlayMode::Song
-        && !studio.views.no_follow
+        && studio.views.follow
         && !ui.input(|i| i.pointer.any_down());
     let state = &mut studio.views.arrangement;
     if following {

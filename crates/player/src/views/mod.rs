@@ -62,8 +62,8 @@ pub struct ViewStates {
     pub show_log: bool,
     /// Help > Keys and mouse is open.
     pub show_help: bool,
-    /// The timelines stay put while the song plays instead of following the playhead.
-    pub no_follow: bool,
+    /// The timelines follow the playhead while the song plays.
+    pub follow: bool,
     pub show_import_report: bool,
 }
 

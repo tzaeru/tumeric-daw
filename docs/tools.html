@@ -131,7 +131,7 @@ mm-render gui $B --plugin-id tumeric.test.gain --seconds 30</code></pre>
 
 <h2 id="platforms">Platforms</h2>
 
-<p>Tumeric DAW is developed and tested on Linux. The same code builds for Windows and macOS, and every push builds all three (<code>.github/workflows/build.yml</code>), but those two have seen little use. A downloaded build holds the programs with the plugins in a <code>plugins</code> folder beside them, which is one of the places the programs look; <code>cargo xtask package</code> lays out the same folder from a release build, in <code>target/package/tumeric-daw</code>. The <code>just</code> recipes are written for Linux.</p>
+<p>Tumeric DAW is developed and tested on Linux. The same code builds for Windows and macOS, and every push builds all three (<code>.github/workflows/build.yml</code>), but those two have seen little use. A downloaded build holds the programs with the plugins in a <code>plugins</code> folder beside them, which is one of the places the programs look; <code>cargo xtask package</code> lays out the same folder from a release build, in <code>target/package/tumeric-daw</code>. The plugins are also a download of their own (<code>tumeric-plugins</code>), for other CLAP hosts. The <code>just</code> recipes are written for Linux.</p>
 
 <div class="table-wrap"><table>
   <thead><tr><th></th><th>Linux</th><th>Windows</th><th>macOS</th></tr></thead>

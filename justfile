@@ -49,7 +49,7 @@ vst3:
 release:
     just profile=release bundle binaries
 
-# Lay out a build to hand to others in target/package/tumeric-daw: programs, plugins, manual and licences
+# Lay out a build to hand to others in target/package: tumeric-daw (programs, plugins, manual, licences) and tumeric-plugins (the plugins alone)
 package: release
     cargo xtask package
 
