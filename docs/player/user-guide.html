@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<!-- The screenshots are real windows, not docs-gen renders: the player's egui_kittest tests
-     have no renderer (no wgpu feature). They were taken by running the player with
-     `--script FILE`, whose `shot NAME` step pauses for an external capture
-     (`import -window <id>` on an X11/XWayland window). -->
+<!-- player-main-window.png is the window's own views drawn offscreen: a scratch program with
+     egui_kittest's wgpu feature, which the tests leave out. The other screenshots are real
+     windows, taken by running the player with `--script FILE`, whose `shot NAME` step pauses
+     for an external capture (`import -window <id>` on an X11/XWayland window). -->
 <header class="site"><div class="bar">
   <a class="home" href="../index.html">Tumeric DAW</a>
   <nav aria-label="Music Maker pages">
@@ -44,7 +44,7 @@
     <circle cx="1238" cy="766" r="17" fill="#f2d475"/><text x="1238" y="774" fill="#261712">4</text>
     <circle cx="1238" cy="926" r="17" fill="#f2d475"/><text x="1238" y="934" fill="#261712">5</text>
     <circle cx="1570" cy="78" r="17" fill="#f2d475"/><text x="1570" y="86" fill="#261712">6</text>
-    <circle cx="1100" cy="968" r="17" fill="#f2d475"/><text x="1100" y="976" fill="#261712">7</text>
+    <circle cx="880" cy="968" r="17" fill="#f2d475"/><text x="880" y="976" fill="#261712">7</text>
   </g>
 </svg>
 <figcaption>The main window while playing a pattern through Tumeric FM and Bit SFX, with Tumeric Reverb on the master bus.</figcaption>
@@ -57,8 +57,10 @@
   <li><strong>Pattern editor:</strong> pattern toolbar, piano roll and velocity lane. Its tab switches to the <a href="#bench">effect bench</a>.</li>
   <li><strong>Lanes</strong> on the pattern's timeline: <a href="#note-lanes">note velocity and timing</a>, and <a href="#automation">automation</a> of plugin parameters.</li>
   <li><strong>Plugin panel:</strong> every parameter of the selected plugin.</li>
-  <li><strong>Status bar:</strong> the latest message (click it, or View &gt; Message log, for the log) and the <a href="../tools.html#audio-out">audio status</a> (click it, or Devices &gt; Restart audio output, to reopen the sound device). Save, export and import results stay up for a few seconds over plugin messages; routine plugin notes (latency changes, restarts) go to the log only.</li>
+  <li><strong>Status bar:</strong> the latest message (click it, or View &gt; Message log, for the log) and the <a href="../tools.html#audio-out">audio status</a> (click it, or Devices &gt; Restart audio output, to reopen the sound device). Save, export and import results stay up for a few seconds over plugin messages; routine plugin notes (latency changes, restarts) go to the log only. With room beside the message, it says what the mouse does in the editor clicked last.</li>
 </ol>
+
+<p><strong>Help &gt; Keys and mouse</strong> (<kbd>F1</kbd>) lists every key and mouse action in a window that can stay open. A window under 1400 points wide shows the transport in two rows, and the pattern toolbar wraps to as many rows as it needs.</p>
 
 <h2 id="starting">Starting</h2>
 
@@ -81,7 +83,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <h2 id="tracks">Tracks and effect chains</h2>
 
-<p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove selected track).</p>
+<p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove, with the track's name). Removing a track, a pattern or a clip says so in the status bar, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</p>
 
 <ul>
   <li><em>+ Add effect</em> adds one at the end; effects run top to bottom. The arrows reorder them, <em>On</em> bypasses (a bypassed name is struck through), <em>x</em> removes, and a click on a name shows the plugin in the plugin panel.</li>
@@ -180,7 +182,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 <div class="table-wrap"><table>
   <thead><tr><th>In the grid</th><th></th></tr></thead>
   <tbody>
-    <tr><td>Click the ruler above it</td><td>Move the playhead there: in song mode at the pattern's first clip, in pattern mode if it has none. Drag its end marker to set the length</td></tr>
+    <tr><td>Click the ruler above it</td><td>Move the playhead there: in song mode at the pattern's first clip, in pattern mode if it has none. Drag its end marker to set the length; a click on the marker changes nothing</td></tr>
     <tr><td>Click empty space</td><td>Draw a note of the last length used; drag right to lengthen it</td></tr>
     <tr><td>Drag a note, or its right edge</td><td>Move it (with the other selected notes), or resize it</td></tr>
     <tr><td>Right-click a note, right-drag</td><td>Erase</td></tr>
@@ -200,7 +202,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
     <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Esc</kbd></td><td>Select all, none</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selection right after itself</td></tr>
     <tr><td>Arrows</td><td>Move the selection a grid step or a semitone; <kbd>Shift</kbd>+up/down an octave</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy the selected notes; paste them after the pattern's last note (below)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Cut or copy the selected notes; paste them after the pattern's last note (below)</td></tr>
   </tbody>
 </table></div>
 
@@ -324,11 +326,13 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
     <tr><td>Right-click an empty lane</td><td><em>New pattern here</em>, <em>Propose pattern here&hellip;</em> (<a href="#propose">ask Claude for one</a>), <em>Place pattern</em> (one of the track's patterns, the open one first), and <em>Paste &hellip; here</em> while a clip is copied. The cursor goes to the spot, and after placing or pasting to the new clip's end</td></tr>
     <tr><td>Click a clip</td><td>Select it and open its pattern</td></tr>
     <tr><td>Click the selected clip again</td><td>Where clips overlap, select the next one under the pointer (and so round). The selected clip is drawn on top, and a drag moves it</td></tr>
-    <tr><td>Drag a clip, or its right edge</td><td>Move it, or set how many times it repeats</td></tr>
+    <tr><td>Drag a clip, or its right edge</td><td>Move it, or set how many times it repeats (the pointer turns into a double arrow over the edge). A clip drawn too narrow to have both only moves: zoom in to repeat it</td></tr>
     <tr><td>Right-click a clip, or <kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Remove it</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy the selected clip's pattern; paste it at the cursor (or after the selected clip), moving the cursor to the pasted clip's end</td></tr>
     <tr><td>Click the ruler</td><td>Seek</td></tr>
     <tr><td>Ruler's top strip: drag a loop marker, or the bar between them</td><td>Move that end of the loop region, or the whole region, snapped to the piano roll's <em>Snap</em> (<kbd>Alt</kbd>: no snapping). A click there toggles looping</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd></td><td>Copy the selected clip's pattern and remove the clip</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Place the selected clip once more, repeats and all, right after itself</td></tr>
     <tr><td>Middle-button drag</td><td>Pan time and tracks</td></tr>
     <tr><td>Wheel, <kbd>Shift</kbd>+wheel, <kbd>Ctrl</kbd>+wheel</td><td>Scroll tracks, scroll time, zoom; <em>Fit</em> shows the whole song</td></tr>
   </tbody>
@@ -342,11 +346,15 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
   <li>If the pattern, or that copy, has changed or gone since, a paste makes a new pattern from what was copied.</li>
 </ul>
 
-<p>The keys work after clicking in the arrangement, not while typing in a field. Copying also puts the pattern's name on the desktop clipboard, since the desktop delivers <kbd>Ctrl</kbd>+<kbd>V</kbd> only while that holds text; the lane menu's <em>Paste &hellip; here</em> works regardless. While the arrangement has focus, the status bar lists its clicks and keys.</p>
+<p>The keys work after clicking in the arrangement, not while typing in a field. Copying also puts the pattern's name on the desktop clipboard, since the desktop delivers <kbd>Ctrl</kbd>+<kbd>V</kbd> only while that holds text; the lane menu's <em>Paste &hellip; here</em> works regardless. </p>
 
 <p>The <strong>loop region</strong> is shaded green across the lanes while looping is on, dimmed while off. A song without one shows grey markers around the whole song; dragging one of them makes the region.</p>
 
-<p>Opening a song, and <em>Fit</em>, show every bar and every track the arrangement can grow to hold (up to about 60&nbsp;% of the window).</p>
+<p>Opening a song, and <em>Fit</em>, show every bar and every track the arrangement can grow to hold (up to about 60&nbsp;% of the window, less in a low one, so that the pattern editor keeps its room).</p>
+
+<p><strong>Follow</strong>, beside <em>Fit</em>, keeps the playhead in view while playing: when it leaves the arrangement or the piano roll, the view turns the page. A view you scrolled away from the playhead stays where you left it.</p>
+
+<p>A click that only closes a menu does nothing else: it draws no note and removes no clip.</p>
 
 <p>A clip whose pattern has automation but no notes, such as the <em>Automation</em> pattern an import puts on a track, is a thin <strong>automation strip</strong> along the bottom of its lane, with a tick per point. Click it to open the pattern, drag to move, right-click to remove; elsewhere in the lane clicks pass through it.</p>
 
@@ -421,7 +429,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <h2 id="files">Files and export</h2>
 
-<p><strong>Saving</strong> stores every plugin's current state in the song and writes the file atomically: a crash or a full disk leaves the old file whole, and a song that would not load again is not written. A plugin whose state cannot be stored keeps its old one, with a warning in the log. File dialogs start in the open song's folder (or <code>~/Music</code>) and remember the last folder; they take typed names, <code>~/</code> and absolute paths, and add a missing extension.</p>
+<p><strong>Saving</strong> stores every plugin's current state in the song and writes the file atomically: a crash or a full disk leaves the old file whole, and a song that would not load again is not written. A plugin whose state cannot be stored keeps its old one, with a warning in the log. File dialogs start in the open song's folder (or <code>~/Music</code>) and remember the last folder; they take typed names, <code>~/</code> and absolute paths, and add a missing extension. The name is selected when the dialog opens, ready to be typed over.</p>
 
 <p><strong>File &gt; Recent</strong> lists the last ten songs opened or saved, newest first (hover for the full path; a song that has moved is greyed out). It is kept in <code>music-maker-recent</code> in the <a href="../tools.html#platforms">settings folder</a>, shared by every Music Maker window; <em>Clear list</em> empties it, and <code>--script</code> runs leave it alone.</p>
 
@@ -509,7 +517,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <p><strong>Knob turns undo too</strong>, in a plugin's own window and in the plugin panel, in the same history as the song's edits. Once no control is held and nothing has changed for half a second, what changed becomes one step, however many parameters moved; the Edit menu names it (<em>Undo Cutoff 1.2 kHz &rarr; 3.4 kHz (Tumeric Sub, track Bass)</em>, or <em>Undo 3 parameters (&hellip;)</em>) and the status bar says what undo or redo set. Undo puts the values back in the plugin, so its window follows. A preset chosen in a Tumeric plugin's preset bar is one step too; the preset bar keeps showing its name after the undo. Settings a plugin changes without reporting them to the host (a Sampler kit edit, a third-party plugin loading its own preset) are not undo steps.</p>
 
-<p><strong>Unsaved changes</strong> (a <code>*</code> in the title) include plugin settings, also those a plugin's own window changes without reporting them to the host: Music Maker compares each plugin whose window was opened with how it was when the window opened or the song was last saved, every second or two and before New, Open, Import and Quit. Window size and automated parameters do not count. You are asked before unsaved changes are discarded, and before quitting during an import or export; questions that come up meanwhile wait their turn.</p>
+<p><strong>Unsaved changes</strong> (a <code>*</code> in the title) include plugin settings, also those a plugin's own window changes without reporting them to the host: Music Maker compares each plugin whose window was opened with how it was when the window opened or the song was last saved, every second or two and before New, Open, Import and Quit. Window size and automated parameters do not count. Before unsaved changes would be lost you are asked: <em>Save</em> (which asks for a name first if the song has none) and go on, <em>Discard</em> them, or <em>Cancel</em>. You are also asked before quitting during an import or export; questions that come up meanwhile wait their turn.</p>
 
 <h2 id="import">Importing Ableton Live sets</h2>
 
@@ -552,12 +560,14 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo; redo</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd>, <kbd>O</kbd>, <kbd>S</kbd>, <kbd>Shift</kbd>+<kbd>S</kbd></td><td>New song with one track (File &gt; New empty song: with none), open, save, save as</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>, <kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Export (in the chosen format), export again (to the last export's file, with its settings), quit</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy and paste: notes in the piano roll, the selected clip's pattern in the arrangement</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Every key and mouse action, in a window</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate the selected notes, or the selected clip, right after themselves</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Cut, copy and paste: notes in the piano roll, the selected clip's pattern in the arrangement</td></tr>
     <tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>Remove the selected notes, or the selected clip in the arrangement</td></tr>
   </tbody>
 </table></div>
 
-<p>Space, Home, PgUp, PgDn, Delete, Backspace, copy and paste and the computer-keyboard piano do nothing while you type in a text field.</p>
+<p>Space, Home, PgUp, PgDn, Delete, Backspace, undo and redo, cut, copy and paste and the computer-keyboard piano leave the song alone while you type in a text field. While a dialog is open, only <kbd>Ctrl</kbd>+<kbd>Q</kbd> works.</p>
 
 <h2 id="limitations">Limitations</h2>
 

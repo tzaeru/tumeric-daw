@@ -452,10 +452,14 @@ impl Studio {
 
     /// The selected clip and notes are positions in lists that another song state orders
     /// differently: after a step through history, or once a track or pattern has gone with
-    /// its clips, they would name other clips and notes.
+    /// its clips, they would name other clips and notes. A drag of one ends for the same
+    /// reason.
     pub fn forget_picks(&mut self) {
         self.sel.clip = None;
         self.sel.notes.clear();
+        self.views.roll.cancel_drag();
+        self.views.arrangement.cancel_drag();
+        self.views.automation.cancel_drag();
     }
 
     pub fn selected_track(&self) -> Option<&Track> {
@@ -604,6 +608,64 @@ impl Studio {
         tempo.forget_missing(song.tempo_changes.len());
         let notes = self.pattern().map_or(0, |p| p.notes.len());
         self.sel.notes.retain(|&i| i < notes);
+    }
+
+    // ---- Removing ---------------------------------------------------------------------------
+
+    /// Removes `track` as one undo step and selects the one that takes its place.
+    pub fn remove_track(&mut self, track: TrackId) {
+        let song = self.song();
+        let Some(index) = song.track_index(track) else {
+            return;
+        };
+        let name = song.tracks[index].name.clone();
+        self.edit(|song| edit::tracks::remove_track(song, track));
+        self.forget_picks();
+        let tracks = &self.song().tracks;
+        let next = tracks.get(index).or(tracks.last()).map(|t| t.id);
+        if let Some(next) = next.filter(|_| self.sel.track == Some(track)) {
+            self.select_track(next);
+        }
+        self.fix_selection();
+        self.log_removed(&format!("the track {name}"));
+    }
+
+    /// Removes `pattern` of `track` and its clips as one undo step.
+    pub fn remove_pattern(&mut self, track: TrackId, pattern: PatternId) {
+        let song = self.song();
+        let Some(name) = (song.track(track))
+            .and_then(|t| t.pattern(pattern))
+            .map(|p| p.name.clone())
+        else {
+            return;
+        };
+        let clips = (song.arrangement.iter())
+            .filter(|c| c.track == track && c.pattern == pattern)
+            .count();
+        self.edit(|song| edit::patterns::remove_pattern(song, track, pattern));
+        self.forget_picks();
+        self.fix_selection();
+        self.log_removed(&match clips {
+            0 => format!("the pattern {name}"),
+            1 => format!("the pattern {name} and its clip"),
+            n => format!("the pattern {name} and its {n} clips"),
+        });
+    }
+
+    /// Removes the clip at `index` as one undo step; its pattern stays.
+    pub fn remove_clip(&mut self, index: usize) {
+        let song = self.song();
+        let pattern = (song.arrangement.get(index)).and_then(|clip| song.clip_pattern(clip));
+        let name = pattern.map_or(String::new(), |p| format!(" of {}", p.name));
+        if self.edit(|song| edit::arrangement::remove_clip(song, index)) {
+            self.sel.clip = None;
+            self.log_removed(&format!("a clip{name}"));
+        }
+    }
+
+    fn log_removed(&mut self, what: &str) {
+        self.log
+            .info(format!("Removed {what}. Ctrl+Z brings it back"));
     }
 
     // ---- Engine -----------------------------------------------------------------------------
@@ -1381,6 +1443,16 @@ impl Studio {
         self.show_placed(pasted.track, pasted.pattern, pasted.clip);
         self.views.arrangement.cursor = Some((pasted.track, pasted.end));
         true
+    }
+
+    /// Places a copy of the selected clip right after it, as one undo step, and selects it.
+    pub fn duplicate_clip(&mut self) {
+        let Some(index) = self.sel.clip else { return };
+        let copy = self.edit(|song| edit::arrangement::duplicate_clip(song, index));
+        if copy.is_some() {
+            self.sel.clip = copy;
+            self.views.arrangement.cursor = None;
+        }
     }
 
     /// Copies the selected notes for [`paste_notes`](Self::paste_notes); returns how many.

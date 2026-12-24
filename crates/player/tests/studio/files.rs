@@ -1,7 +1,9 @@
-//! Songs and files: showing a song leaves it untouched, and exports write their loops and
-//! stop when cancelled.
+//! Songs and files: showing a song leaves it untouched, unsaved changes can be saved before the
+//! song goes, and exports write their loops and stop when cancelled.
 
 use crate::common::*;
+use eframe::egui::{Key, Modifiers};
+use egui_kittest::kittest::Queryable;
 use engine::offline::{LoopExport, RenderProgress};
 use export_file::GodotLoop;
 use player::edit::{notes, tracks};
@@ -48,6 +50,46 @@ fn showing_a_song_never_changes_it() {
     assert_eq!(studio.song(), &before);
     assert!(!studio.session.is_dirty());
     assert!(!studio.session.can_undo());
+}
+
+#[test]
+fn a_new_song_first_saves_the_unsaved_one() {
+    let mut harness = harness(scale_song(), window);
+    harness.state_mut().studio.edit(|song| song.bpm = 99.0);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::N);
+    harness.run_steps(3);
+
+    // The question keeps the shortcuts from the song under it.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    harness.run_steps(2);
+    assert_eq!(harness.state().studio.song().bpm, 99.0);
+
+    // Never saved before, it asks where; cancelling that keeps the song and drops the question.
+    harness.get_by_label("Save").click();
+    harness.run_steps(3);
+    harness.get_by_label("Save song as");
+    harness.get_by_label("Cancel").click();
+    harness.run_steps(3);
+    let studio = &harness.state().studio;
+    assert_eq!(studio.song().bpm, 99.0);
+    assert!(studio.session.is_dirty() && studio.views.dialogs.question().is_none());
+
+    // Typed over the proposed name, the path is saved to and the new song opens.
+    let path = std::env::temp_dir().join(format!("player-unsaved-{}.ron", std::process::id()));
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::N);
+    harness.run_steps(3);
+    harness.get_by_label("Save").click();
+    harness.run_steps(3);
+    let field = harness.get_by(|node| node.is_focused());
+    field.type_text(&path.display().to_string());
+    harness.run_steps(2);
+    harness.key_press(Key::Enter);
+    harness.run_steps(3);
+    let studio = &harness.state().studio;
+    assert_eq!(studio.song().bpm, 120.0, "the new song");
+    assert_eq!(studio.session.path, None);
+    assert_eq!(engine::song_files::load(&path).unwrap().bpm, 99.0);
+    std::fs::remove_file(&path).unwrap();
 }
 
 fn scale_song() -> Song {

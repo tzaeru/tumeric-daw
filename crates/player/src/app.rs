@@ -106,8 +106,18 @@ fn shortcut(ctx: &egui::Context, modifiers: Modifiers, key: Key) -> bool {
     ctx.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(modifiers, key)))
 }
 
-/// Shortcuts that work everywhere (except Space and the piano keys while typing).
-fn global_shortcuts(ctx: &egui::Context, studio: &mut Studio) {
+/// Shortcuts that work everywhere, except under a dialog, which has the keys to itself. While
+/// typing, Space, the piano keys and undo belong to the text field. Public for interaction tests.
+pub fn global_shortcuts(ctx: &egui::Context, studio: &mut Studio) {
+    if shortcut(ctx, Modifiers::COMMAND, Key::Q) && views::files::request_quit(studio) {
+        studio.views.dialogs.quit = true;
+    }
+    if ctx.memory(|m| m.top_modal_layer().is_some()) {
+        return;
+    }
+    if shortcut(ctx, Modifiers::NONE, Key::F1) {
+        studio.views.show_help = !studio.views.show_help;
+    }
     let shift_command = Modifiers::COMMAND | Modifiers::SHIFT;
     if shortcut(ctx, shift_command, Key::S) {
         views::files::save_as(studio);
@@ -127,14 +137,6 @@ fn global_shortcuts(ctx: &egui::Context, studio: &mut Studio) {
         }
     } else if shortcut(ctx, Modifiers::COMMAND, Key::E) && studio.export.is_none() {
         views::files::export(studio);
-    }
-    if shortcut(ctx, shift_command, Key::Z) || shortcut(ctx, Modifiers::COMMAND, Key::Y) {
-        studio.redo();
-    } else if shortcut(ctx, Modifiers::COMMAND, Key::Z) {
-        studio.undo();
-    }
-    if shortcut(ctx, Modifiers::COMMAND, Key::Q) && views::files::request_quit(studio) {
-        studio.views.dialogs.quit = true;
     }
     if shortcut(ctx, Modifiers::COMMAND, Key::P) {
         let mode = match studio.playback.mode {
@@ -158,6 +160,11 @@ fn global_shortcuts(ctx: &egui::Context, studio: &mut Studio) {
     if views::keys_taken(ctx) {
         return;
     }
+    if shortcut(ctx, shift_command, Key::Z) || shortcut(ctx, Modifiers::COMMAND, Key::Y) {
+        studio.redo();
+    } else if shortcut(ctx, Modifiers::COMMAND, Key::Z) {
+        studio.undo();
+    }
     if shortcut(ctx, Modifiers::NONE, Key::Space) {
         studio.toggle_play();
     }
@@ -174,12 +181,12 @@ fn global_shortcuts(ctx: &egui::Context, studio: &mut Studio) {
         studio.octave = (studio.octave - 1).max(0);
     }
     if studio.views.focus == Focus::Arrangement
+        && !ctx.input(|i| i.pointer.any_down())
         && let Some(index) = studio.sel.clip
         && (shortcut(ctx, Modifiers::NONE, Key::Delete)
             || shortcut(ctx, Modifiers::NONE, Key::Backspace))
     {
-        studio.edit(|song| crate::edit::arrangement::remove_clip(song, index));
-        studio.sel.clip = None;
+        studio.remove_clip(index);
     }
 }
 
@@ -241,22 +248,6 @@ fn status_bar(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo) {
             ui.label(format!("importing {}", job.request.set.display()));
             ui.separator();
         }
-        if let Some(entry) = studio.log.status() {
-            let color = log_color(entry.level, ui.visuals().weak_text_color());
-            let fresh =
-                entry.time.elapsed() < Duration::from_secs(20) || entry.level > LogLevel::Info;
-            if fresh
-                && ui
-                    .add(
-                        egui::Label::new(egui::RichText::new(&entry.text).color(color))
-                            .truncate()
-                            .sense(egui::Sense::click()),
-                    )
-                    .clicked()
-            {
-                studio.views.show_log = true;
-            }
-        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let color = match audio.state {
                 AudioState::Running => ui.visuals().weak_text_color(),
@@ -276,19 +267,53 @@ fn status_bar(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo) {
                 studio.views.restart_audio = true;
             }
             ui.separator();
-            ui.weak(match studio.views.focus {
-                Focus::Arrangement => {
-                    "Space play/stop; in the arrangement: click sets the cursor, double-click \
-                     makes a pattern, click a selected clip again for the one under it, \
-                     right-click opens the menu or removes a clip, Ctrl+C/V copy and paste"
-                }
-                Focus::Roll => {
-                    "Space play/stop, ZSXDC... piano, PgUp/PgDn octave; in the piano roll: \
-                     Ctrl+C/V copy and paste notes, right-click pastes at a spot"
-                }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                message_and_hint(ui, studio);
             });
         });
     });
+}
+
+/// The latest message, and what the mouse and keys do in the focused editor where there is
+/// room for both.
+fn message_and_hint(ui: &mut egui::Ui, studio: &mut Studio) {
+    let hint = match studio.views.focus {
+        Focus::Arrangement => {
+            "Arrangement: double-click makes a pattern, drag a clip to move it, its right edge \
+             to repeat it, right-click removes it. F1: all keys"
+        }
+        Focus::Roll => {
+            "Piano roll: click draws a note, drag its right edge to resize, right-click erases, \
+             Shift-drag selects. F1: all keys"
+        }
+    };
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let width = |ui: &egui::Ui, text: &str| {
+        let galley =
+            ui.painter()
+                .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::WHITE);
+        galley.size().x
+    };
+    let message = studio.log.status().filter(|entry| {
+        entry.time.elapsed() < Duration::from_secs(20) || entry.level > LogLevel::Info
+    });
+    let room = ui.available_width();
+    let mut taken = 0.0;
+    if let Some(entry) = message {
+        taken = width(ui, &entry.text) + 24.0;
+        let color = log_color(entry.level, ui.visuals().text_color());
+        let label = egui::Label::new(egui::RichText::new(&entry.text).color(color))
+            .truncate()
+            .sense(egui::Sense::click());
+        if ui.add(label).clicked() {
+            studio.views.show_log = true;
+        }
+    }
+    if taken == 0.0 || taken + width(ui, hint) <= room {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(hint).weak()).truncate());
+        });
+    }
 }
 
 /// The colour of a message at `level`, with `info` for plain information.
@@ -329,6 +354,9 @@ fn window_title(studio: &Studio) -> String {
     let dirty = if studio.session.is_dirty() { " *" } else { "" };
     format!("Music Maker - {name}{dirty}")
 }
+
+/// Height a song just opened leaves the pattern editor, in a small window too.
+const EDITOR_ROOM: f32 = 330.0;
 
 /// What the window shows about the audio output.
 pub struct AudioInfo<'a> {
@@ -375,7 +403,8 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
             .frame(egui::Frame::NONE);
         // Grown to show every track of a song just opened, leaving room for the editor below.
         if let Some(height) = studio.views.arrangement.height_request.take() {
-            let most = (ui.available_height() * 0.6).clamp(230.0, 600.0);
+            let room = ui.available_height();
+            let most = (room * 0.6).min(room - EDITOR_ROOM).clamp(230.0, 600.0);
             arrangement = arrangement.exact_size(height.clamp(110.0, most));
         }
         arrangement.show(ui, |ui| views::arrangement::show(ui, studio));
@@ -407,6 +436,7 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
     views::files::show(ui.ctx(), studio);
     views::import::report_window(ui.ctx(), studio);
     log_window(ui.ctx(), studio);
+    views::help::window(ui.ctx(), &mut studio.views.show_help);
     views::import::dropped_files(ui.ctx(), studio);
 }
 

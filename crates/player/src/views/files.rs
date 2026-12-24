@@ -1,5 +1,5 @@
-//! File commands (new, open, save, export, export again) and their dialogs: the built-in file chooser and
-//! the unsaved-changes question.
+//! File commands (new, open, save, export, export again) and their dialogs: the built-in file
+//! chooser and the unsaved-changes question.
 
 use crate::files::{FileChooser, Purpose};
 use crate::import::ImportSetup;
@@ -34,6 +34,8 @@ pub struct Dialogs {
     /// Actions that came while a question was open, in order. Each is asked about (or run)
     /// in turn, so none replaces another.
     waiting: VecDeque<Discard>,
+    /// What goes ahead once the song, never saved before, has been saved in the chooser.
+    after_save: Option<Discard>,
     /// The import dialog, once the set is chosen.
     pub import: Option<ImportSetup>,
     /// The Propose dialog: a pattern being described, or asked for.
@@ -124,7 +126,7 @@ pub fn guarded(studio: &mut Studio, action: Discard) {
 /// When no question is open, takes the next waiting action and asks about it, or runs it if
 /// nothing would be lost (any more).
 fn next_question(studio: &mut Studio) {
-    if studio.views.dialogs.asking.is_some() {
+    if studio.views.dialogs.asking.is_some() || studio.views.dialogs.after_save.is_some() {
         return;
     }
     let Some(action) = studio.views.dialogs.waiting.pop_front() else {
@@ -286,7 +288,15 @@ fn finish(studio: &mut Studio, purpose: Purpose, path: PathBuf) {
             Ok(())
         }
         Purpose::OpenSong => studio.open(&path),
-        Purpose::SaveSong => studio.save(&path),
+        Purpose::SaveSong => {
+            let result = studio.save(&path);
+            match studio.views.dialogs.after_save.take() {
+                Some(action) if result.is_ok() => discard_and(studio, action),
+                Some(action) => dropped(studio, &action),
+                None => {}
+            }
+            result
+        }
         Purpose::Export(_) => studio.start_export(path),
         Purpose::ExportLayers => studio.start_layer_export(path),
         Purpose::SignalFile => {
@@ -305,8 +315,8 @@ fn finish(studio: &mut Studio, purpose: Purpose, path: PathBuf) {
     studio.log.failed(result);
 }
 
-/// The question's heading, text and the button that goes ahead. Worked out every frame, as
-/// an import may finish or the song be saved while it is open.
+/// The question's heading, text and the button that goes ahead without saving. Worked out every
+/// frame, as an import may finish or the song be saved while it is open.
 fn question_text(studio: &Studio, action: &Discard) -> (&'static str, String, &'static str) {
     let unsaved = studio.session.is_dirty();
     let go_ahead = match action {
@@ -339,12 +349,19 @@ fn question_text(studio: &Studio, action: &Discard) -> (&'static str, String, &'
     let text = match action {
         _ if !unsaved => "Nothing unsaved would be lost now.",
         Discard::OpenImported => {
-            "The import has finished, but the song has changes that are not saved. Discard \
-             them and open the imported song?"
+            "The import has finished, but the song has changes that are not saved. Save them \
+             before the imported song opens?"
         }
-        _ => "The song has changes that are not saved. Discard them?",
+        _ => "The song has changes that are not saved. Save them first?",
     };
     ("Unsaved changes", text.to_owned(), go_ahead)
+}
+
+enum Answer {
+    Save,
+    /// Go on without saving.
+    GoAhead,
+    Cancel,
 }
 
 /// The unsaved-changes question, if one is open.
@@ -354,26 +371,43 @@ fn question(ctx: &egui::Context, studio: &mut Studio) {
         return;
     };
     let (heading, text, go_ahead) = question_text(studio, &action);
+    let unsaved = studio.session.is_dirty();
     let mut answer = None;
     egui::Modal::new(egui::Id::new("confirm-discard")).show(ctx, |ui| {
         ui.heading(heading);
         ui.label(text);
         ui.add_space(8.0);
         ui.horizontal(|ui| {
+            let save = egui::Button::new(egui::RichText::new("Save").strong());
+            if unsaved && ui.add(save).clicked() {
+                answer = Some(Answer::Save);
+            }
             if ui.button(go_ahead).clicked() {
-                answer = Some(true);
+                answer = Some(Answer::GoAhead);
             }
             if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
-                answer = Some(false);
+                answer = Some(Answer::Cancel);
             }
         });
     });
-    let Some(go) = answer else { return };
+    let Some(answer) = answer else { return };
     studio.views.dialogs.asking = None;
-    if go {
-        discard_and(studio, action);
-    } else {
-        dropped(studio, &action);
+    match answer {
+        Answer::Save if studio.session.path.is_none() => {
+            studio.views.dialogs.after_save = Some(action);
+            save_as(studio);
+        }
+        Answer::Save => {
+            save(studio);
+            // Not saved: the log says why, and the song stays open.
+            if studio.session.is_dirty() {
+                dropped(studio, &action);
+            } else {
+                discard_and(studio, action);
+            }
+        }
+        Answer::GoAhead => discard_and(studio, action),
+        Answer::Cancel => dropped(studio, &action),
     }
 }
 
@@ -440,7 +474,16 @@ pub fn show(ctx: &egui::Context, studio: &mut Studio) {
             if folder {
                 field = field.hint_text("optional; made if it does not exist");
             }
-            let response = ui.add(field);
+            let mut output = field.show(ui);
+            let response = output.response;
+            if !chooser.focused {
+                // Ready for typing a name over the proposed one.
+                response.request_focus();
+                let all = egui::text::CCursorRange::select_all(&output.galley);
+                output.state.cursor.set_char_range(Some(all));
+                output.state.store(ui.ctx(), response.id);
+                chooser.focused = true;
+            }
             if response.lost_focus()
                 && ui.input(|i| i.key_pressed(Key::Enter))
                 && let Ok(path) = chooser.chosen()
@@ -457,6 +500,8 @@ pub fn show(ctx: &egui::Context, studio: &mut Studio) {
                 "Use this folder"
             } else if chooser.purpose.opens() {
                 "Open"
+            } else if matches!(chooser.purpose, Purpose::Export(_) | Purpose::ExportLayers) {
+                "Export"
             } else {
                 "Save"
             };
@@ -491,7 +536,12 @@ pub fn show(ctx: &egui::Context, studio: &mut Studio) {
             studio.views.dialogs.chooser = None;
             finish(studio, purpose, path);
         }
-        Some(None) => studio.views.dialogs.chooser = None,
+        Some(None) => {
+            studio.views.dialogs.chooser = None;
+            if let Some(action) = studio.views.dialogs.after_save.take() {
+                dropped(studio, &action);
+            }
+        }
         None => {}
     }
 }

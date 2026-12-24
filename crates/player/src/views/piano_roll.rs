@@ -6,9 +6,9 @@
 //! Ctrl-drag to select. Right-click empty space for a menu that pastes the copied notes there,
 //! inserts a chord or a scale on that key, highlights one's notes in every octave, or shows
 //! the keys as a piano or as even semitones (also on a right-click on the keyboard). Keys:
-//! Delete, Ctrl+A, Ctrl+C, Ctrl+V (paste after the last note), Ctrl+D (duplicate), arrows
-//! (move; Shift+Up/Down by octave), Escape. A middle-button drag pans time and keys; Ctrl+wheel zooms, Shift+wheel
-//! scrolls sideways.
+//! Delete, Ctrl+A, Ctrl+X, Ctrl+C, Ctrl+V (paste after the last note), Ctrl+D (duplicate),
+//! arrows (move; Shift+Up/Down by octave), Escape. A middle-button drag pans time and keys;
+//! Ctrl+wheel zooms, Shift+wheel scrolls sideways.
 
 use super::{
     Focus, Timeline, colors, number_text, outline, primary_pointer, rename_field, shade_after,
@@ -20,8 +20,8 @@ use crate::grid::{self, Snap};
 use crate::playback::PlayMode;
 use crate::studio::{NoteSource, Studio};
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Id, Key, Pos2, Rect, Sense, Stroke, StrokeKind,
-    Vec2, pos2,
+    self, Align2, Color32, CornerRadius, CursorIcon, FontId, Id, Key, Pos2, Rect, Sense, Stroke,
+    StrokeKind, Vec2, pos2,
 };
 use song::keys::{KeyLayout, is_black};
 use song::{Highlight, HighlightKind, Note, PatternId, Tick, TrackId, note_name};
@@ -36,6 +36,8 @@ const MIN_ROLL: f32 = 120.0;
 const EDGE: f32 = 6.0;
 /// How far the pointer may move during a right-click that opens the insert menu.
 const CLICK_SLOP: f32 = 3.0;
+/// How far the pointer moves before a press on the pattern's end marker becomes a drag.
+const DRAG_START: f32 = 3.0;
 
 pub struct RollState {
     pub timeline: Timeline,
@@ -53,6 +55,8 @@ pub struct RollState {
     drag: Option<Drag>,
     mouse_key: Option<u8>,
     name: Option<((TrackId, PatternId), String)>,
+    /// Where the playhead was in the pattern last frame, for following it.
+    followed: Option<f64>,
     /// Where the grid was drawn last frame.
     pub grid: Rect,
 }
@@ -80,12 +84,17 @@ impl Default for RollState {
             drag: None,
             mouse_key: None,
             name: None,
+            followed: None,
             grid: Rect::NOTHING,
         }
     }
 }
 
 impl RollState {
+    pub fn cancel_drag(&mut self) {
+        self.drag = None;
+    }
+
     fn pitch(&self, top: f32, y: f32) -> f32 {
         self.top - (y - top) / self.row_height
     }
@@ -136,26 +145,33 @@ enum Drag {
     Velocity {
         last_x: f32,
     },
-    Length,
+    /// The pattern's end marker.
+    Length {
+        press_x: f32,
+        moved: bool,
+    },
     Seek,
 }
 
 pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
     let Some(track) = studio.sel.track else {
-        ui.weak("Select a track to edit its patterns.");
+        ui.weak("Add a track to write patterns for it: + Add track, above.");
         return;
     };
+    // The toolbar must not widen the editor: what is right of the panel is not seen.
+    let right = ui.max_rect().right();
     toolbar(ui, studio, track);
     // The toolbar may have opened a pattern on another track.
     let Some(track) = studio.sel.track else {
         return;
     };
     let Some(pattern_id) = studio.pattern_of(track) else {
-        ui.weak("This track has no pattern yet.");
+        ui.weak("This track has no pattern yet: New makes one.");
         return;
     };
     studio.select_pattern(track, pattern_id);
-    let area = ui.available_rect_before_wrap();
+    let mut area = ui.available_rect_before_wrap();
+    area.max.x = right;
     ui.allocate_rect(area, Sense::hover());
 
     let lanes_height =
@@ -232,7 +248,7 @@ fn fit_on_switch(studio: &mut Studio, track: TrackId, pattern: PatternId, grid: 
         return;
     };
     let key = (track, pattern, p.length);
-    let dragging_length = matches!(studio.views.roll.drag, Some(Drag::Length));
+    let dragging_length = matches!(studio.views.roll.drag, Some(Drag::Length { .. }));
     let roll = &mut studio.views.roll;
     if roll.fitted == Some(key) {
         return;
@@ -288,7 +304,7 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
         t.patterns.iter().map(|p| (p.id, p.name.clone())).collect();
     let current = studio.pattern_of(track);
     let timing = studio.song().timing();
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label("Pattern");
         let name = current
             .and_then(|id| list.iter().find(|(p, _)| *p == id))
@@ -321,7 +337,10 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
             studio.open_propose(track, None);
         }
         if let Some(pattern) = current {
-            if ui.button("Duplicate").clicked()
+            if ui
+                .button("Duplicate")
+                .on_hover_text("A copy of this pattern, for a variation")
+                .clicked()
                 && let Some(id) =
                     studio.edit(|song| patterns::duplicate_pattern(song, track, pattern))
             {
@@ -362,9 +381,7 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
                 .on_hover_text("Also removes its clips")
                 .clicked()
             {
-                studio.edit(|song| patterns::remove_pattern(song, track, pattern));
-                studio.forget_picks();
-                studio.fix_selection();
+                studio.remove_pattern(track, pattern);
                 return;
             }
             pattern_fields(ui, studio, track, pattern);
@@ -390,7 +407,11 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
         {
             studio.edit_pattern(|p| notes::quantize_starts(p, &selected, step));
         }
-        if ui.button("Fit").clicked() {
+        if ui
+            .button("Fit")
+            .on_hover_text("Show the whole pattern")
+            .clicked()
+        {
             studio.views.roll.fitted = None;
         }
         let mut alone = studio.playback.mode == PlayMode::Pattern;
@@ -436,7 +457,8 @@ fn pattern_fields(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, patter
     // Beats with fractions, for lengths that are not whole beats (a half-beat pattern).
     let mut beats = (length % bar) as f64 / beat as f64;
     ui.label("Length");
-    let a = ui.add(song_value(&mut bars, 0..=patterns::MAX_LENGTH / bar.max(1)).suffix(" bars"));
+    let bars_text = if bars == 1 { " bar" } else { " bars" };
+    let a = ui.add(song_value(&mut bars, 0..=patterns::MAX_LENGTH / bar.max(1)).suffix(bars_text));
     let b = ui.add(
         song_value(&mut beats, 0.0..=timing.beats_per_bar as f64)
             .speed(0.05)
@@ -517,21 +539,39 @@ fn ruler_ui(
     let Some(pointer) = pointer else { return };
     let tick = timeline.tick(ruler.left(), pointer.x);
     let step = studio.views.roll.snap.step(&timing);
-    if response.hovered() && pressed {
-        studio.views.roll.drag = Some(if (pointer.x - end).abs() < 8.0 {
-            Drag::Length
+    let on_end = (pointer.x - end).abs() < 8.0;
+    let resizing = matches!(studio.views.roll.drag, Some(Drag::Length { .. }));
+    if resizing || (response.hovered() && on_end) {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
+    if response.hovered() && pressed && !super::menu_open(ui.ctx()) {
+        studio.views.roll.drag = Some(if on_end {
+            Drag::Length {
+                press_x: pointer.x,
+                moved: false,
+            }
         } else {
             Drag::Seek
         });
     }
     if !down {
-        if matches!(studio.views.roll.drag, Some(Drag::Length | Drag::Seek)) {
+        if matches!(
+            studio.views.roll.drag,
+            Some(Drag::Length { .. } | Drag::Seek)
+        ) {
             studio.views.roll.drag = None;
         }
         return;
     }
     match studio.views.roll.drag {
-        Some(Drag::Length) => {
+        // A click leaves a length off the grid as it is.
+        Some(Drag::Length { press_x, moved })
+            if moved || (pointer.x - press_x).abs() >= DRAG_START =>
+        {
+            studio.views.roll.drag = Some(Drag::Length {
+                press_x,
+                moved: true,
+            });
             let new = grid::round(tick, step).max(step);
             if new != length {
                 studio.change(|song| patterns::set_length(song, track, pattern, new));
@@ -576,6 +616,7 @@ fn grid_ui(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, grid: Rect, n
     let Some(pattern) = studio.pattern().cloned() else {
         return;
     };
+    follow_playhead(ui, studio, track, pattern.id, grid);
     let timing = studio.song().timing();
     let roll = &studio.views.roll;
     let timeline = roll.timeline;
@@ -677,6 +718,13 @@ fn grid_ui(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, grid: Rect, n
         }
     }
     draw_take(&painter, studio, grid, pattern.id);
+    if pattern.notes.is_empty() && studio.take.is_none() {
+        super::empty_hint(
+            &painter,
+            grid,
+            "Click to draw a note, drag right for a longer one",
+        );
+    }
     if studio.views.roll.drag.is_none()
         && let Some(pos) = response.hover_pos()
     {
@@ -715,6 +763,28 @@ fn grid_ui(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, grid: Rect, n
 
     let open_menu = grid_input(ui, studio, &response, grid);
     grid_menu(studio, &response, open_menu);
+}
+
+/// Keeps the playhead in view while the pattern plays, unless a mouse button is held.
+fn follow_playhead(
+    ui: &egui::Ui,
+    studio: &mut Studio,
+    track: TrackId,
+    pattern: PatternId,
+    grid: Rect,
+) {
+    let playhead = studio.engine.playhead();
+    let now = studio
+        .pattern_position(track, pattern, playhead.tick)
+        .filter(|_| playhead.playing);
+    let last = std::mem::replace(&mut studio.views.roll.followed, now);
+    if let (Some(last), Some(now)) = (last, now)
+        && !studio.views.no_follow
+        && !ui.input(|i| i.pointer.any_down())
+    {
+        let timeline = &mut studio.views.roll.timeline;
+        timeline.follow(last, now, grid.width());
+    }
 }
 
 /// The notes of the take being recorded into `pattern`, outlined until the take ends and they
@@ -927,24 +997,39 @@ fn grid_input(ui: &egui::Ui, studio: &mut Studio, response: &egui::Response, gri
         roll.snap.step(&timing)
     };
 
-    if response.hovered() && pressed {
+    let on_edge = |note: &Note| {
+        let x0 = timeline.x(grid.left(), note.start as f64);
+        let x1 = timeline.x(grid.left(), (note.start + note.length) as f64);
+        pos.x >= x1 - EDGE && x1 - x0 > 2.0 * EDGE
+    };
+    let under = notes::note_at(&pattern, tick, key);
+    let resizing = matches!(studio.views.roll.drag, Some(Drag::Resize { .. }));
+    let selecting = modifiers.shift || modifiers.command;
+    let over_edge = response.hovered()
+        && !selecting
+        && studio.views.roll.drag.is_none()
+        && under.is_some_and(|index| on_edge(&pattern.notes[index]));
+    if resizing || over_edge {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
+    let menu_open = super::menu_open(ui.ctx());
+
+    if response.hovered() && pressed && !menu_open {
         studio.views.focus = Focus::Roll;
-        let drag = if modifiers.shift || modifiers.command {
+        let drag = if selecting {
             let base = if modifiers.shift {
                 studio.sel.notes.clone()
             } else {
                 Vec::new()
             };
             Some(Drag::Select { from: pos, base })
-        } else if let Some(index) = notes::note_at(&pattern, tick, key) {
+        } else if let Some(index) = under {
             let note = pattern.notes[index];
             if !studio.sel.notes.contains(&index) {
                 studio.sel.notes = vec![index];
             }
             let origin = notes::origin(&pattern, &studio.sel.notes);
-            let x0 = timeline.x(grid.left(), note.start as f64);
-            let x1 = timeline.x(grid.left(), (note.start + note.length) as f64);
-            if pos.x >= x1 - EDGE && x1 - x0 > 2.0 * EDGE {
+            if on_edge(&note) {
                 Some(Drag::Resize {
                     origin,
                     anchor_tick: tick,
@@ -980,7 +1065,7 @@ fn grid_input(ui: &egui::Ui, studio: &mut Studio, response: &egui::Response, gri
         };
         studio.views.roll.drag = drag;
     }
-    if response.hovered() && secondary_pressed {
+    if response.hovered() && secondary_pressed && !(menu_open && under.is_some()) {
         studio.views.focus = Focus::Roll;
         studio.views.roll.menu_at = (tick >= 0.0).then(|| MenuSpot {
             tick: grid::floor(tick, step),
@@ -1325,7 +1410,7 @@ fn velocity_ui(ui: &mut egui::Ui, studio: &mut Studio, rect: Rect) {
 
     let (pressed, down, pointer) = primary_pointer(ui);
     let Some(pos) = pointer else { return };
-    if response.hovered() && pressed {
+    if response.hovered() && pressed && !super::menu_open(ui.ctx()) {
         studio.views.focus = Focus::Roll;
         studio.views.roll.drag = Some(Drag::Velocity { last_x: pos.x });
     }
@@ -1356,27 +1441,39 @@ fn velocity_ui(ui: &mut egui::Ui, studio: &mut Studio, rect: Rect) {
     studio.views.roll.drag = Some(Drag::Velocity { last_x: pos.x });
 }
 
-/// Ctrl+C copies the selected notes; Ctrl+V pastes them after the pattern's last note.
+/// Ctrl+C copies the selected notes, Ctrl+X also removes them; Ctrl+V pastes them after the pattern's last note.
 fn clipboard_keys(ui: &egui::Ui, studio: &mut Studio) {
-    if studio.views.focus != Focus::Roll || super::keys_taken(ui.ctx()) {
+    if !takes_keys(ui, studio) {
         return;
     }
-    let (copy, paste) = super::copy_and_paste(ui);
-    if copy {
+    let keys = super::clipboard_keys(ui);
+    if keys.copy || keys.cut {
         let count = studio.copy_notes();
         if count > 0 {
             // Text on the clipboard, so the desktop sends the paste.
             ui.ctx().copy_text(format!("Music Maker notes: {count}"));
         }
+        if keys.cut && count > 0 {
+            let selected = std::mem::take(&mut studio.sel.notes);
+            studio.edit_pattern(|p| notes::remove_notes(p, &selected));
+        }
     }
-    if paste {
+    if keys.paste {
         let step = studio.views.roll.snap.step(&studio.song().timing());
         studio.paste_notes(None, step);
     }
 }
 
+/// Whether the keys are the piano roll's now. Not during a drag, which holds notes by their
+/// place in the pattern.
+fn takes_keys(ui: &egui::Ui, studio: &Studio) -> bool {
+    studio.views.focus == Focus::Roll
+        && studio.views.roll.drag.is_none()
+        && !super::keys_taken(ui.ctx())
+}
+
 fn keyboard_shortcuts(ui: &egui::Ui, studio: &mut Studio) {
-    if studio.views.focus != Focus::Roll || super::keys_taken(ui.ctx()) {
+    if !takes_keys(ui, studio) {
         return;
     }
     let timing = studio.song().timing();

@@ -192,6 +192,17 @@ pub fn next_clip_at(
     (stack.len() > 1).then(|| stack[(at + 1) % stack.len()])
 }
 
+/// Places a copy of clip `index`, its repeats included, right after it; returns its index.
+pub fn duplicate_clip(song: &mut Song, index: usize) -> Option<usize> {
+    let (track, end) = after_clip(song, index)?;
+    let Clip {
+        pattern, repeats, ..
+    } = *song.arrangement.get(index)?;
+    let copy = place_clip(song, track, pattern, end.min(MAX_TICK / 2));
+    set_repeats(song, copy, repeats);
+    Some(copy)
+}
+
 pub fn move_clip(song: &mut Song, index: usize, start: Tick) -> bool {
     let start = start.min(MAX_TICK / 2);
     song.arrangement

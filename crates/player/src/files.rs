@@ -147,6 +147,8 @@ pub struct FileChooser {
     /// A click on a folder's row just opened it. Were that the first click of a double-click,
     /// the second is not meant for the row that is under the pointer now.
     pub entered_by_click: bool,
+    /// The name field has been given the keyboard, once.
+    pub focused: bool,
 }
 
 impl FileChooser {
@@ -158,6 +160,7 @@ impl FileChooser {
             entries: Vec::new(),
             error: None,
             entered_by_click: false,
+            focused: false,
         };
         chooser.refresh();
         chooser

@@ -121,9 +121,7 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
             studio.edit(|song| tracks::move_track(song, id, index + 1));
         }
         if ui.button("Remove track").clicked() {
-            studio.edit(|song| tracks::remove_track(song, id));
-            studio.forget_picks();
-            studio.fix_selection();
+            studio.remove_track(id);
         }
     });
 }

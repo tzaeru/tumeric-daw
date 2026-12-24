@@ -82,8 +82,9 @@ pub const AUDIO: player::app::AudioInfo<'static> = player::app::AudioInfo {
     state: audio_out::AudioState::Running,
 };
 
-/// The whole window, as the app lays it out.
+/// The whole window, as the app lays it out, with its shortcuts.
 pub fn window(ui: &mut egui::Ui, studio: &mut Studio) {
+    player::app::global_shortcuts(ui.ctx(), studio);
     player::app::layout(ui, studio, &AUDIO, &[])
 }
 

@@ -5,6 +5,7 @@ pub mod arrangement;
 pub mod automation;
 pub mod effect_moves;
 pub mod files;
+pub mod help;
 pub mod import;
 pub mod piano_roll;
 pub mod plugin_panel;
@@ -59,6 +60,10 @@ pub struct ViewStates {
     /// Set by the menu or status bar; the app reopens the audio output.
     pub restart_audio: bool,
     pub show_log: bool,
+    /// Help > Keys and mouse is open.
+    pub show_help: bool,
+    /// The timelines stay put while the song plays instead of following the playhead.
+    pub no_follow: bool,
     pub show_import_report: bool,
 }
 
@@ -66,6 +71,11 @@ pub struct ViewStates {
 /// open over the views.
 pub fn keys_taken(ctx: &egui::Context) -> bool {
     ctx.egui_wants_keyboard_input() || ctx.memory(|m| m.top_modal_layer().is_some())
+}
+
+/// Whether a menu or drop-down is open: a click elsewhere closes it, and does nothing else.
+pub fn menu_open(ctx: &egui::Context) -> bool {
+    egui::Popup::is_any_open(ctx)
 }
 
 /// The project's accent colour, and the other colours the views share.
@@ -155,6 +165,16 @@ impl Timeline {
             self.px_per_tick =
                 (width / ticks as f32).clamp(Self::MIN_PX_PER_TICK, Self::MAX_PX_PER_TICK);
             self.scroll = 0.0;
+        }
+    }
+
+    /// Turns the page when the playhead leaves the `width` pixels in view, going from `last`
+    /// to `now`. A view scrolled away from the playhead stays where it is.
+    pub fn follow(&mut self, last: f64, now: f64, width: f32) {
+        let (from, to) = self.visible(width);
+        let shown = from..to;
+        if shown.contains(&last) && !shown.contains(&now) {
+            self.scroll = (now - (to - from) * 0.05).max(0.0);
         }
     }
 
@@ -346,9 +366,17 @@ pub fn outline(painter: &egui::Painter, rect: Rect, radius: u8, color: Color32) 
     );
 }
 
-/// Whether Ctrl+C and Ctrl+V were pressed this frame. The desktop turns them into copy and
-/// paste events (paste only while the clipboard holds text); other input arrives as the keys.
-pub fn copy_and_paste(ui: &egui::Ui) -> (bool, bool) {
+/// The clipboard keys pressed this frame.
+pub struct ClipboardKeys {
+    pub cut: bool,
+    pub copy: bool,
+    pub paste: bool,
+}
+
+/// Whether Ctrl+X, Ctrl+C and Ctrl+V were pressed this frame. The desktop turns them into cut,
+/// copy and paste events (paste only while the clipboard holds text); other input arrives as
+/// the keys.
+pub fn clipboard_keys(ui: &egui::Ui) -> ClipboardKeys {
     ui.input(|i| {
         let key = |wanted: egui::Key| {
             i.events.iter().any(|e| {
@@ -356,11 +384,28 @@ pub fn copy_and_paste(ui: &egui::Ui) -> (bool, bool) {
                     if *key == wanted && modifiers.command)
             })
         };
-        let copy = key(egui::Key::C) || i.events.iter().any(|e| matches!(e, egui::Event::Copy));
-        let paste =
-            key(egui::Key::V) || i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)));
-        (copy, paste)
+        let event = |wanted: fn(&egui::Event) -> bool| i.events.iter().any(wanted);
+        ClipboardKeys {
+            cut: key(egui::Key::X) || event(|e| matches!(e, egui::Event::Cut)),
+            copy: key(egui::Key::C) || event(|e| matches!(e, egui::Event::Copy)),
+            paste: key(egui::Key::V) || event(|e| matches!(e, egui::Event::Paste(_))),
+        }
     })
+}
+
+/// A line of help in the middle of an empty view.
+pub fn empty_hint(painter: &egui::Painter, rect: Rect, text: &str) {
+    let font = egui::FontId::proportional(14.0);
+    let galley = painter.layout_no_wrap(text.to_owned(), font, Color32::from_gray(170));
+    let place = Rect::from_center_size(rect.center(), galley.size());
+    // Over the grid's lines, which would run through the words.
+    let back = Color32::from_gray(28);
+    painter.rect_filled(
+        place.expand2(Vec2::new(10.0, 6.0)),
+        CornerRadius::same(4),
+        back,
+    );
+    painter.galley(place.min, galley, Color32::PLACEHOLDER);
 }
 
 /// Darkens `rect` right of `x`, e.g. past a pattern's end.

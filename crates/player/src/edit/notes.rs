@@ -87,12 +87,14 @@ pub fn move_notes(pattern: &mut Pattern, origin: &Origin, ticks: i64, keys: i32)
     changed
 }
 
-/// Lengthens or shortens the `origin` notes by `ticks`, keeping each at least `min_length`.
+/// Lengthens or shortens the `origin` notes by `ticks`, keeping each at least `min_length`, or
+/// its own length if that is shorter (a note recorded off the grid).
 pub fn resize_notes(pattern: &mut Pattern, origin: &Origin, ticks: i64, min_length: Tick) -> bool {
     let mut changed = false;
     for &(index, note) in origin {
         if let Some(target) = pattern.notes.get_mut(index) {
-            let length = (note.length as i64 + ticks).max(min_length.max(1) as i64) as Tick;
+            let least = min_length.min(note.length).max(1);
+            let length = (note.length as i64 + ticks).max(least as i64) as Tick;
             changed |= assign(&mut target.length, length);
         }
     }

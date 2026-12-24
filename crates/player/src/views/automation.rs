@@ -27,6 +27,12 @@ pub struct AutomationState {
     drag: Option<(LaneKey, usize)>,
 }
 
+impl AutomationState {
+    pub fn cancel_drag(&mut self) {
+        self.drag = None;
+    }
+}
+
 /// Height the lanes want, at most `max` (but always room for the add row).
 pub fn height(studio: &Studio, max: f32) -> f32 {
     let lanes = studio
@@ -302,7 +308,7 @@ fn lane_ui(
     let Some(at) = pointer else { return };
     let tick =
         grid::round(timeline.tick(body.left(), at.x), step).min(pattern.length.saturating_sub(1));
-    if response.hovered() {
+    if response.hovered() && !super::menu_open(ui.ctx()) {
         if secondary && let Some(i) = hovered_point {
             studio.edit_pattern(|p| {
                 automation::points_mut(p, key).is_some_and(|l| automation::remove_point(l, i))
@@ -448,6 +454,8 @@ fn add_row(ui: &mut egui::Ui, studio: &mut Studio, track: song::TrackId, rect: R
         let curve = &mut studio.views.automation.new_curve;
         ui.selectable_value(curve, Curve::Step, "Step");
         ui.selectable_value(curve, Curve::Linear, "Linear");
-        ui.weak("click: add, drag: move, right-click: remove, double-click: step/linear");
+        let hint = "click: add, drag: move, right-click: remove, double-click: step/linear";
+        ui.add(egui::Label::new(egui::RichText::new(hint).weak()).truncate())
+            .on_hover_text(hint);
     });
 }

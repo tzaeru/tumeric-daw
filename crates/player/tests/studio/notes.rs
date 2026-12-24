@@ -1,8 +1,8 @@
-//! The piano roll: drawing, moving and erasing notes, and recording what is played live, each
-//! an undo step.
+//! The piano roll and the arrangement: drawing, moving, cutting and erasing notes, moving and
+//! repeating clips, and recording what is played live, each an undo step.
 
 use crate::common::*;
-use eframe::egui::PointerButton;
+use eframe::egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use player::playback::PlayMode;
@@ -21,8 +21,8 @@ fn pattern_notes(harness: &Harness<'_, Rig>) -> Vec<(u64, u8)> {
 }
 
 #[test]
-fn drawing_moving_and_erasing_notes_with_undo() {
-    let mut harness = harness(sine_song(), views::piano_roll::show);
+fn drawing_and_moving_notes_and_clips_with_undo() {
+    let mut harness = harness(sine_song(), window);
     let roll = |h: &Harness<'_, Rig>| h.state().studio.views.roll.timeline;
     assert!(
         roll(&harness).px_per_tick > 0.5,
@@ -57,6 +57,119 @@ fn drawing_moving_and_erasing_notes_with_undo() {
         vec![(0, 60), (96, 64)],
         "the move undoes as one step"
     );
+
+    // The whole pattern is in view: its end marker can be dragged, and only a drag moves it.
+    let end = |h: &Harness<'_, Rig>, tick: f64| at(h, tick, 60).x;
+    let ruler = harness.state().studio.views.roll.grid.top() - 10.0;
+    let marker = pos2(end(&harness, 384.0), ruler);
+    let half = pos2(end(&harness, 192.0), ruler);
+    let length = |h: &Harness<'_, Rig>| h.state().studio.pattern().unwrap().length;
+    drag(&mut harness, marker, half);
+    assert_eq!(length(&harness), 192);
+    undo(&mut harness);
+    harness.state_mut().studio.edit_pattern(|p| p.length = 370);
+    harness.run_steps(2);
+    let marker = pos2(end(&harness, 370.0), ruler);
+    click(&mut harness, marker, PointerButton::Primary);
+    assert_eq!(length(&harness), 370);
+
+    // A click on the edge of a note shorter than the grid leaves its length.
+    let edit = |p: &mut song::Pattern| p.notes[0].length = 15;
+    harness.state_mut().studio.edit_pattern(edit);
+    harness.run_steps(2);
+    let edge = at(&harness, 15.0, 60) - vec2(3.0, 0.0);
+    click(&mut harness, edge, PointerButton::Primary);
+    assert_eq!(
+        harness.state().studio.pattern().unwrap().notes[0].length,
+        15
+    );
+
+    // A click that closes a menu draws nothing.
+    let (empty, elsewhere) = (at(&harness, 200.0, 70), at(&harness, 300.0, 55));
+    click(&mut harness, empty, PointerButton::Secondary);
+    harness.get_by_label_contains("Insert chord");
+    click(&mut harness, elsewhere, PointerButton::Primary);
+    assert!(harness.query_by_label_contains("Insert chord").is_none());
+    assert_eq!(pattern_notes(&harness), vec![(0, 60), (96, 64)]);
+
+    // Cut takes the selected note away; paste puts it after the last one.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::X);
+    harness.run_steps(2);
+    assert_eq!(pattern_notes(&harness), vec![(96, 64)]);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::V);
+    harness.run_steps(2);
+    assert_eq!(pattern_notes(&harness), vec![(96, 64), (144, 60)]);
+
+    // An undo during a drag ends the drag, which would go on with other notes.
+    let (from, to) = (at(&harness, 100.0, 64), at(&harness, 300.0, 64));
+    hold_drag(&mut harness, from, to);
+    undo(&mut harness);
+    harness.hover_at(to + vec2(40.0, 0.0));
+    harness.run_steps(2);
+    press(&mut harness, to, PointerButton::Primary, false);
+    assert_eq!(pattern_notes(&harness), vec![(96, 64), (144, 60)]);
+
+    // Clips: a click leaves one off the grid in place, a drag snaps it to the bar.
+    let clips = |h: &Harness<'_, Rig>| -> Vec<(u64, u32)> {
+        let song = h.state().studio.song();
+        song.arrangement
+            .iter()
+            .map(|c| (c.start, c.repeats))
+            .collect()
+    };
+    let studio = &mut harness.state_mut().studio;
+    studio.edit_pattern(|p| p.length = 384);
+    studio.edit(|song| song.arrangement[0].start = 96);
+    harness.run_steps(2);
+    let lane = |h: &Harness<'_, Rig>, tick| h.state().studio.views.arrangement.lane_pos(0, tick);
+    let (clip, later) = (lane(&harness, 200.0), lane(&harness, 500.0));
+    click(&mut harness, clip, PointerButton::Primary);
+    assert_eq!(clips(&harness), [(96, 1)]);
+    drag(&mut harness, clip, later);
+    assert_eq!(clips(&harness), [(384, 1)]);
+
+    // Its right edge repeats it, and Ctrl+D lays a copy after it; Delete takes that away.
+    let edge = lane(&harness, 768.0) - vec2(3.0, 0.0);
+    let further = lane(&harness, 1152.0);
+    drag(&mut harness, edge, further);
+    assert_eq!(clips(&harness), [(384, 2)]);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::D);
+    harness.run_steps(2);
+    assert_eq!(clips(&harness), [(384, 2), (1152, 2)]);
+    harness.key_press(Key::Delete);
+    harness.run_steps(2);
+    assert_eq!(clips(&harness), [(384, 2)]);
+
+    // Zoomed out until the clip has no middle, a drag still moves it.
+    harness
+        .state_mut()
+        .studio
+        .views
+        .arrangement
+        .timeline
+        .px_per_tick = 0.02;
+    harness.run_steps(2);
+    let (clip, later) = (lane(&harness, 760.0), lane(&harness, 2296.0));
+    drag(&mut harness, clip, later);
+    assert_eq!(clips(&harness), [(1920, 2)]);
+
+    // Zoomed in, the view turns the page with the playhead, and stays put with Follow off.
+    let scroll = |h: &Harness<'_, Rig>| h.state().studio.views.arrangement.timeline.scroll;
+    let studio = &mut harness.state_mut().studio;
+    studio.views.arrangement.timeline.px_per_tick = 4.0;
+    studio.views.arrangement.timeline.scroll = 0.0;
+    studio.toggle_play();
+    let (tick, _) = play_to(&mut harness, 400.0);
+    harness.run_steps(1);
+    let followed = scroll(&harness);
+    let shown = harness.state().studio.views.arrangement.lanes.width() as f64 / 4.0;
+    assert!(
+        followed > 0.0 && (followed..followed + shown).contains(&tick),
+        "tick {tick} is not in the {shown} from {followed}"
+    );
+    harness.get_by_label("Follow").click();
+    play_to(&mut harness, tick + 2.0 * shown);
+    assert_eq!(scroll(&harness), followed);
 }
 
 /// Runs frames until the transport plays at or past `tick`; the playhead's tick and elapsed

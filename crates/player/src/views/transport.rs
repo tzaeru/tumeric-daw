@@ -24,7 +24,7 @@ pub fn menu_bar(ui: &mut egui::Ui, studio: &mut Studio, devices: &DeviceStatus) 
             if ui.button("New empty song").clicked() {
                 files::new_song(studio, false);
             }
-            if ui.button("New song with one track").clicked() {
+            if ui.button("New song with one track    Ctrl+N").clicked() {
                 files::new_song(studio, true);
             }
             if ui.button("Open...    Ctrl+O").clicked() {
@@ -114,18 +114,17 @@ pub fn menu_bar(ui: &mut egui::Ui, studio: &mut Studio, devices: &DeviceStatus) 
         ui.menu_button("Track", |ui| {
             add_track_menu(ui, studio);
             ui.separator();
-            let selected = studio.sel.track;
+            let selected = studio.selected_track().map(|t| (t.id, t.name.clone()));
+            let label = match &selected {
+                Some((_, name)) => format!("Remove {name}"),
+                None => "Remove track".to_owned(),
+            };
             if ui
-                .add_enabled(
-                    selected.is_some(),
-                    egui::Button::new("Remove selected track"),
-                )
+                .add_enabled(selected.is_some(), egui::Button::new(label))
                 .clicked()
-                && let Some(track) = selected
+                && let Some((track, _)) = selected
             {
-                studio.edit(|song| tracks::remove_track(song, track));
-                studio.forget_picks();
-                studio.fix_selection();
+                studio.remove_track(track);
             }
         });
         ui.menu_button("Plugins", |ui| {
@@ -160,6 +159,11 @@ pub fn menu_bar(ui: &mut egui::Ui, studio: &mut Studio, devices: &DeviceStatus) 
         });
         ui.menu_button("View", |ui| {
             ui.checkbox(&mut studio.views.show_log, "Message log");
+        });
+        ui.menu_button("Help", |ui| {
+            if ui.button("Keys and mouse    F1").clicked() {
+                studio.views.show_help = true;
+            }
         });
     });
 }
@@ -344,7 +348,11 @@ pub fn add_signal_track(studio: &mut Studio) {
     studio.select_track(track);
 }
 
+/// The width the whole transport takes in one row; a narrower window gets two.
+const ONE_ROW: f32 = 1400.0;
+
 pub fn transport_bar(ui: &mut egui::Ui, studio: &mut Studio) {
+    let one_row = ui.available_width() >= ONE_ROW;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         let playing = studio.is_playing();
@@ -436,37 +444,46 @@ pub fn transport_bar(ui: &mut egui::Ui, studio: &mut Studio) {
             }),
         );
 
-        ui.separator();
-        ui.label("Oct");
-        ui.add(egui::DragValue::new(&mut studio.octave).range(0..=8))
-            .on_hover_text("Octave of the computer keyboard's Z row (PageUp/PageDown)");
-        ui.label("Vel");
-        ui.spacing_mut().slider_width = 70.0;
-        ui.add(egui::Slider::new(&mut studio.velocity, 0.05..=1.0).fixed_decimals(2))
-            .on_hover_text("Velocity of new notes and of live notes from the computer keyboard");
+        if one_row {
+            ui.separator();
+            live_and_output(ui, studio);
+        }
+    });
+    if !one_row {
+        ui.horizontal(|ui| live_and_output(ui, studio));
+    }
+}
 
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let master = &studio.meters.master;
-            let peak = master[0].peak_db.max(master[1].peak_db);
-            ui.label(RichText::new(format!("{:>6} dB", db_text(peak))).monospace());
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(140.0, 14.0), egui::Sense::hover());
-            let (top, bottom) = rect.split_top_bottom_at_fraction(0.5);
-            draw_meter(ui.painter(), top.shrink2(Vec2::new(0.0, 1.0)), &master[0]);
-            draw_meter(
-                ui.painter(),
-                bottom.shrink2(Vec2::new(0.0, 1.0)),
-                &master[1],
-            );
-            ui.spacing_mut().slider_width = 90.0;
-            ui.add(
-                egui::Slider::new(&mut studio.views.master_db, -60.0..=0.0)
-                    .suffix(" dB")
-                    .fixed_decimals(0),
-            )
-            .on_hover_text(
-                "Monitor volume: how loud you listen, after the master bus. Not exported",
-            );
-            ui.label("Monitor");
-        });
+/// The computer keyboard's octave and velocity, and at the right the monitor volume and the
+/// output meter.
+fn live_and_output(ui: &mut egui::Ui, studio: &mut Studio) {
+    ui.label("Oct");
+    ui.add(egui::DragValue::new(&mut studio.octave).range(0..=8))
+        .on_hover_text("Octave of the computer keyboard's Z row (PageUp/PageDown)");
+    ui.label("Vel");
+    ui.spacing_mut().slider_width = 70.0;
+    ui.add(egui::Slider::new(&mut studio.velocity, 0.05..=1.0).fixed_decimals(2))
+        .on_hover_text("Velocity of new notes and of live notes from the computer keyboard");
+
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let master = &studio.meters.master;
+        let peak = master[0].peak_db.max(master[1].peak_db);
+        ui.label(RichText::new(format!("{:>6} dB", db_text(peak))).monospace());
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(140.0, 14.0), egui::Sense::hover());
+        let (top, bottom) = rect.split_top_bottom_at_fraction(0.5);
+        draw_meter(ui.painter(), top.shrink2(Vec2::new(0.0, 1.0)), &master[0]);
+        draw_meter(
+            ui.painter(),
+            bottom.shrink2(Vec2::new(0.0, 1.0)),
+            &master[1],
+        );
+        ui.spacing_mut().slider_width = 90.0;
+        ui.add(
+            egui::Slider::new(&mut studio.views.master_db, -60.0..=0.0)
+                .suffix(" dB")
+                .fixed_decimals(0),
+        )
+        .on_hover_text("Monitor volume: how loud you listen, after the master bus. Not exported");
+        ui.label("Monitor");
     });
 }

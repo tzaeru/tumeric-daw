@@ -7,11 +7,12 @@
 //! it and open its pattern, drag it to move it, drag its right edge to set its repeats;
 //! right-click it to remove it. Where clips overlap, clicking the selected one again selects
 //! the next one under the pointer; the selected clip is drawn on top. With the
-//! arrangement focused, Ctrl+C copies the selected clip's pattern and Ctrl+V pastes it at the
-//! cursor (or after the selected clip), moving the cursor past it. Click the ruler to seek. Its top strip holds the loop region's two markers: drag one to move that end, or
-//! the bar between them to move the whole loop, snapped to the piano roll's grid; a click
-//! there toggles looping. Under the ruler, the [tempo strip](super::tempo_strip) holds the
-//! tempo changes.
+//! arrangement focused, Ctrl+C copies the selected clip's pattern (Ctrl+X removes the clip
+//! too), Ctrl+V pastes it at the cursor (or after the selected clip), moving the cursor past
+//! it, and Ctrl+D repeats the selected clip after itself. Click the ruler to seek. Its top strip
+//! holds the loop region's two markers: drag one to move that end, or the bar between them to
+//! move the whole loop, snapped to the piano roll's grid; a click there toggles looping. Under
+//! the ruler, the [tempo strip](super::tempo_strip) holds the tempo changes.
 
 use super::effect_moves::{self, Target};
 use super::tempo_strip::{self, TempoStripState};
@@ -35,7 +36,7 @@ const RULER_HEIGHT: f32 = 29.0;
 const LOOP_STRIP: f32 = 12.0;
 /// Pixels either side of a loop marker that still grab it.
 const LOOP_GRAB: f32 = 5.0;
-/// How far the pointer moves before a press in the loop strip becomes a drag.
+/// How far the pointer moves before a press on a clip or in the loop strip becomes a drag.
 const DRAG_START: f32 = 3.0;
 pub const LANE_HEIGHT: f32 = 50.0;
 /// Pixels at a clip's right end that grab its repeat count.
@@ -66,6 +67,8 @@ pub struct ArrangementState {
     /// A press on the clip that was already selected, with its start: released without
     /// moving the clip, the click selects the next clip under the pointer.
     cycle: Option<(usize, Tick)>,
+    /// Where the playhead was last frame, for following it.
+    followed: f64,
 }
 
 impl Default for ArrangementState {
@@ -84,18 +87,25 @@ impl Default for ArrangementState {
             menu_at: None,
             removed_clip: false,
             cycle: None,
+            followed: 0.0,
         }
     }
 }
 
 #[derive(Clone, Copy, Debug)]
 enum Drag {
+    /// A press on a clip; it moves once the pointer has. `grab` is the pointer's offset in
+    /// ticks from the clip's start.
     Clip {
         index: usize,
         grab: f64,
+        press_x: f32,
+        moved: bool,
     },
+    /// `grab` is the pointer's offset in ticks from the clip's end.
     Repeats {
         index: usize,
+        grab: f64,
     },
     Seek {
         last: Tick,
@@ -179,19 +189,33 @@ fn effect_targets(ui: &egui::Ui, studio: &mut Studio, headers: Rect, lanes: Rect
     }
 }
 
-/// Ctrl+C copies the selected clip's pattern; Ctrl+V pastes it at the cursor, or after the
-/// selected clip. Only while the arrangement has the focus and no text field has the keyboard.
+/// Ctrl+C copies the selected clip's pattern, Ctrl+X removes the clip too; Ctrl+V pastes it at
+/// the cursor, or after the selected clip; Ctrl+D repeats the selected clip after itself. Only
+/// while the arrangement has the focus and no text field has the keyboard.
 fn clipboard_keys(ui: &egui::Ui, studio: &mut Studio) {
-    if studio.views.focus != Focus::Arrangement || super::keys_taken(ui.ctx()) {
+    if studio.views.focus != Focus::Arrangement
+        || studio.views.arrangement.drag.is_some()
+        || super::keys_taken(ui.ctx())
+    {
         return;
     }
-    let (copy, paste) = super::copy_and_paste(ui);
-    if copy && let Some(name) = studio.copy_clip() {
+    let keys = super::clipboard_keys(ui);
+    if (keys.copy || keys.cut)
+        && let Some(name) = studio.copy_clip()
+    {
         // Text on the clipboard, so the desktop sends the paste.
         ui.ctx().copy_text(format!("Music Maker pattern: {name}"));
+        if keys.cut
+            && let Some(index) = studio.sel.clip
+        {
+            studio.remove_clip(index);
+        }
     }
-    if paste {
+    if keys.paste {
         studio.paste_clip();
+    }
+    if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::D)) {
+        studio.duplicate_clip();
     }
 }
 
@@ -311,6 +335,10 @@ fn corner_ui(ui: &mut egui::Ui, studio: &mut Studio, rect: Rect) {
                 {
                     studio.views.arrangement.fit_pending = true;
                 }
+                let mut follow = !studio.views.no_follow;
+                ui.toggle_value(&mut follow, "Follow")
+                    .on_hover_text("Keep the playhead in view while playing");
+                studio.views.no_follow = !follow;
             });
         },
     );
@@ -343,6 +371,16 @@ fn lane_at(song: &Song, lanes: Rect, scroll_y: f32, pos: Pos2) -> Option<(usize,
 }
 
 impl ArrangementState {
+    pub fn cancel_drag(&mut self) {
+        self.drag = None;
+        self.cycle = None;
+    }
+
+    /// Keeps the playhead in view as it moves to `now`.
+    fn follow(&mut self, now: f64) {
+        self.timeline.follow(self.followed, now, self.lanes.width());
+    }
+
     /// The screen position of the master row's name, last frame.
     pub fn master_pos(&self) -> Pos2 {
         pos2(
@@ -384,7 +422,16 @@ fn lanes_ui(ui: &mut egui::Ui, studio: &mut Studio, lanes: Rect) {
     let response = ui.interact(lanes, Id::new("arrangement-lanes"), Sense::click_and_drag());
     let painter = ui.painter_at(lanes);
     let timing = studio.song().timing();
+    let playhead = studio.engine.playhead();
+    let following = playhead.playing
+        && studio.playback.mode == PlayMode::Song
+        && !studio.views.no_follow
+        && !ui.input(|i| i.pointer.any_down());
     let state = &mut studio.views.arrangement;
+    if following {
+        state.follow(playhead.tick);
+    }
+    state.followed = playhead.tick;
     let dy = timeline_scroll(ui, &response, &mut state.timeline, lanes.left());
     state.scroll_y -= dy;
     let timeline = state.timeline;
@@ -528,6 +575,15 @@ fn lanes_ui(ui: &mut egui::Ui, studio: &mut Studio, lanes: Rect) {
             FontId::proportional(11.0),
             Color32::from_gray(230),
         );
+    }
+
+    if song.arrangement.is_empty() {
+        let hint = if song.tracks.is_empty() {
+            "+ Add track, at the left, starts a song"
+        } else {
+            "Double-click a track's lane to make a pattern there"
+        };
+        super::empty_hint(&painter, lanes, hint);
     }
 
     // The cursor: a flag and a short line inside its lane.
@@ -757,7 +813,28 @@ fn lane_input(
         return false;
     }
 
-    if response.hovered() && (pressed || secondary) {
+    // The right edge sets the repeats, on a clip wide enough to have a middle too.
+    let on_edge = |song: &Song, index: usize| {
+        let clip = song.arrangement[index];
+        let end = clip.start + song.clip_length(&clip).unwrap_or(0);
+        let start_x = timeline.x(lanes.left(), clip.start as f64);
+        let end_x = timeline.x(lanes.left(), end as f64);
+        pointer.x > end_x - EDGE && end_x - start_x > 2.0 * EDGE
+    };
+    let resizing = match studio.views.arrangement.drag {
+        Some(Drag::Repeats { .. }) => true,
+        None if response.hovered() => lane
+            .and_then(|(_, track, on_strip)| {
+                clips::pressed_clip(studio.song(), track, tick, on_strip, studio.sel.clip)
+            })
+            .is_some_and(|index| on_edge(studio.song(), index)),
+        _ => false,
+    };
+    if resizing {
+        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
+    }
+
+    if response.hovered() && (pressed || secondary) && !super::menu_open(ui.ctx()) {
         studio.views.focus = Focus::Arrangement;
         let Some((_, track, on_strip)) = lane else {
             return false;
@@ -767,8 +844,7 @@ fn lane_input(
         if secondary {
             studio.views.arrangement.removed_clip = hit.is_some();
             if let Some(index) = hit {
-                studio.edit(|song| clips::remove_clip(song, index));
-                studio.sel.clip = None;
+                studio.remove_clip(index);
             }
             return false;
         }
@@ -781,14 +857,18 @@ fn lane_input(
                 studio.select_pattern(track, clip.pattern);
                 studio.sel.clip = Some(index);
                 studio.views.arrangement.cursor = None;
-                let end = clip.start + studio.song().clip_length(&clip).unwrap_or(0);
-                let end_x = timeline.x(lanes.left(), end as f64);
-                studio.views.arrangement.drag = Some(if pointer.x > end_x - EDGE {
-                    Drag::Repeats { index }
+                studio.views.arrangement.drag = Some(if on_edge(studio.song(), index) {
+                    let end = clip.start + studio.song().clip_length(&clip).unwrap_or(0);
+                    Drag::Repeats {
+                        index,
+                        grab: tick - end as f64,
+                    }
                 } else {
                     Drag::Clip {
                         index,
                         grab: tick - clip.start as f64,
+                        press_x: pointer.x,
+                        moved: false,
                     }
                 });
             }
@@ -829,7 +909,19 @@ fn lane_input(
         return false;
     }
     match studio.views.arrangement.drag {
-        Some(Drag::Clip { index, grab }) => {
+        // A click leaves a clip that is off the grid where it is.
+        Some(Drag::Clip {
+            index,
+            grab,
+            press_x,
+            moved,
+        }) if moved || (pointer.x - press_x).abs() >= DRAG_START => {
+            studio.views.arrangement.drag = Some(Drag::Clip {
+                index,
+                grab,
+                press_x,
+                moved: true,
+            });
             let start = grid::round(tick - grab, step);
             if studio
                 .song()
@@ -840,14 +932,14 @@ fn lane_input(
                 studio.change(|song| clips::move_clip(song, index, start));
             }
         }
-        Some(Drag::Repeats { index }) => {
+        Some(Drag::Repeats { index, grab }) => {
             let Some(clip) = studio.song().arrangement.get(index).copied() else {
                 return false;
             };
             let Some(length) = studio.song().clip_pattern(&clip).map(|p| p.length) else {
                 return false;
             };
-            let repeats = ((tick - clip.start as f64) / length as f64)
+            let repeats = ((tick - grab - clip.start as f64) / length as f64)
                 .round()
                 .max(1.0) as u32;
             if repeats != clip.repeats {
