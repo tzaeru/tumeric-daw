@@ -52,7 +52,7 @@ fn in_place() -> Options {
 }
 
 /// Notes Live plays for a clip, expanded independently of the importer's clip code: the
-/// survey's reference implementation (`alsread.expand_notes`), ported literally.
+/// survey's reference implementation (`alsread.expand_notes`), plus starts before the loop brace.
 fn expanded_count(clip: &MidiClip) -> usize {
     if clip.disabled {
         return 0;
@@ -69,9 +69,11 @@ fn expanded_count(clip: &MidiClip) -> usize {
     let length = lp.end - lp.start;
     let mut t0 = start - lp.start_relative;
     let mut count = 0;
+    // The first pass may start before the loop brace.
+    let mut from = lp.start + lp.start_relative.min(0.0);
     while t0 < end {
         for note in &notes {
-            if !(lp.start <= note.time && note.time < lp.end) {
+            if !(from <= note.time && note.time < lp.end) {
                 continue;
             }
             let t = t0 + (note.time - lp.start);
@@ -80,6 +82,7 @@ fn expanded_count(clip: &MidiClip) -> usize {
             }
         }
         t0 += length;
+        from = lp.start;
     }
     count
 }

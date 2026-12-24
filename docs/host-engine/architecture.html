@@ -235,7 +235,7 @@
   <li><strong><code>PluginInstance</code></strong> (main thread):
     <ul>
       <li><code>ports</code>, and <code>kind</code>: instrument, effect or other, judged from the audio ports;</li>
-      <li><code>params</code> (id, name, module, range, default; stepped, enum, automatable, hidden, read-only, bypass; <code>ParamInfo::sanitized</code> makes the range finite and ordered with the default inside, whatever the plugin reports), <code>find_param</code> by id, name or module/name, <code>param_value</code>, <code>set_param</code>, <code>value_to_text</code>, <code>text_to_value</code>, <code>parse_param_value</code> (a number in range, else the plugin's text parser). Changes to an inactive plugin are flushed to it at once;</li>
+      <li><code>params</code> (id, name, module, range, default; stepped, enum, automatable, hidden, read-only, bypass; <code>ParamInfo::sanitized</code> makes the range finite and ordered with the default inside, whatever the plugin reports), <code>find_param</code> by id, name or module/name, <code>param_value</code>, <code>set_param</code>, <code>value_to_text</code>, <code>text_to_value</code>, <code>parse_param_value</code> (a number in range, else the plugin's text parser). Changes to an inactive plugin are flushed to it at once, as are those no block had picked up when it was deactivated;</li>
       <li><code>can_save_state</code>, <code>save_state</code>, <code>load_state</code>, <code>latency</code>, <code>activate</code>, <code>deactivate</code>;</li>
       <li><code>open_gui</code>, <code>close_gui</code>, <code>gui_window_id</code>, and <code>poll</code>, which services callbacks, timers, the editor window and logs and returns <code>HostEvent</code>s.</li>
     </ul>
@@ -498,7 +498,7 @@ handle.accept_plugin_state(slot_id);     // store the current settings over it i
   <thead><tr><th>Tests</th><th>Cover</th></tr></thead>
   <tbody>
     <tr><td><code>song/tests</code>, <code>song/src</code></td><td>The format page's and examples' songs and older files; tempo changes, labels, the master, note lanes, sidechains, layers and the last export round-tripping; plugin state checksums, damage and version 1 files; sequencing whatever the blocks and the tempo; notes and automation inside their clips</td></tr>
-    <tr><td><code>host/tests</code></td><td>A key reaching the sidechain input, threads that used a plugin exiting cleanly</td></tr>
+    <tr><td><code>host/tests</code></td><td>A key reaching the sidechain input, a parameter change surviving a deactivation, threads that used a plugin exiting cleanly</td></tr>
     <tr><td><code>engine/tests/rendering</code>: <code>mixing.rs</code></td><td>The mixer (volume, pan, solo, mute) and signal gates</td></tr>
     <tr><td><code>effects.rs</code></td><td>Effects moving between tracks and the master with no plugin rebuilt and live settings kept</td></tr>
     <tr><td><code>latency.rs</code></td><td>Tracks with different latency landing on the same sample, in a song and a loop render; the output's and a track's latency reported, a bypassed plugin counting for nothing; a key lined up with a later and an earlier input and on the master bus</td></tr>

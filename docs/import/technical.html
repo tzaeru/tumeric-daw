@@ -56,7 +56,7 @@
 <p>Each arrangement clip is first expanded to the notes Live plays, in beats from the clip's start (<code>MidiClip::played_notes</code>):</p>
 
 <ul>
-  <li>with its loop on, playback starts at the loop start plus <em>start offset</em>, wraps at the loop end and stops at the clip's end; every pass plays the notes inside the loop brace, each cut at the loop's end and the clip's end;</li>
+  <li>with its loop on, playback starts at the loop start plus <em>start offset</em>, wraps at the loop end and stops at the clip's end; every pass plays the notes inside the loop brace, each cut at the loop's end and the clip's end, and a start before the brace plays the notes up to it once;</li>
   <li>with its loop off, the notes from the start marker until the clip's end;</li>
   <li>deactivated notes are left out; notes with a play chance below 100% always play (counted in the report); velocities keep their fractions.</li>
 </ul>

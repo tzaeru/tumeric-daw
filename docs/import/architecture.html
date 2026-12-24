@@ -140,7 +140,7 @@
 <h2 id="tests">Tests</h2>
 
 <ul>
-  <li>Unit tests sit in two modules, for what the sets cannot show precisely: the effect mappings (<code>map/fx.rs</code>) and the plugin state encoding (<code>plugin_state.rs</code>).</li>
+  <li>Unit tests sit in three modules, for what the sets cannot show precisely: a looped clip's start marker (<code>als/clips.rs</code>), the effect mappings (<code>map/fx.rs</code>) and the plugin state encoding (<code>plugin_state.rs</code>).</li>
   <li><code>tests/sets.rs</code> imports the sets in the folder <code>$TUMERIC_ALS_SETS</code> names, the ones the importer was written against (and skips without them): every song validating, playing every note Live plays in fewer clips, with every plugin state readable and every kit read by the Sampler's own kit model (<code>sampler-core</code>, a dev-dependency) under the same field names; and Live 11 sets reading like Live 12 ones.</li>
   <li><code>tests/contract_*.rs</code>, with <code>--features verify-plugins</code>: the contract against Tumeric Effects, Bit SFX and Tumeric Sampler. Each plugin crate exports a CLAP entry point, so each check is its own test binary.</li>
 </ul>

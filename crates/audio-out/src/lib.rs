@@ -429,6 +429,23 @@ struct Failed {
     error: anyhow::Error,
 }
 
+fn usable(format: cpal::SampleFormat) -> bool {
+    matches!(format, cpal::SampleFormat::F32 | cpal::SampleFormat::I16)
+}
+
+/// The configuration to play at `rate` with: the one cpal would rather have as a default
+/// (stereo, then float), as ALSA lists mono and 16 bits first.
+fn config_at(
+    configs: impl Iterator<Item = cpal::SupportedStreamConfigRange>,
+    rate: u32,
+) -> Option<cpal::SupportedStreamConfig> {
+    configs
+        .filter(|c| usable(c.sample_format()))
+        .filter(|c| (c.min_sample_rate()..=c.max_sample_rate()).contains(&rate))
+        .max_by(|a, b| a.cmp_default_heuristics(b))
+        .map(|c| c.with_sample_rate(rate))
+}
+
 struct DeviceChoice {
     device: cpal::Device,
     supported: cpal::SupportedStreamConfig,
@@ -445,16 +462,14 @@ impl DeviceChoice {
             .description()
             .map(|d| d.to_string())
             .unwrap_or_else(|_| "default device".into());
-        let usable = |format| matches!(format, cpal::SampleFormat::F32 | cpal::SampleFormat::I16);
         let default = device
             .default_output_config()
             .context("reading the output device's default configuration")?;
         let supported = match sample_rate {
-            Some(rate) if default.sample_rate() != rate => device
-                .supported_output_configs()?
-                .filter(|c| usable(c.sample_format()))
-                .find_map(|c| c.try_with_sample_rate(rate))
-                .ok_or_else(|| anyhow!("{name} cannot play at {rate} Hz"))?,
+            Some(rate) if default.sample_rate() != rate => {
+                config_at(device.supported_output_configs()?, rate)
+                    .ok_or_else(|| anyhow!("{name} cannot play at {rate} Hz"))?
+            }
             _ => default,
         };
         if !usable(supported.sample_format()) {
@@ -673,6 +688,25 @@ mod tests {
         handle.master_meter();
         std::thread::sleep(Duration::from_millis(100));
         handle.master_meter().max_peak()
+    }
+
+    #[test]
+    fn a_device_reopened_at_the_engines_rate_plays_stereo_floats() {
+        // What an ALSA device lists: 16 bits before float, mono before stereo.
+        let formats = [cpal::SampleFormat::I16, cpal::SampleFormat::F32];
+        let configs = formats.into_iter().flat_map(|format| {
+            (1..=8).map(move |channels| {
+                let buffer = cpal::SupportedBufferSize::Unknown;
+                cpal::SupportedStreamConfigRange::new(channels, 44_100, 96_000, buffer, format)
+            })
+        });
+        let config = config_at(configs.clone(), 48_000).unwrap();
+        assert_eq!(
+            (config.channels(), config.sample_format()),
+            (2, cpal::SampleFormat::F32)
+        );
+        assert_eq!(config.sample_rate(), 48_000);
+        assert!(config_at(configs, 192_000).is_none());
     }
 
     #[test]

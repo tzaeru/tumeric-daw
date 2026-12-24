@@ -358,8 +358,12 @@ impl AudioProcessor {
         self.processor.ensure_processing_stopped();
     }
 
-    pub(crate) fn into_stopped(self) -> StoppedPluginAudioProcessor<Handlers> {
-        self.processor.into_stopped()
+    /// The stopped processor, and the parameter changes that came after its last block.
+    pub(crate) fn into_stopped(
+        mut self,
+    ) -> (StoppedPluginAudioProcessor<Handlers>, Vec<ParamChange>) {
+        let unheard = std::iter::from_fn(|| self.changes.pop().ok()).collect();
+        (self.processor.into_stopped(), unheard)
     }
 
     fn queue_main_thread_changes(&mut self) {

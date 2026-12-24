@@ -15,7 +15,7 @@ Ideas for later. Nothing here is planned or promised.
 
 ## Effects
 
-- Gate, Auto Pan and Phaser.
+- Gate and Phaser.
 - A convolution reverb that loads impulse-response files (free ones are easy to find).
 - Pitch beyond ±24 semitones.
 

@@ -39,7 +39,8 @@ impl Library {
 
     /// Where user presets are kept, or `None` without a home folder.
     pub fn user_dir(&self) -> Option<PathBuf> {
-        let var = |name: &str| std::env::var_os(name);
+        // An empty variable counts as unset, or presets would land in the working folder.
+        let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
         files::user_dir(
             self.plugin,
             self.env_var.and_then(var),

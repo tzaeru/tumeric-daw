@@ -339,9 +339,17 @@ impl PluginInstance {
     /// Takes back the processor from [`activate`](Self::activate) and deactivates the
     /// plugin. Call [`AudioProcessor::stop_processing`] on the audio thread first.
     pub fn deactivate(&mut self, processor: AudioProcessor) {
-        self.instance.deactivate(processor.into_stopped());
+        let (processor, unheard) = processor.into_stopped();
+        self.instance.deactivate(processor);
         if let Some(mut active) = self.active.take() {
             self.apply_reports(&mut active.reports, &mut Vec::new());
+        }
+        // Changes no block picked up; the plugin's saved state would miss them.
+        if !unheard.is_empty() {
+            for change in &unheard {
+                self.store_value(change.param_id, change.value);
+            }
+            self.flush_inactive(&unheard);
         }
     }
 

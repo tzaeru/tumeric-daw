@@ -5,7 +5,8 @@ use crate::xml::{Doc, NodeId, parse_number};
 /// A clip's loop settings, in the clip's own content beats.
 ///
 /// Looping on: `[start, end)` is the loop brace, playback begins at `start + start_relative`
-/// and wraps at `end`. Looping off: `start` and `end` are the start and end markers.
+/// and wraps at `end`; a start before the brace (`start_relative` below 0) plays the content up
+/// to it once. Looping off: `start` and `end` are the start and end markers.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ClipLoop {
     pub on: bool,
@@ -128,9 +129,11 @@ impl MidiClip {
             }
             // Where the loop brace's start sits, relative to the clip start, on the first pass.
             let mut pass_start = -lp.start_relative;
+            // The first pass may start before the brace.
+            let mut from = lp.start + lp.start_relative.min(0.0);
             while pass_start < span - EPSILON {
                 for note in enabled() {
-                    if !(lp.start - EPSILON..lp.end - EPSILON).contains(&note.time) {
+                    if !(from - EPSILON..lp.end - EPSILON).contains(&note.time) {
                         continue;
                     }
                     let t = pass_start + (note.time - lp.start);
@@ -145,6 +148,7 @@ impl MidiClip {
                     });
                 }
                 pass_start += length;
+                from = lp.start;
             }
         }
         out.sort_by(|a, b| a.time.total_cmp(&b.time).then(a.key.cmp(&b.key)));
@@ -311,5 +315,56 @@ pub fn file_ref(doc: &Doc, node: NodeId) -> FileRef {
         relative_path: doc.string(node, "RelativePath"),
         relative_path_type: doc.f64(node, "RelativePathType").unwrap_or(0.0) as i32,
         pack: doc.string(node, "LivePackName"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_looped_clip_plays_from_its_start_marker_then_wraps_inside_the_brace() {
+        let note = |key, time| MidiNote {
+            key,
+            time,
+            duration: 1.0,
+            velocity: 100.0,
+            enabled: true,
+            probability: 1.0,
+        };
+        let played = |start_relative| {
+            let clip = MidiClip {
+                name: String::new(),
+                start: 8.0,
+                end: 14.0,
+                looping: ClipLoop {
+                    on: true,
+                    start: 4.0,
+                    end: 6.0,
+                    start_relative,
+                },
+                disabled: false,
+                notes: vec![note(60, 1.0), note(61, 3.0), note(62, 4.0), note(63, 5.0)],
+            };
+            let notes = clip.played_notes();
+            notes.iter().map(|n| (n.time, n.key)).collect::<Vec<_>>()
+        };
+        // From two beats before the brace: what lies between plays once.
+        assert_eq!(
+            played(-2.0),
+            [(1.0, 61), (2.0, 62), (3.0, 63), (4.0, 62), (5.0, 63)]
+        );
+        // From one beat into it.
+        assert_eq!(
+            played(1.0),
+            [
+                (0.0, 63),
+                (1.0, 62),
+                (2.0, 63),
+                (3.0, 62),
+                (4.0, 63),
+                (5.0, 62)
+            ]
+        );
     }
 }

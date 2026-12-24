@@ -1,8 +1,8 @@
 //! Hosting the `test-plugins` fixture: a plugin's sidechain input gets what `process_keyed`
-//! passes, scaled by its gains, and silence otherwise; and threads that used a plugin exit
-//! cleanly, the library still loaded while their exit destructors (some registered by the
-//! plugin) run. Tumeric FM leaves such a destructor; the fixture sine does not, but is always
-//! available.
+//! passes, scaled by its gains, and silence otherwise; a parameter change made just before
+//! deactivating is kept; and threads that used a plugin exit cleanly, the library still loaded
+//! while their exit destructors (some registered by the plugin) run. Tumeric FM leaves such a
+//! destructor; the fixture sine does not, but is always available.
 
 use host::fixture::{GAIN_ID, KEY_ID, SINE_ID, test_plugins, workspace_root};
 use host::{Bundle, Key, PluginEvent};
@@ -58,6 +58,16 @@ fn the_key_reaches_the_sidechain_input_of_a_plugin_that_has_one() {
         .process_keyed(&mut left, &mut right, Some(Key::new(&key, &key)), &[], None)
         .unwrap();
     assert!(left.iter().chain(&right).all(|&s| s == 0.5));
+
+    // A change no block picked up before the plugin was deactivated still reaches it: the
+    // next activation is silent.
+    let gain_param = gain.params()[0].id;
+    gain.set_param(gain_param, 0.0).unwrap();
+    processor.stop_processing();
+    gain.deactivate(processor);
+    let mut processor = gain.activate(48_000.0, 64).unwrap();
+    processor.process(&mut left, &mut right, &[], None).unwrap();
+    assert!(left.iter().chain(&right).all(|&s| s == 0.0));
     processor.stop_processing();
     gain.deactivate(processor);
 }

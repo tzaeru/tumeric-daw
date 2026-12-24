@@ -43,28 +43,25 @@ impl KeyLayout {
 
     /// The layout chosen last, in Music Maker or Tumeric Sampler; the piano if none was.
     pub fn load() -> Self {
-        layout_file(
-            std::env::var_os("XDG_CONFIG_HOME"),
-            std::env::var_os("HOME"),
-            std::env::var_os("APPDATA"),
-        )
-        .and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| Self::from_word(&text))
-        .unwrap_or_default()
+        Self::file()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|text| Self::from_word(&text))
+            .unwrap_or_default()
     }
 
     /// Remembers the layout for the next start of either.
     pub fn save(self) -> std::io::Result<()> {
-        let path = layout_file(
-            std::env::var_os("XDG_CONFIG_HOME"),
-            std::env::var_os("HOME"),
-            std::env::var_os("APPDATA"),
-        )
-        .ok_or_else(|| std::io::Error::other("no home folder"))?;
+        let path = Self::file().ok_or_else(|| std::io::Error::other("no home folder"))?;
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
         std::fs::write(path, format!("{}\n", self.word()))
+    }
+
+    /// Where the layout is kept; an empty variable counts as unset.
+    fn file() -> Option<PathBuf> {
+        let var = |name| std::env::var_os(name).filter(|value| !value.is_empty());
+        layout_file(var("XDG_CONFIG_HOME"), var("HOME"), var("APPDATA"))
     }
 }
 
