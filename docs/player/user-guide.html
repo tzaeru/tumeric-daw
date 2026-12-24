@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<!-- player-main-window.png is the window's own views drawn offscreen: a scratch program with
-     egui_kittest's wgpu feature, which the tests leave out. The other screenshots are real
-     windows, taken by running the player with `--script FILE`, whose `shot NAME` step pauses
+<!-- The screenshots are the window's own views drawn offscreen by a scratch program with
+     egui_kittest's wgpu feature, which the tests leave out. player-automate-menu.png is a real
+     window, taken by running the player with `--script FILE`, whose `shot NAME` step pauses
      for an external capture (`import -window <id>` on an X11/XWayland window). -->
 <header class="site"><div class="bar">
   <a class="home" href="../index.html">Tumeric DAW</a>
@@ -112,7 +112,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 <h3 id="moving-effects">Moving effects between tracks and the master bus</h3>
 
 <figure class="screenshot bleed">
-  <img src="../img/player-effect-drag.png" width="1270" height="330" alt="Tumeric Delay dragged from the Lead track's effects onto the arrangement's Master row; a box beside the pointer reads Move to the master bus.">
+  <img src="../img/player-effect-drag.png" width="1270" height="352" alt="Tumeric Delay dragged from the Lead track's effects onto the arrangement's Master row; a box beside the pointer reads Move to the master bus.">
   <figcaption>Dragging an effect onto the master row. The rows that can take it are outlined, the one under the pointer filled; the box beside the pointer says what a release does.</figcaption>
 </figure>
 
@@ -135,7 +135,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 <p>Some plugins listen to a second track besides their own, on an input called the <strong>sidechain</strong>: <a href="../effects/user-guide.html#ducker">Tumeric Ducker</a> turns its track down while the sidechain plays, <a href="../effects/user-guide.html#compressor">Tumeric Compressor</a> can compress by the sidechain's level instead of its own, and <a href="../effects/user-guide.html#voice">Tumeric Voice</a> steers a recorded voice toward the notes the sidechain plays. Such a plugin has a <em>Sidechain</em> line under its row in the track panel, and the same choice in the plugin panel.</p>
 
 <figure class="screenshot bleed">
-  <img src="../img/player-sidechain.png" width="1600" height="350" alt="The Bass track's panel with Tumeric Ducker and a line under it reading Sidechain: Kick; the plugin panel shows the same Sidechain choice above the Ducker's parameters.">
+  <img src="../img/player-sidechain.png" width="1600" height="372" alt="The Bass track's panel with Tumeric Ducker and a line under it reading Sidechain: Kick; the plugin panel shows the same Sidechain choice above the Ducker's parameters.">
   <figcaption>The ducking example: the bass's Ducker listens to the Kick, chosen on the <em>Sidechain</em> line under the effect and in the plugin panel.</figcaption>
 </figure>
 
