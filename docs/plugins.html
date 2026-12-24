@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumeric plugins</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="home" href="index.html">Tumeric DAW</a>
+  <nav aria-label="This page"><a href="plugins.html" aria-current="page">Plugins</a></nav>
+</div></header>
+<main>
+
+<h1>Tumeric plugins</h1>
+
+<p>8 instruments and 16 effects. Free.</p>
+
+<h2 id="download">Download</h2>
+
+<ul>
+  <li><a href="https://github.com/tzaeru/tumeric-daw/releases/download/latest/tumeric-plugins-windows-x86_64.zip">Windows</a></li>
+  <li><a href="https://github.com/tzaeru/tumeric-daw/releases/download/latest/tumeric-plugins-macos-arm64.tar.gz">macOS</a>, Apple Silicon only</li>
+  <li><a href="https://github.com/tzaeru/tumeric-daw/releases/download/latest/tumeric-plugins-linux-x86_64.tar.gz">Linux</a></li>
+</ul>
+
+<p>These are CLAP plugins. Bitwig, Reaper and FL Studio can load them. Ableton Live and Logic can't.</p>
+
+<p>Copy the <code>.clap</code> files here and rescan:</p>
+
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><th>Windows</th><td><code>%LOCALAPPDATA%\Programs\Common\CLAP</code></td></tr>
+    <tr><th>macOS</th><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td></tr>
+    <tr><th>Linux</th><td><code>~/.clap</code></td></tr>
+  </tbody>
+</table></div>
+
+<p>On macOS, run this in the unpacked folder first, as the plugins aren't signed:</p>
+
+<pre><code>xattr -dr com.apple.quarantine .</code></pre>
+
+<p>Tested on Linux. The Windows and macOS builds are mostly untested.</p>
+
+<h2 id="instruments">Instruments</h2>
+
+<div class="plugins">
+  <section>
+    <h3><a href="fm-synth/user-guide.html">FM</a></h3>
+    <p>Two-chain FM synth</p>
+    <a href="img/fm-synth-editor.png"><img src="img/fm-synth-editor.png" width="1686" height="966" loading="lazy" alt="Tumeric FM's window"></a>
+  </section>
+  <section>
+    <h3><a href="hybrid-synth/user-guide.html">Hybrid</a></h3>
+    <p>Subtractive synth, FM oscillators</p>
+    <a href="img/hybrid-synth-editor.png"><img src="img/hybrid-synth-editor.png" width="1714" height="990" loading="lazy" alt="Tumeric Hybrid's window"></a>
+  </section>
+  <section>
+    <h3><a href="sub-synth/user-guide.html">Sub</a></h3>
+    <p>Bass for small speakers</p>
+    <a href="img/sub-synth-editor.png"><img src="img/sub-synth-editor.png" width="1250" height="726" loading="lazy" alt="Tumeric Sub's window"></a>
+  </section>
+  <section>
+    <h3><a href="la-synth/user-guide.html">LA</a></h3>
+    <p>MT-32-style synth</p>
+    <a href="img/la-synth-editor.png"><img src="img/la-synth-editor.png" width="1562" height="710" loading="lazy" alt="Tumeric LA's window"></a>
+  </section>
+  <section>
+    <h3><a href="chip-synth/user-guide.html">Chip</a></h3>
+    <p>C64 SID-style synth</p>
+    <a href="img/chip-synth-editor.png"><img src="img/chip-synth-editor.png" width="1180" height="628" loading="lazy" alt="Tumeric Chip's window"></a>
+  </section>
+  <section>
+    <h3><a href="pluck-synth/user-guide.html">Pluck</a></h3>
+    <p>Plucked and struck strings</p>
+    <a href="img/pluck-synth-editor.png"><img src="img/pluck-synth-editor.png" width="1040" height="500" loading="lazy" alt="Tumeric Pluck's window"></a>
+  </section>
+  <section>
+    <h3><a href="vox-synth/user-guide.html">Vox</a></h3>
+    <p>Voice saying short words</p>
+    <a href="img/vox-synth-editor.png"><img src="img/vox-synth-editor.png" width="1000" height="540" loading="lazy" alt="Tumeric Vox's window"></a>
+  </section>
+  <section>
+    <h3><a href="sampler/user-guide.html">Sampler</a></h3>
+    <p>Drum kits, samples, loops</p>
+    <a href="img/sampler-editor.png"><img src="img/sampler-editor.png" width="1000" height="640" loading="lazy" alt="Tumeric Sampler's window"></a>
+  </section>
+</div>
+
+<h2 id="effects">Effects</h2>
+
+<div class="plugins">
+  <section>
+    <h3><a href="bit-sfx/user-guide.html">Bit SFX</a></h3>
+    <p>Lo-fi bit-crusher</p>
+    <a href="img/bit-sfx-editor.png"><img src="img/bit-sfx-editor.png" width="716" height="211" loading="lazy" alt="Tumeric Bit SFX's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#filter">Filter</a></h3>
+    <p>Resonant multi-mode filter</p>
+    <a href="img/fx-filter-editor.png"><img src="img/fx-filter-editor.png" width="601" height="236" loading="lazy" alt="Tumeric Filter's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#delay">Delay</a></h3>
+    <p>Stereo echo in note steps</p>
+    <a href="img/fx-delay-editor.png"><img src="img/fx-delay-editor.png" width="655" height="236" loading="lazy" alt="Tumeric Delay's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#reverb">Reverb</a></h3>
+    <p>Small room to long hall</p>
+    <a href="img/fx-reverb-editor.png"><img src="img/fx-reverb-editor.png" width="538" height="236" loading="lazy" alt="Tumeric Reverb's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#vintage-reverb">Vintage Reverb</a></h3>
+    <p>Grainy late-80s digital reverb</p>
+    <a href="img/fx-vintage-reverb-editor.png"><img src="img/fx-vintage-reverb-editor.png" width="764" height="236" loading="lazy" alt="Tumeric Vintage Reverb's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#ambience">Ambience</a></h3>
+    <p>Warm, wistful reverb</p>
+    <a href="img/fx-ambience-editor.png"><img src="img/fx-ambience-editor.png" width="742" height="236" loading="lazy" alt="Tumeric Ambience's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#chorus">Chorus</a></h3>
+    <p>Slowly swept delayed copies</p>
+    <a href="img/fx-chorus-editor.png"><img src="img/fx-chorus-editor.png" width="453" height="236" loading="lazy" alt="Tumeric Chorus's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#tremolo">Tremolo</a></h3>
+    <p>Tremolo and auto-pan</p>
+    <a href="img/fx-tremolo-editor.png"><img src="img/fx-tremolo-editor.png" width="409" height="236" loading="lazy" alt="Tumeric Tremolo's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#tape">Tape</a></h3>
+    <p>Worn tape machine</p>
+    <a href="img/fx-tape-editor.png"><img src="img/fx-tape-editor.png" width="538" height="191" loading="lazy" alt="Tumeric Tape's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#drive">Drive</a></h3>
+    <p>Saturation, fuzz and folding</p>
+    <a href="img/fx-drive-editor.png"><img src="img/fx-drive-editor.png" width="409" height="236" loading="lazy" alt="Tumeric Drive's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#compressor">Compressor</a></h3>
+    <p>Compressor with a sidechain</p>
+    <a href="img/fx-compressor-editor.png"><img src="img/fx-compressor-editor.png" width="520" height="236" loading="lazy" alt="Tumeric Compressor's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#ducker">Ducker</a></h3>
+    <p>Ducks under another track</p>
+    <a href="img/fx-ducker-editor.png"><img src="img/fx-ducker-editor.png" width="452" height="362" loading="lazy" alt="Tumeric Ducker's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#eq">EQ</a></h3>
+    <p>Cuts, shelves and a bell</p>
+    <a href="img/fx-eq-editor.png"><img src="img/fx-eq-editor.png" width="760" height="191" loading="lazy" alt="Tumeric EQ's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#utility">Utility</a></h3>
+    <p>Gain, balance, stereo width</p>
+    <a href="img/fx-utility-editor.png"><img src="img/fx-utility-editor.png" width="373" height="191" loading="lazy" alt="Tumeric Utility's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#pitch">Pitch</a></h3>
+    <p>Pitch shifter with feedback</p>
+    <a href="img/fx-pitch-editor.png"><img src="img/fx-pitch-editor.png" width="673" height="236" loading="lazy" alt="Tumeric Pitch's window"></a>
+  </section>
+  <section>
+    <h3><a href="effects/user-guide.html#voice">Voice</a></h3>
+    <p>Voice changer, tuner and vocoder</p>
+    <a href="img/fx-voice-editor.png"><img src="img/fx-voice-editor.png" width="1186" height="394" loading="lazy" alt="Tumeric Voice's window"></a>
+  </section>
+</div>
+
+</main>
+</body>
+</html>

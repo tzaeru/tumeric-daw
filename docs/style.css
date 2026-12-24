@@ -207,3 +207,10 @@ figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
 .component-card p { font-size: 0.95rem; color: var(--muted); margin-bottom: 0.5rem; }
 .component-card ul { list-style: none; padding: 0; margin: 0; }
 .component-card .pending { color: var(--muted); font-size: 0.85rem; }
+
+/* The plugin list: a picture each, two in a row where they fit */
+
+.plugins { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 2rem 1.5rem; }
+.plugins h3 { margin: 0; }
+.plugins p { margin: 0 0 0.5rem; }
+.plugins img { display: block; width: 100%; height: auto; border-radius: 6px; }
