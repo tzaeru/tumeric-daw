@@ -18,7 +18,9 @@ pub mod tracks;
 pub mod transport;
 
 use crate::analyser::{Level, SILENCE_DB};
-use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Stroke, StrokeKind, Ui, Vec2};
+use eframe::egui::{
+    self, Color32, CornerRadius, Pos2, Rect, RichText, Stroke, StrokeKind, Ui, Vec2,
+};
 use host::ParamInfo;
 use std::ops::RangeInclusive;
 
@@ -78,6 +80,30 @@ pub fn menu_open(ctx: &egui::Context) -> bool {
     egui::Popup::is_any_open(ctx)
 }
 
+/// A switch that looks like a button when it is off too, so that it can be told from a label.
+pub fn toggle(ui: &mut Ui, on: &mut bool, text: impl Into<RichText>) -> egui::Response {
+    let button = egui::Button::selectable(*on, text.into());
+    switch(ui, on, button)
+}
+
+/// A [`toggle`] in a colour of its own while it is on.
+pub fn toggle_lit(ui: &mut Ui, on: &mut bool, text: &str, lit: Color32) -> egui::Response {
+    let button = match *on {
+        true => egui::Button::new(RichText::new(text).color(Color32::BLACK)).fill(lit),
+        false => egui::Button::new(text),
+    };
+    switch(ui, on, button)
+}
+
+fn switch(ui: &mut Ui, on: &mut bool, button: egui::Button) -> egui::Response {
+    let mut response = ui.add(button.frame_when_inactive(true));
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    response
+}
+
 /// The project's accent colour, and the other colours the views share.
 pub mod colors {
     use eframe::egui::Color32;
@@ -88,6 +114,9 @@ pub mod colors {
     pub const PLAYHEAD: Color32 = Color32::from_rgb(0xff, 0x5a, 0x4f);
     /// Record when armed, and the notes of the take being recorded.
     pub const RECORD: Color32 = PLAYHEAD;
+    /// Mute and Solo when on.
+    pub const MUTE: Color32 = Color32::from_rgb(0xe0, 0x7a, 0x4a);
+    pub const SOLO: Color32 = Color32::from_rgb(0xe6, 0xc9, 0x4a);
     pub const LOOP: Color32 = Color32::from_rgb(0x4f, 0x9d, 0x69);
     pub const TEMPO: Color32 = Color32::from_rgb(0xb4, 0x8e, 0xe0);
     pub const GRID_BAR: Color32 = Color32::from_gray(80);

@@ -186,7 +186,7 @@ fn controls_ui(ui: &mut egui::Ui, studio: &mut Studio, track: &Track) {
                 }
             });
         bench.set_fft_size(size);
-        ui.toggle_value(&mut bench.frozen, "Freeze");
+        super::toggle(ui, &mut bench.frozen, "Freeze");
     });
     ui.horizontal(|ui| {
         ui.label("Smoothing");

@@ -58,6 +58,7 @@
   <li><strong>Lanes</strong> on the pattern's timeline: <a href="#note-lanes">note velocity and timing</a>, and <a href="#automation">automation</a> of plugin parameters.</li>
   <li><strong>Plugin panel:</strong> every parameter of the selected plugin.</li>
   <li><strong>Status bar:</strong> the latest message (click it, or View &gt; Message log, for the log) and the <a href="../tools.html#audio-out">audio status</a> (click it, or Devices &gt; Restart audio output, to reopen the sound device). Save, export and import results stay up for a few seconds over plugin messages; routine plugin notes (latency changes, restarts) go to the log only. With room beside the message, it says what the mouse does in the editor clicked last.</li>
+  <li><strong>Interface size:</strong> the window follows the screen's scale. View &gt; Interface size (or <kbd>Ctrl</kbd> with <kbd>+</kbd> and <kbd>-</kbd>) makes everything larger or smaller, and is remembered.</li>
 </ol>
 
 <p><strong>Help &gt; Keys and mouse</strong> (<kbd>F1</kbd>) lists every key and mouse action in a window that can stay open. A window under 1400 points wide shows the transport in two rows, and the pattern toolbar wraps to as many rows as it needs.</p>
@@ -88,7 +89,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 <p id="earlier"><strong>Trying other instruments.</strong> A track remembers the sources it has had. Pick another instrument, and later the first one again, and it comes back as you left it: its preset, every knob you turned and its automation. The menu marks such instruments with <em>kept</em>. They are saved in the song. <em>Forget the kept ones</em>, last in the menu, makes them start afresh. If the instrument's editor was open, the next one's opens in its place.</p>
 
 <ul>
-  <li><em>+ Add effect</em> adds one at the end; effects run top to bottom. The arrows reorder them, <em>On</em> bypasses (a bypassed name is struck through), <em>x</em> removes, and a click on a name shows the plugin in the plugin panel.</li>
+  <li><em>+ Add effect</em> adds one at the end; effects run top to bottom. Drag one by the dots before its name to reorder them (or right-click it), <em>Edit</em> opens the plugin's own window, <em>On</em> bypasses (a bypassed name is struck through), <em>x</em> removes, and a click on a name shows the plugin in the plugin panel.</li>
   <li>Drag an effect by its name, or the dots before it, to reorder it or to <a href="#moving-effects">move it to another track or the master bus</a>.</li>
   <li>A plugin that failed to load is red, with the reason on hover. A missing instrument is silent; a missing effect passes audio through.</li>
   <li><strong>Layer</strong> puts the track in a layer of <a href="#layers">File &gt; Export layers</a>, such as <em>drums</em>: a lowercase word of a&ndash;z, 0&ndash;9 and _, at most 32 characters, since it becomes part of a file name. Empty (or <em>main</em>) is the main layer. Playback and a plain export ignore it.</li>
@@ -171,10 +172,10 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <div class="table-wrap"><table>
   <tbody>
-    <tr><td><em>Pattern</em>, <em>New</em>, <em>Duplicate</em>, <em>Delete</em></td><td>Pick, create (one bar), copy or remove the track's patterns; deleting also removes their clips. The name field renames.</td></tr>
+    <tr><td><em>Pattern</em>, <em>New</em>, <em>Duplicate</em>, <em>More &gt; Delete pattern</em></td><td>Pick, create (one bar), copy or remove the track's patterns; deleting also removes their clips. The name field renames.</td></tr>
     <tr><td><em>Propose&hellip;</em></td><td>Ask Claude for a new pattern from a description (<a href="#propose">below</a>).</td></tr>
     <tr><td><em>Make unique</em></td><td>Shown while the selected clip plays a pattern that other clips play too. Gives that clip its own copy (<em>&hellip; copy</em>, with notes, lanes and automation), keeping its place and repeats, and opens it.</td></tr>
-    <tr><td><em>Copy to track</em></td><td>Copies the notes and note lanes to another track under the same name and opens the copy there. Plugin automation stays behind, since it targets the first track's plugins.</td></tr>
+    <tr><td><em>More &gt; Copy to track</em></td><td>Copies the notes and note lanes to another track under the same name and opens the copy there. Plugin automation stays behind, since it targets the first track's plugins.</td></tr>
     <tr><td><em>Length</em></td><td>Bars and beats. Beats may be fractions (a half-beat pattern is <em>0 bars 0.5 beats</em>); dragging steps by sixteenths.</td></tr>
     <tr><td><em>Snap</em>, <em>Quantize</em>, <em>Fit</em></td><td>The grid (bar, 1/4 to 1/32, 1/16 triplets, or off); move the selected notes' starts to the nearest grid line (lengths stay; a note that would land on the pattern's end goes to its start); zoom to the whole pattern.</td></tr>
     <tr><td><em>Loop pattern</em></td><td>Play this pattern alone, looped (pattern mode).</td></tr>
@@ -387,7 +388,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <h2 id="plugin-panel">Plugin panel</h2>
 
-<p>The selected plugin's parameters, grouped by module, with the plugin's own value text. Drag a slider (double-click resets), pick a named choice from its menu, or <em>Filter</em> by name. Right-click a parameter to automate it, reset it or remove its lane. <em>Open editor</em> opens the plugin's own window; changes made there show here at once, and the <em>Editor:</em> line names the last one. <em>On</em> bypasses the plugin, and a reported <a href="#latency">latency</a> is shown beside it, in samples. A plugin with a sidechain input has its <a href="#sidechains"><em>Sidechain</em></a> choice below. Parameter values live in the plugins and are saved into the song as plugin state.</p>
+<p>The selected plugin's parameters, grouped by module, with the plugin's own value text. Drag a slider (double-click resets), pick a named choice from its menu, or type in <em>Find a parameter</em>. Right-click a parameter to automate it, reset it or remove its lane. <em>Open editor</em> opens the plugin's own window; changes made there show here at once, and the <em>Editor:</em> line names the last one. <em>On</em> bypasses the plugin, and a reported <a href="#latency">latency</a> is shown beside it, in samples. A plugin with a sidechain input has its <a href="#sidechains"><em>Sidechain</em></a> choice below. Parameter values live in the plugins and are saved into the song as plugin state.</p>
 
 <p>When a plugin's saved settings did not load (damaged, or rejected by the plugin), the panel says so in yellow: the plugin runs with its defaults, and saving keeps the old settings in the song. <em>Save the current settings instead</em> replaces them at the next save.</p>
 

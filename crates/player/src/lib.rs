@@ -10,6 +10,7 @@ pub mod app;
 pub mod automation;
 pub mod bench;
 pub mod catalog;
+pub mod config;
 pub mod edit;
 pub mod export;
 pub mod files;

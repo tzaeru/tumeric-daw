@@ -4,7 +4,7 @@
 use super::effect_moves::{self, DRAG_HINT};
 use super::sidechain;
 use super::signal::{default_signal, signal_editor};
-use super::{mixer_slider, rename_field};
+use super::{colors, mixer_slider, rename_field, toggle, toggle_lit};
 use crate::edit::chains::Chain;
 use crate::edit::tracks;
 use crate::studio::Studio;
@@ -61,11 +61,11 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
 
     ui.horizontal(|ui| {
         let mut mute = track.mute;
-        if ui.toggle_value(&mut mute, "Mute").changed() {
+        if toggle_lit(ui, &mut mute, "Mute", colors::MUTE).changed() {
             studio.edit(|song| song.track_mut(id).map(|t| t.mute = mute));
         }
         let mut solo = track.solo;
-        if ui.toggle_value(&mut solo, "Solo").changed() {
+        if toggle_lit(ui, &mut solo, "Solo", colors::SOLO).changed() {
             studio.edit(|song| song.track_mut(id).map(|t| t.solo = solo));
         }
     });
@@ -86,8 +86,10 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
     });
 
     ui.separator();
-    ui.label(RichText::new("Source").strong());
-    source_picker(ui, studio, &track);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Source").strong());
+        source_picker(ui, studio, &track);
+    });
     match &track.source {
         Source::Instrument(slot) => {
             slot_row(ui, studio, slot, None);
@@ -239,6 +241,7 @@ fn source_picker(ui: &mut egui::Ui, studio: &mut Studio, track: &Track) {
     egui::ComboBox::from_id_salt(("source", track.id))
         .selected_text(current)
         .width(ui.available_width() - 8.0)
+        .height(480.0)
         .show_ui(ui, |ui| {
             let mut option = |ui: &mut egui::Ui, name: &str, option: Source| {
                 let kept = track.earlier_like(&option).is_some();
@@ -264,13 +267,15 @@ fn source_picker(ui: &mut egui::Ui, studio: &mut Studio, track: &Track) {
             if ui.selectable_label(is_none, "None").clicked() && !is_none {
                 wanted = Some(Source::None);
             }
-            if !track.earlier.is_empty() {
-                ui.separator();
-                forget = ui
-                    .button("Forget the kept ones")
-                    .on_hover_text("The instruments this track had before start afresh")
-                    .clicked();
-            }
+            ui.separator();
+            let kept = !track.earlier.is_empty();
+            forget = ui
+                .add_enabled(kept, egui::Button::new("Forget the kept ones"))
+                .on_hover_text("The instruments this track had before start afresh")
+                .on_disabled_hover_text(
+                    "Instruments this track had before are kept as you left them",
+                )
+                .clicked();
         });
     if let Some(source) = wanted {
         studio.change_source(track.id, source);
@@ -328,7 +333,7 @@ fn slot_row(
     if !sidechain::has_picker(studio, plugin) {
         return row;
     }
-    let indent = if effect.is_some() { 44.0 } else { 0.0 };
+    let indent = if effect.is_some() { 12.0 } else { 0.0 };
     let line = ui.horizontal(|ui| {
         ui.add_space(indent);
         sidechain::picker(ui, studio, plugin);
@@ -344,22 +349,8 @@ fn plugin_row(
 ) -> Rect {
     let (slot, bypass) = (plugin.id, plugin.bypass);
     let row = ui.horizontal(|ui| {
-        if let Some((index, count)) = effect {
+        if effect.is_some() {
             grip(ui, studio, slot);
-            if ui
-                .add_enabled(index > 0, egui::Button::new("^").small())
-                .on_hover_text("Earlier in the chain")
-                .clicked()
-            {
-                studio.edit(|song| tracks::move_effect(song, slot, index - 1));
-            }
-            if ui
-                .add_enabled(index + 1 < count, egui::Button::new("v").small())
-                .on_hover_text("Later in the chain")
-                .clicked()
-            {
-                studio.edit(|song| tracks::move_effect(song, slot, index + 1));
-            }
         }
         if studio
             .views
@@ -421,7 +412,16 @@ fn plugin_row(
             {
                 studio.edit(|song| tracks::set_label(song, slot, "", &plugin_name));
             }
-            if effect.is_some() {
+            if let Some((index, count)) = effect {
+                ui.separator();
+                let earlier = egui::Button::new("Earlier in the chain");
+                if ui.add_enabled(index > 0, earlier).clicked() {
+                    studio.edit(|song| tracks::move_effect(song, slot, index - 1));
+                }
+                let later = egui::Button::new("Later in the chain");
+                if ui.add_enabled(index + 1 < count, later).clicked() {
+                    studio.edit(|song| tracks::move_effect(song, slot, index + 1));
+                }
                 effect_moves::move_menu(ui, studio, slot);
             }
         });
@@ -431,9 +431,28 @@ fn plugin_row(
                 studio.fix_selection();
             }
             bypass_toggle(ui, studio, slot, bypass).on_hover_text("Bypass");
+            editor_toggle(ui, studio, slot);
         });
     });
     row.response.rect
+}
+
+/// Opens or closes the plugin's own window. Nothing for a plugin without one.
+fn editor_toggle(ui: &mut egui::Ui, studio: &mut Studio, slot: SlotId) {
+    let Some(plugin) = studio.engine.plugin_mut(slot) else {
+        return;
+    };
+    if !plugin.has_gui() {
+        return;
+    }
+    let mut open = plugin.is_gui_open();
+    if toggle(ui, &mut open, "Edit")
+        .on_hover_text("The plugin's own window")
+        .changed()
+    {
+        studio.select_slot(slot);
+        studio.toggle_editor(slot);
+    }
 }
 
 /// The "On" toggle of a plugin: switched off, it bypasses the plugin.
@@ -444,7 +463,7 @@ pub fn bypass_toggle(
     bypass: bool,
 ) -> egui::Response {
     let mut on = !bypass;
-    let response = ui.toggle_value(&mut on, "On");
+    let response = toggle(ui, &mut on, "On");
     if response.changed() {
         studio.edit(|song| tracks::set_bypass(song, slot, !on));
     }

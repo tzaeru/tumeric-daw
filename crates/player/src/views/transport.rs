@@ -1,7 +1,7 @@
 //! The menu bar and the transport: play/stop, song or pattern mode, loop, tempo, position,
 //! the master level and the monitor volume.
 
-use super::{colors, db_text, draw_meter, files};
+use super::{colors, db_text, draw_meter, files, toggle};
 use crate::edit::tracks;
 use crate::export::ExportSettings;
 use crate::playback::PlayMode;
@@ -159,6 +159,9 @@ pub fn menu_bar(ui: &mut egui::Ui, studio: &mut Studio, devices: &DeviceStatus) 
         });
         ui.menu_button("View", |ui| {
             ui.checkbox(&mut studio.views.show_log, "Message log");
+            ui.menu_button("Interface size", interface_size_menu)
+                .response
+                .on_hover_text("Everything larger or smaller (Ctrl and + or -); remembered");
         });
         ui.menu_button("Help", |ui| {
             if ui.button("Keys and mouse    F1").clicked() {
@@ -166,6 +169,16 @@ pub fn menu_bar(ui: &mut egui::Ui, studio: &mut Studio, devices: &DeviceStatus) 
             }
         });
     });
+}
+
+/// View > Interface size: egui's zoom, on top of the screen's own scale.
+fn interface_size_menu(ui: &mut egui::Ui) {
+    let now = (ui.ctx().zoom_factor() * 100.0).round() as u32;
+    for percent in crate::config::INTERFACE_SIZES {
+        if ui.radio(percent == now, format!("{percent}%")).clicked() {
+            ui.ctx().set_zoom_factor(percent as f32 / 100.0);
+        }
+    }
 }
 
 /// File > Recent: the songs opened or saved lately, newest first.
@@ -210,7 +223,7 @@ fn history_text(verb: &str, label: Option<&str>, keys: &str) -> String {
 fn record_controls(ui: &mut egui::Ui, studio: &mut Studio) {
     ui.separator();
     let mut armed = studio.recording;
-    let text = RichText::new("Rec").color(if armed {
+    let text = RichText::new("⏺ Rec").color(if armed {
         colors::RECORD
     } else {
         ui.visuals().text_color()
@@ -224,19 +237,14 @@ fn record_controls(ui: &mut egui::Ui, studio: &mut Studio) {
         ),
         (None, None) => String::new(),
     };
-    if ui
-        .toggle_value(&mut armed, text)
-        .on_hover_text(hover)
-        .changed()
-    {
+    if toggle(ui, &mut armed, text).on_hover_text(hover).changed() {
         studio.set_recording(armed);
     }
     let step = studio.views.roll.snap.label();
-    ui.toggle_value(&mut studio.record_quantize, format!("Q {step}"))
-        .on_hover_text(format!(
-            "Quantize: recorded notes start on the piano roll's grid ({step}); their lengths \
+    toggle(ui, &mut studio.record_quantize, format!("Q {step}")).on_hover_text(format!(
+        "Quantize: recorded notes start on the piano roll's grid ({step}); their lengths \
              stay as played"
-        ));
+    ));
 }
 
 /// File > Export again: the song's last export, repeated; its file and settings on hover.
@@ -356,13 +364,13 @@ pub fn transport_bar(ui: &mut egui::Ui, studio: &mut Studio) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         let playing = studio.is_playing();
-        let play = if playing { "Stop" } else { "Play" };
-        let button = egui::Button::new(RichText::new(play).strong()).min_size(Vec2::new(56.0, 0.0));
+        let play = if playing { "■ Stop" } else { "▶ Play" };
+        let button = egui::Button::new(RichText::new(play).strong()).min_size(Vec2::new(64.0, 0.0));
         if ui.add(button).on_hover_text("Space").clicked() {
             studio.toggle_play();
         }
         if ui
-            .button("|<")
+            .button("⏮")
             .on_hover_text("Back to the start (Home)")
             .clicked()
         {
@@ -379,8 +387,7 @@ pub fn transport_bar(ui: &mut egui::Ui, studio: &mut Studio) {
             studio.set_mode(mode);
         }
         let mut looping = studio.loop_enabled;
-        if ui
-            .toggle_value(&mut looping, "Loop")
+        if toggle(ui, &mut looping, "Loop")
             .on_hover_text("Follow the song's loop region (Ctrl+L)")
             .changed()
         {

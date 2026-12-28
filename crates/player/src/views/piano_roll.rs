@@ -12,7 +12,7 @@
 
 use super::{
     Focus, Timeline, colors, number_text, outline, primary_pointer, rename_field, shade_after,
-    song_value, timeline_scroll,
+    song_value, timeline_scroll, toggle,
 };
 use crate::edit::insert::{self, Direction, highlight_label, pitch_class};
 use crate::edit::{arrangement, automation, notes, patterns};
@@ -57,6 +57,9 @@ pub struct RollState {
     name: Option<((TrackId, PatternId), String)>,
     /// Where the playhead was in the pattern last frame, for following it.
     followed: Option<f64>,
+    /// The grid's height when the view was centred on the pattern's notes, and the top key it
+    /// gave: until the user scrolls, the notes stay in view as the grid changes its height.
+    centred: Option<(f32, f32)>,
     /// Where the grid was drawn last frame.
     pub grid: Rect,
 }
@@ -85,6 +88,7 @@ impl Default for RollState {
             mouse_key: None,
             name: None,
             followed: None,
+            centred: None,
             grid: Rect::NOTHING,
         }
     }
@@ -98,6 +102,24 @@ impl RollState {
     /// Goes to the playhead on the next frame that follows it, wherever the view is now.
     pub fn catch_up(&mut self) {
         self.followed = Some(self.timeline.scroll);
+    }
+
+    /// Scrolls to `notes` in a grid `height` high: all of them if they fit, else where most
+    /// are, else middle C.
+    fn centre(&mut self, notes: &[Note], height: f32) {
+        let rows = height / self.row_height;
+        let mut keys: Vec<f32> = notes.iter().map(|n| n.key as f32 + 0.5).collect();
+        keys.sort_by(f32::total_cmp);
+        let fitting = |low: usize| {
+            let end = keys.partition_point(|key| *key <= keys[low] + rows - 1.0);
+            (end - low, (keys[low] + keys[end - 1]) / 2.0)
+        };
+        let fullest = (0..keys.len())
+            .map(fitting)
+            .max_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
+        let centre = fullest.map_or(60.5, |(_, centre)| centre);
+        self.top = (centre + rows / 2.0).clamp(rows.min(128.0), 128.0);
+        self.centred = Some((height, self.top));
     }
 
     fn pitch(&self, top: f32, y: f32) -> f32 {
@@ -255,6 +277,12 @@ fn fit_on_switch(studio: &mut Studio, track: TrackId, pattern: PatternId, grid: 
     let key = (track, pattern, p.length);
     let dragging_length = matches!(studio.views.roll.drag, Some(Drag::Length { .. }));
     let roll = &mut studio.views.roll;
+    let resized = roll
+        .centred
+        .is_some_and(|(height, top)| height != grid.height() && top == roll.top);
+    if resized {
+        roll.centre(&p.notes, grid.height());
+    }
     if roll.fitted == Some(key) {
         return;
     }
@@ -267,13 +295,7 @@ fn fit_on_switch(studio: &mut Studio, track: TrackId, pattern: PatternId, grid: 
         roll.timeline.fit(p.length as f64 * 1.02, grid.width());
     }
     if switched {
-        let keys = p.notes.iter().map(|n| n.key as f32);
-        let centre = match (keys.clone().reduce(f32::min), keys.reduce(f32::max)) {
-            (Some(low), Some(high)) => (low + high) / 2.0 + 0.5,
-            _ => 60.5,
-        };
-        let rows = grid.height() / roll.row_height;
-        roll.top = (centre + rows / 2.0).clamp(rows.min(128.0), 128.0);
+        roll.centre(&p.notes, grid.height());
     }
 }
 
@@ -352,41 +374,13 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
                 studio.select_pattern(track, id);
             }
             make_unique_button(ui, studio, track, pattern);
-            let others: Vec<(TrackId, String)> = studio
-                .song()
-                .tracks
-                .iter()
-                .filter(|t| t.id != track)
-                .map(|t| (t.id, t.name.clone()))
-                .collect();
-            let mut copy_to = None;
-            ui.add_enabled_ui(!others.is_empty(), |ui| {
-                ui.menu_button("Copy to track", |ui| {
-                    for (id, name) in &others {
-                        if ui.button(name).clicked() {
-                            copy_to = Some(*id);
-                        }
-                    }
-                })
-                .response
-                .on_hover_text(
-                    "Copy this pattern's notes to another track and open the copy there; \
-                     plugin automation stays behind",
-                )
-                .on_disabled_hover_text("There is no other track");
-            });
-            if let Some(to) = copy_to
-                && let Some(id) =
-                    studio.edit(|song| patterns::copy_pattern_to(song, track, pattern, to))
-            {
-                studio.select_pattern(to, id);
-            }
-            if ui
-                .button("Delete")
-                .on_hover_text("Also removes its clips")
-                .clicked()
-            {
-                studio.remove_pattern(track, pattern);
+            let mut removed = false;
+            ui.menu_button("More", |ui| {
+                removed = more_menu(ui, studio, track, pattern);
+            })
+            .response
+            .on_hover_text("Copy this pattern to another track, or delete it");
+            if removed {
                 return;
             }
             pattern_fields(ui, studio, track, pattern);
@@ -420,8 +414,7 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
             studio.views.roll.fitted = None;
         }
         let mut alone = studio.playback.mode == PlayMode::Pattern;
-        if ui
-            .toggle_value(&mut alone, "Loop pattern")
+        if toggle(ui, &mut alone, "Loop pattern")
             .on_hover_text("Play this pattern alone, looped (Ctrl+P)")
             .changed()
         {
@@ -444,6 +437,46 @@ fn toolbar(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId) {
             }
         }
     });
+}
+
+/// What the toolbar offers less often. Returns whether the pattern was deleted.
+fn more_menu(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, pattern: PatternId) -> bool {
+    let others: Vec<(TrackId, String)> = studio
+        .song()
+        .tracks
+        .iter()
+        .filter(|t| t.id != track)
+        .map(|t| (t.id, t.name.clone()))
+        .collect();
+    let mut copy_to = None;
+    ui.add_enabled_ui(!others.is_empty(), |ui| {
+        ui.menu_button("Copy to track", |ui| {
+            for (id, name) in &others {
+                if ui.button(name).clicked() {
+                    copy_to = Some(*id);
+                }
+            }
+        })
+        .response
+        .on_hover_text(
+            "Copy this pattern's notes to another track and open the copy there; plugin \
+             automation stays behind",
+        )
+        .on_disabled_hover_text("There is no other track");
+    });
+    if let Some(to) = copy_to
+        && let Some(id) = studio.edit(|song| patterns::copy_pattern_to(song, track, pattern, to))
+    {
+        studio.select_pattern(to, id);
+    }
+    let delete = ui
+        .button("Delete pattern")
+        .on_hover_text("Also removes its clips")
+        .clicked();
+    if delete {
+        studio.remove_pattern(track, pattern);
+    }
+    delete
 }
 
 fn pattern_fields(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, pattern: PatternId) {

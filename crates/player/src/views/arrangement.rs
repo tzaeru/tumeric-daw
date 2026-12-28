@@ -18,6 +18,7 @@ use super::effect_moves::{self, Target};
 use super::tempo_strip::{self, TempoStripState};
 use super::{
     Focus, Timeline, colors, draw_meter, mixer_slider, outline, primary_pointer, timeline_scroll,
+    toggle, toggle_lit,
 };
 use crate::edit::arrangement::{self as clips, LoopEdge};
 use crate::edit::chains::Chain;
@@ -335,8 +336,7 @@ fn corner_ui(ui: &mut egui::Ui, studio: &mut Studio, rect: Rect) {
                 {
                     studio.views.arrangement.fit_pending = true;
                 }
-                let follow = ui
-                    .toggle_value(&mut studio.views.follow, "Follow")
+                let follow = toggle(ui, &mut studio.views.follow, "Follow")
                     .on_hover_text("Keep the playhead in view while playing");
                 if follow.clicked() && studio.views.follow {
                     studio.views.arrangement.catch_up();
@@ -1206,11 +1206,17 @@ fn headers_ui(ui: &mut egui::Ui, studio: &mut Studio, headers: Rect) {
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let mut s = solo;
-                if ui.toggle_value(&mut s, "S").on_hover_text("Solo").changed() {
+                if toggle_lit(ui, &mut s, "S", colors::SOLO)
+                    .on_hover_text("Solo")
+                    .changed()
+                {
                     studio.edit(|song| song.track_mut(id).map(|t| t.solo = s));
                 }
                 let mut m = mute;
-                if ui.toggle_value(&mut m, "M").on_hover_text("Mute").changed() {
+                if toggle_lit(ui, &mut m, "M", colors::MUTE)
+                    .on_hover_text("Mute")
+                    .changed()
+                {
                     studio.edit(|song| song.track_mut(id).map(|t| t.mute = m));
                 }
             });

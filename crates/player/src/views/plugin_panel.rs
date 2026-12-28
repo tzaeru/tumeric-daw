@@ -37,12 +37,12 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
     let plugin = studio.catalog.name_of(&slot_info.plugin_id).to_owned();
     let name = studio.slot_name(&slot_info);
     ui.heading(&name);
-    let source = if name == plugin {
-        slot_info.plugin_id.clone()
-    } else {
-        format!("{plugin} ({})", slot_info.plugin_id)
+    let place = match name == plugin {
+        true => format!("on {owner}"),
+        false => format!("{plugin}, on {owner}"),
     };
-    ui.label(RichText::new(format!("{owner} / {source}")).weak());
+    ui.label(RichText::new(place).weak())
+        .on_hover_text(&slot_info.plugin_id);
     if let Some(error) = studio.engine.slot_error(slot) {
         ui.colored_label(egui::Color32::LIGHT_RED, error);
         return;
@@ -112,13 +112,11 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
         );
     }
 
-    ui.horizontal(|ui| {
-        ui.label("Filter");
-        ui.add(
-            egui::TextEdit::singleline(&mut studio.views.plugin.filter)
-                .desired_width(f32::INFINITY),
-        );
-    });
+    ui.add(
+        egui::TextEdit::singleline(&mut studio.views.plugin.filter)
+            .hint_text("Find a parameter")
+            .desired_width(f32::INFINITY),
+    );
     let filter = studio.views.plugin.filter.to_lowercase();
     let track_id = track.as_ref().map(|(id, _)| *id);
     let lanes: Vec<u32> = studio

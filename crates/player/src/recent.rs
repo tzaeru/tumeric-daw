@@ -2,7 +2,6 @@
 //! `tumeric-daw/music-maker-recent` in the config folder, one path a line, so it lasts
 //! from one start to the next.
 
-use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -20,11 +19,7 @@ pub struct RecentSongs {
 impl RecentSongs {
     /// The list kept in the config folder, empty if there is none yet.
     pub fn load() -> Self {
-        match list_file(
-            std::env::var_os("XDG_CONFIG_HOME"),
-            std::env::var_os("HOME"),
-            std::env::var_os("APPDATA"),
-        ) {
+        match crate::config::file("music-maker-recent") {
             Some(file) => Self::at(file),
             None => Self::default(),
         }
@@ -124,18 +119,4 @@ pub fn labels(paths: &[PathBuf]) -> Vec<String> {
             }
         })
         .collect()
-}
-
-/// `tumeric-daw/music-maker-recent` in `config_home` (`$XDG_CONFIG_HOME`), else in
-/// `home/.config`, else in `app_data` (`%APPDATA%`, all that Windows sets).
-fn list_file(
-    config_home: Option<OsString>,
-    home: Option<OsString>,
-    app_data: Option<OsString>,
-) -> Option<PathBuf> {
-    let config = config_home
-        .map(PathBuf::from)
-        .or_else(|| home.map(|home| PathBuf::from(home).join(".config")))
-        .or_else(|| app_data.map(PathBuf::from))?;
-    Some(config.join("tumeric-daw/music-maker-recent"))
 }

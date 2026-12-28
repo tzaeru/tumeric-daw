@@ -2,6 +2,7 @@
 //! MIDI, and the per-frame engine service.
 
 use crate::automation::{Request, Runner};
+use crate::config::InterfaceSize;
 use crate::keys::qwerty_note;
 use crate::midi::{MidiInput, MidiNote};
 use crate::playback::PlayMode;
@@ -22,6 +23,8 @@ pub struct PlayerApp {
     last_frame: Instant,
     title: String,
     script: Option<Runner>,
+    /// Not in scripted runs, which keep to the usual size.
+    size: Option<InterfaceSize>,
     shut_down: bool,
 }
 
@@ -34,6 +37,10 @@ impl PlayerApp {
         script: Option<Runner>,
         ctx: &egui::Context,
     ) -> Self {
+        let size = match script {
+            Some(_) => None,
+            None => InterfaceSize::restore(ctx),
+        };
         let mut app = Self {
             audio_status: audio.description.clone(),
             audio_state: AudioState::Running,
@@ -45,6 +52,7 @@ impl PlayerApp {
             last_frame: Instant::now(),
             title: String::new(),
             script,
+            size,
             shut_down: false,
         };
         app.connect_midi(ctx);
@@ -357,7 +365,7 @@ fn window_title(studio: &Studio) -> String {
 }
 
 /// Height a song just opened leaves the pattern editor, in a small window too.
-const EDITOR_ROOM: f32 = 330.0;
+const EDITOR_ROOM: f32 = 400.0;
 
 /// What the window shows about the audio output.
 pub struct AudioInfo<'a> {
@@ -488,6 +496,9 @@ impl eframe::App for PlayerApp {
         }
         self.studio.sync_engine();
         self.gain.set_db(self.studio.views.master_db);
+        if let Some(size) = &mut self.size {
+            size.keep(&ctx);
+        }
         let title = window_title(&self.studio);
         if title != self.title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
