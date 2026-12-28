@@ -876,8 +876,8 @@ impl EngineHandle {
     }
 
     /// Plans the delays that make up for plugin latency (see [`crate::latency`]) and sends
-    /// the ones that changed, and the cables between the tracks if they did. Without room for them all in the queue it sends none, and the
-    /// next `poll` tries again.
+    /// the ones that changed, and the cables between the tracks if they did. Without room for
+    /// them all in the queue it sends none, and the next `poll` tries again.
     fn align(&mut self) {
         let slots: usize = self.tracks.iter().map(|t| 1 + t.effects.len()).sum();
         let most = 1 + self.tracks.len() + 2 * (slots + self.master.effects.len());

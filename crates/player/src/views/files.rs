@@ -4,6 +4,7 @@
 use crate::files::{FileChooser, Purpose};
 use crate::import::ImportSetup;
 use crate::propose;
+use crate::recovery::LeftBehind;
 use crate::studio::Studio;
 use crate::templates;
 use eframe::egui::{self, Key};
@@ -42,6 +43,8 @@ pub struct Dialogs {
     pub propose: Option<propose::Setup>,
     /// The track whose test signal gets the audio file chosen in the chooser.
     pub signal_track: Option<TrackId>,
+    /// Songs that crashed sessions left behind, to ask about.
+    pub left_behind: Vec<LeftBehind>,
     /// Quitting was confirmed; the app closes the window.
     pub quit: bool,
     last_dir: Option<PathBuf>,

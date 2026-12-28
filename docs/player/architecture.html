@@ -84,7 +84,8 @@
     <tr><td><code>import</code></td><td>Ableton Live set import on a background thread, the dialog's fields, and the report split into blocks for its window</td></tr>
     <tr><td><code>propose</code></td><td>Asking Claude for a pattern (<a href="#propose">below</a>): <code>prompt</code> (the request), <code>answer</code> (the notes out of the reply), <code>assistant</code> (what runs the <code>claude</code> command), <code>Job</code> (a request on a background thread), <code>flow</code> (the studio's part)</td></tr>
     <tr><td><code>files</code></td><td>State of the built-in file chooser (files of one kind, or a folder)</td></tr>
-    <tr><td><code>midi</code></td><td>midir input on every port, drained by the GUI thread</td></tr>
+    <tr><td><code>midi</code></td><td>midir input on every port, drained by the GUI thread. <code>MidiInput::poll</code> looks for ports that came or went four times a second; <code>HeldKeys</code> follows each keyboard's keys, to let them go when it is gone</td></tr>
+    <tr><td><code>recovery</code></td><td>Copies of unsaved work, see <a href="#recovery">After a crash</a></td></tr>
     <tr><td><code>config</code></td><td>Where small settings are kept (<code>$XDG_CONFIG_HOME/tumeric-daw</code>), and the interface size, restored at the start and written when it changes; scripted runs leave it alone</td></tr>
     <tr><td><code>review</code></td><td>The walk through the interface (<a href="#ui-review">below</a>)</td></tr>
     <tr><td><code>automation</code></td><td>Scripted input for automated runs (<a href="#scripted-runs">below</a>)</td></tr>
@@ -358,6 +359,17 @@
 </table></div>
 
 <p>It runs in <code>music-maker-propose</code> under the temporary folder, never in a project: this repository's <code>CLAUDE.md</code> tells agents not to write music, and would make the answer a refusal. The prompt is written and the output read on threads of their own while the job's thread checks every 40&nbsp;ms for the command's end, the cancel flag and the timeout (five minutes); either of the last two kills the command. A command that is not found, a failed exit status (with the reason from the result message, else the last line of stderr) and no output each become an error with the cause in it. No turn limit is passed: without tools there is nothing to take turns on, and Claude Code 2.1.327, which the flags were written against, lists no such option.</p>
+
+<h2 id="recovery">After a crash</h2>
+
+<p>Plugins run inside the program, so one that crashes ends it. <code>recovery::Recovery</code> gives each session a folder <code>&lt;start&gt;-&lt;pid&gt;</code> in <code>tumeric-daw/recovery</code> in the data folder, with a <code>lock</code> file it holds locked for as long as it runs.</p>
+
+<ul>
+  <li><strong>Writing.</strong> <code>Studio::poll</code> takes a snapshot (the song with every plugin's state, as for undo) when the song has unsaved changes that are not kept yet, at most every five seconds and never within a gesture; a thread writes it to <code>song.ron</code>, through a file beside it, with the song's own file named in <code>path</code>. Saving removes it.</li>
+  <li><strong>Ending.</strong> Dropping the <code>Recovery</code> removes the folder. After a crash it stays, and the system frees the lock.</li>
+  <li><strong>Starting.</strong> <code>LeftBehind::find</code> lists the folders whose lock it can take, so a second Music Maker is not offered the first one's work. <code>views::recovery</code> asks; <code>Studio::open_left_behind</code> opens one as an unsaved song and deletes the old copy once this session has written its own.</li>
+  <li>Scripted runs neither keep copies nor ask.</li>
+</ul>
 
 <h2 id="shutdown">Audio and shutdown</h2>
 

@@ -4,7 +4,7 @@
 use crate::automation::{Request, Runner};
 use crate::config::InterfaceSize;
 use crate::keys::qwerty_note;
-use crate::midi::{MidiInput, MidiNote};
+use crate::midi::{Changes, MidiInput, MidiNote};
 use crate::playback::PlayMode;
 use crate::review::Review;
 use crate::studio::{LogLevel, NoteSource, Studio};
@@ -74,11 +74,10 @@ impl PlayerApp {
         let ctx = ctx.clone();
         match MidiInput::connect_all(move || ctx.request_repaint()) {
             Ok(midi) => {
-                self.midi_ports = midi.ports.clone();
-                if midi.is_connected() {
-                    self.studio
-                        .log
-                        .info(format!("MIDI input: {}", midi.ports.join(", ")));
+                self.midi_ports = midi.ports();
+                if !self.midi_ports.is_empty() {
+                    let ports = self.midi_ports.join(", ");
+                    self.studio.log.info(format!("MIDI input: {ports}"));
                 }
                 self.midi = Some(midi);
             }
@@ -90,14 +89,26 @@ impl PlayerApp {
     }
 
     fn drain_midi(&mut self) {
-        let Some(midi) = &self.midi else { return };
-        for note in midi.drain() {
+        let Some(midi) = &mut self.midi else { return };
+        let (played, changes) = midi.poll();
+        for note in played {
             match note {
                 MidiNote::On { key, velocity } => {
                     self.studio.note_on(NoteSource::Midi, key, velocity)
                 }
                 MidiNote::Off { key } => self.studio.note_off(NoteSource::Midi, key),
+                MidiNote::AllOff => self.studio.release(NoteSource::Midi),
             }
+        }
+        if changes != Changes::default() {
+            self.midi_ports = midi.ports();
+        }
+        let log = &mut self.studio.log;
+        for name in changes.unplugged {
+            log.warn(format!("the MIDI keyboard {name} is gone"));
+        }
+        for name in changes.plugged_in {
+            log.info(format!("MIDI input: {name}"));
         }
     }
 
@@ -475,6 +486,7 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
     log_window(ui.ctx(), studio);
     views::help::window(ui.ctx(), &mut studio.views.show_help);
     views::import::dropped_files(ui.ctx(), studio);
+    views::recovery::dialog(ui.ctx(), studio);
 }
 
 /// Between frames while something moves.

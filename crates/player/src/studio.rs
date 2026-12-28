@@ -12,6 +12,7 @@ use crate::playback::{Chain, PlayMode, Playback, playback_song, position_in_patt
 use crate::propose;
 use crate::recent::RecentSongs;
 use crate::record::Take;
+use crate::recovery::{LeftBehind, Recovery};
 use crate::session::{Session, Stepped};
 use crate::states;
 use crate::views::ViewStates;
@@ -234,6 +235,9 @@ pub struct Studio {
     pub assistant: Arc<dyn propose::assistant::Assistant>,
     /// File > Recent: the songs opened or saved lately.
     pub recent: RecentSongs,
+    /// Keeps unsaved work safe from a crash; not in tests and scripted runs.
+    pub recovery: Option<Recovery>,
+    recovery_failed: bool,
     pub editor_change: Option<EditorChange>,
     /// Plugin parameter changes on their way to becoming an undo step.
     pub knobs: KnobTurns,
@@ -253,6 +257,7 @@ pub struct Studio {
     last_state_check: Instant,
     key_names: Option<KeyNames>,
     held: HashMap<(NoteSource, u8), TrackId>,
+    late_note_offs: Vec<(NoteSource, TrackId, u8)>,
     synced: Option<(u64, Playback)>,
     sync_failed: bool,
     /// The track the engine probes for the bench, once set.
@@ -296,6 +301,8 @@ impl Studio {
             propose: None,
             assistant: Arc::new(propose::assistant::ClaudeCli::default()),
             recent: RecentSongs::default(),
+            recovery: None,
+            recovery_failed: false,
             editor_change: None,
             knobs: KnobTurns::default(),
             clipboard: None,
@@ -306,6 +313,7 @@ impl Studio {
             last_state_check: Instant::now(),
             key_names: None,
             held: HashMap::new(),
+            late_note_offs: Vec::new(),
             synced: None,
             sync_failed: false,
             probe: None,
@@ -725,6 +733,7 @@ impl Studio {
         for event in self.engine.poll() {
             self.handle_event(event);
         }
+        self.send_late_note_offs();
         self.knobs.advance(seconds as f64);
         self.finish_knobs(false);
         let master = self.engine.master_meter();
@@ -755,6 +764,7 @@ impl Studio {
         self.poll_import();
         self.poll_propose();
         self.check_watched_plugins();
+        self.keep_safe();
     }
 
     /// Reacts to what the engine reports; [`poll`](Self::poll) passes everything on here.
@@ -947,6 +957,7 @@ impl Studio {
     /// anything but auditioning are reported back for recording.
     pub fn note_on(&mut self, source: NoteSource, key: u8, velocity: f32) {
         let Some(track) = self.sel.track else { return };
+        self.send_late_note_offs();
         if let Some(previous) = self.held.insert((source, key), track) {
             self.send_note_off(source, previous, key);
         }
@@ -964,10 +975,21 @@ impl Studio {
     }
 
     fn send_note_off(&mut self, source: NoteSource, track: TrackId, key: u8) {
-        let _ = match source {
+        let sent = match source {
             NoteSource::Audition => self.engine.note_off(track, key),
             _ => self.engine.note_off_reported(track, key),
         };
+        if sent.is_err() {
+            // The queue to the engine is full: without this the note would never end.
+            self.late_note_offs.push((source, track, key));
+        }
+    }
+
+    /// Tries those note-offs again that found the queue to the engine full.
+    fn send_late_note_offs(&mut self) {
+        for (source, track, key) in std::mem::take(&mut self.late_note_offs) {
+            self.send_note_off(source, track, key);
+        }
     }
 
     // ---- Recording --------------------------------------------------------------------------
@@ -1414,6 +1436,54 @@ impl Studio {
         self.unsaved_changes();
     }
 
+    /// Keeps a copy of a song with unsaved changes, every few seconds while it changes.
+    fn keep_safe(&mut self) {
+        let dirty = self.session.is_dirty();
+        let state = (self.song_number, self.session.changes());
+        let Some(recovery) = &mut self.recovery else {
+            return;
+        };
+        if !dirty {
+            recovery.forget();
+        } else if recovery.is_due(state) && !self.session.in_gesture() {
+            self.start_copy();
+        }
+    }
+
+    fn start_copy(&mut self) {
+        let song = self.snapshot();
+        let path = self.session.path.clone();
+        let state = (self.song_number, self.session.changes());
+        let Some(recovery) = &mut self.recovery else {
+            return;
+        };
+        let last = recovery.keep(song, path, state);
+        self.note_copy(last);
+    }
+
+    /// Writes a copy now and waits for it; false if there is none then.
+    pub fn keep_copy(&mut self) -> bool {
+        self.start_copy();
+        let Some(recovery) = &mut self.recovery else {
+            return false;
+        };
+        let written = recovery.settle();
+        let kept = written.is_ok();
+        self.note_copy(written);
+        kept
+    }
+
+    /// Says once that copies cannot be written.
+    fn note_copy(&mut self, written: Result<()>) {
+        if let Err(e) = &written
+            && !self.recovery_failed
+        {
+            self.log
+                .warn(format!("unsaved work is not kept safe from a crash: {e:#}"));
+        }
+        self.recovery_failed = written.is_err();
+    }
+
     /// After saving: open editors are compared with what was saved; closed ones no longer.
     fn rewatch_saved_plugins(&mut self) {
         let open: Vec<SlotId> = self
@@ -1738,6 +1808,26 @@ impl Studio {
         self.log.info(format!("opened {}", path.display()));
         self.remember_recent(path);
         Ok(())
+    }
+
+    /// Opens a song that a crash left behind, as a song with unsaved changes.
+    pub fn open_left_behind(&mut self, left: LeftBehind) {
+        let song = match left.load() {
+            Ok(song) => song,
+            Err(e) => {
+                self.log.error(format!("{e:#}"));
+                return;
+            }
+        };
+        self.replace_song(song, left.path.clone());
+        self.session.mark_unsaved();
+        let name = left.name();
+        // The old copy goes once this session has one.
+        if self.keep_copy() {
+            left.discard();
+        }
+        self.log
+            .info(format!("{name} is back with its unsaved changes"));
     }
 
     /// Puts `path` first in File > Recent.

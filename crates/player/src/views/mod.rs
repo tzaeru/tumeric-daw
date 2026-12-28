@@ -10,6 +10,7 @@ pub mod import;
 pub mod piano_roll;
 pub mod plugin_panel;
 pub mod propose;
+pub mod recovery;
 pub mod review;
 pub mod routing;
 pub mod sidechain;

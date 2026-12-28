@@ -23,6 +23,7 @@ pub mod playback;
 pub mod propose;
 pub mod recent;
 pub mod record;
+pub mod recovery;
 pub mod review;
 pub mod session;
 pub mod states;
@@ -98,6 +99,16 @@ pub fn run(options: Options) -> Result<()> {
     }
     if let Some(path) = &options.song {
         studio.remember_recent(path);
+    }
+    // Nor do they keep copies, or ask about those of others.
+    if let Some(folder) = recovery::folder().filter(|_| options.script.is_none()) {
+        studio.views.dialogs.left_behind = recovery::LeftBehind::find(&folder);
+        match recovery::Recovery::start(&folder) {
+            Ok(recovery) => studio.recovery = Some(recovery),
+            Err(e) => studio
+                .log
+                .warn(format!("unsaved work is not kept safe from a crash: {e:#}")),
+        }
     }
     studio.log.info(format!(
         "{found} plugins found; audio: {}",

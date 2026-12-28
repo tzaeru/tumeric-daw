@@ -106,6 +106,12 @@ impl Session {
         }
     }
 
+    /// Counts the song as changed since it was saved, as one brought back after a crash is.
+    pub fn mark_unsaved(&mut self) {
+        self.saved_revision = None;
+        self.quiet_changes += 1;
+    }
+
     /// Forgets unsaved changes without saving (scripted runs quit without asking).
     pub fn mark_saved_quietly(&mut self) {
         self.saved_revision = Some(self.revision);

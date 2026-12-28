@@ -311,7 +311,7 @@ just ui-analysis                         # a guided walk that takes your notes</
 <ul>
   <li>the <strong>piano keys</strong> beside the grid: click or drag across them;</li>
   <li>the <strong>computer keyboard</strong>: <code>Z S X D C V G B H N J M</code> plays an octave from the transport's <em>Oct</em> (<kbd>PgUp</kbd>/<kbd>PgDn</kbd>), and <code>Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P</code> the octave above, at the transport's <em>Vel</em>. Keys are matched by position, so other layouts work too; they do not play while you type in a field;</li>
-  <li><strong>MIDI keyboards</strong>: every input port opens at start; Devices &gt; Reconnect MIDI inputs picks up new ones.</li>
+  <li><strong>MIDI keyboards</strong>: every input port opens at start, and one plugged in later as soon as it is there. When a keyboard's cable comes loose, the notes held on it end; plugged in again, it plays on. A keyboard's panic button (all notes off) works too. Devices &gt; Reconnect MIDI inputs opens every port afresh.</li>
 </ul>
 
 <h3 id="recording">Recording</h3>
@@ -472,6 +472,8 @@ just ui-analysis                         # a guided walk that takes your notes</
 <h2 id="files">Files and export</h2>
 
 <p><strong>Saving</strong> stores every plugin's current state in the song and writes the file atomically: a crash or a full disk leaves the old file whole, and a song that would not load again is not written. A plugin whose state cannot be stored keeps its old one, with a warning in the log. File dialogs start in the open song's folder (or <code>~/Music</code>) and remember the last folder; they take typed names, <code>~/</code> and absolute paths, and add a missing extension. The name is selected when the dialog opens, ready to be typed over.</p>
+
+<p id="recovery"><strong>After a crash.</strong> A plugin that crashes takes Music Maker with it. While a song has unsaved changes, a copy of it is kept aside every five seconds, plugin settings included. If Music Maker did not close as it should, the next start shows the songs it kept: <em>Open</em> brings one back as it was, still unsaved, and leaves its file alone until you save; <em>Discard</em> deletes the copy; <em>Later</em> asks again next time.</p>
 
 <p><strong>File &gt; Recent</strong> lists the last ten songs opened or saved, newest first (hover for the full path; a song that has moved is greyed out). It is kept in <code>music-maker-recent</code> in the <a href="../tools.html#platforms">settings folder</a>, shared by every Music Maker window; <em>Clear list</em> empties it, and <code>--script</code> runs leave it alone.</p>
 

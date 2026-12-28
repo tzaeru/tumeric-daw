@@ -10,6 +10,7 @@ Ideas for later. Nothing here is planned or promised.
 - Tempo ramps (tempo changes are steps) and time-signature changes.
 - Latency compensation: keep a bypassed plugin's latency (delay its dry signal) so that toggling a bypass does not move the other tracks; a low-latency mode for playing live, which leaves the slow tracks late instead of holding the others back; crossfade a changed delay instead of jumping.
 - Note-triggered ducking (a sidechain from a track's notes rather than its sound), and importing Ableton's sidechain settings (Compressor, Echo's ducking).
+- Playing live: glide mutes, solos and faders over a few milliseconds (they step from block to block now, which can click); run third-party plugins in a process of their own, so that one that crashes does not end the set.
 - Freezing or bouncing a track to audio. (Stems: File > Export layers writes a file per track layer; give each track its own layer for one stem per track.)
 - VST3 and LV2 hosting: most Linux plugins come in those formats. For Helm's exact sound, host it, or use Surge XT's CLAP build.
 
