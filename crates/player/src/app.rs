@@ -517,7 +517,11 @@ impl eframe::App for PlayerApp {
         // Input, MIDI notes included, draws the next frame at once, whatever this says.
         let still = self.script.is_none() && self.studio.is_still();
         let next = if still { STILL_FRAME } else { FRAME };
-        ctx.request_repaint_after(next);
+        // egui takes a frame's time off, rather early than late. With nothing left the window is
+        // due at once, and on Wayland, where it has to wait for the screen, eframe then polls
+        // without a pause: a whole core.
+        let early = Duration::try_from_secs_f32(ctx.input(|i| i.predicted_dt));
+        ctx.request_repaint_after(next + early.unwrap_or_default());
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
