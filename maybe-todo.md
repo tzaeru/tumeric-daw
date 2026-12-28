@@ -11,7 +11,6 @@ Ideas for later. Nothing here is planned or promised.
 - Latency compensation: keep a bypassed plugin's latency (delay its dry signal) so that toggling a bypass does not move the other tracks; a low-latency mode for playing live, which leaves the slow tracks late instead of holding the others back; crossfade a changed delay instead of jumping.
 - Note-triggered ducking (a sidechain from a track's notes rather than its sound), and importing Ableton's sidechain settings (Compressor, Echo's ducking).
 - Playing live: glide mutes, solos and faders over a few milliseconds (they step from block to block now, which can click); run third-party plugins in a process of their own, so that one that crashes does not end the set.
-- Shorter gaps on an overloaded computer: ALSA often reports a sound buffer that ran empty as a device error, which cpal 0.17 leaves to the player. It reopens the device, a gap of about 0.1 s. cpal 0.18 restarts the stream by itself; its interface changed, so moving to it means trying the sound anew on every platform.
 - Freezing or bouncing a track to audio. (Stems: File > Export layers writes a file per track layer; give each track its own layer for one stem per track.)
 - VST3 and LV2 hosting: most Linux plugins come in those formats. For Helm's exact sound, host it, or use Surge XT's CLAP build.
 

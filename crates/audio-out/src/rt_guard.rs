@@ -1,8 +1,9 @@
-//! Keeps the real-time audio thread inside the kernel's limit on running without blocking.
+//! Gives the audio thread real-time priority, and keeps it inside the kernel's limit on running
+//! without blocking.
 //!
 //! rtkit grants real-time priority only under `RLIMIT_RTTIME`: a real-time thread that runs
 //! past the soft limit without blocking gets SIGXCPU, which ends the process with a core dump,
-//! and at the hard limit SIGKILL. cpal's promotion sets the soft limit to one buffer (11.6 ms
+//! and at the hard limit SIGKILL. The promotion sets the soft limit to one buffer (11.6 ms
 //! for 512 frames at 44.1 kHz), so one late callback, such as plugins starting up together or
 //! a busy machine, ended the player. [`RtGuard`] raises the soft limit to the hard one (rtkit's
 //! cap, normally 200 ms) on the first callback, so a late callback costs an underrun instead.
@@ -13,6 +14,16 @@
 //! client library sets it to zero, which would silence an ordinary thread for good.
 
 use std::time::Duration;
+
+/// Asks for real-time priority for the calling thread, which renders `frames` at a time, if it
+/// has none. cpal does so itself except on Linux for devices that lead to a sound server, as
+/// the default one does under PipeWire and PulseAudio: it fears the limit, which [`RtGuard`]
+/// keeps to. Call it before the first callback's work; it allocates and waits for rtkit.
+pub(crate) fn promote(frames: u32, sample_rate: u32) {
+    if let Err(error) = os::promote(frames, sample_rate) {
+        eprintln!("no real-time priority for the sound, which may crackle under load: {error}");
+    }
+}
 
 /// Of the hard limit, how long the thread may run without blocking before callbacks are
 /// skipped.
@@ -65,12 +76,23 @@ impl RtGuard {
 mod os {
     use std::time::Duration;
 
+    pub fn promote(frames: u32, sample_rate: u32) -> Result<(), impl std::fmt::Display> {
+        if is_real_time() {
+            return Ok(());
+        }
+        audio_thread_priority::promote_current_thread_to_real_time(frames, sample_rate).map(drop)
+    }
+
+    fn is_real_time() -> bool {
+        // SAFETY: only asks about the calling thread.
+        let policy = unsafe { libc::sched_getscheduler(0) } & !libc::SCHED_RESET_ON_FORK;
+        matches!(policy, libc::SCHED_FIFO | libc::SCHED_RR)
+    }
+
     /// Raises the soft `RLIMIT_RTTIME` to the hard limit and returns that, if it is finite and
     /// this thread runs in real time.
     pub fn relax_rt_limit() -> Option<Duration> {
-        // SAFETY: only asks about the calling thread.
-        let policy = unsafe { libc::sched_getscheduler(0) } & !libc::SCHED_RESET_ON_FORK;
-        if !matches!(policy, libc::SCHED_FIFO | libc::SCHED_RR) {
+        if !is_real_time() {
             return None;
         }
         let mut limit = libc::rlimit {
@@ -113,10 +135,14 @@ mod os {
     }
 }
 
-/// Elsewhere there is no such limit to keep within.
+/// Elsewhere cpal sees to the priority, and there is no such limit to keep within.
 #[cfg(not(target_os = "linux"))]
 mod os {
     use std::time::Duration;
+
+    pub fn promote(_: u32, _: u32) -> Result<(), std::convert::Infallible> {
+        Ok(())
+    }
 
     pub fn relax_rt_limit() -> Option<Duration> {
         None

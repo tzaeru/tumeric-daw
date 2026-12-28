@@ -4,11 +4,12 @@
 //! A driver error does not end playback. After the stream reports one, the next
 //! [`AudioOutput::poll`] takes the engine back, keeps it running on a silent timer thread
 //! (commands, meters and plugins carry on) and reopens the default device, retrying with
-//! backoff until it opens. Underruns that cpal recovers from itself are only counted.
+//! backoff until it opens. Underruns that cpal recovers from itself are only counted, unless
+//! nothing plays between them.
 //!
 //! The device's audio thread runs with real-time priority, which the kernel takes back by
-//! killing the process if the thread runs too long without blocking; `rt_guard` keeps it
-//! within that limit.
+//! killing the process if the thread runs too long without blocking; `rt_guard` asks for the
+//! one and keeps it within the other.
 //!
 //! ```no_run
 //! # fn main() -> anyhow::Result<()> {
@@ -26,7 +27,8 @@
 
 mod rt_guard;
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow};
+use cpal::ErrorKind;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use engine::Engine;
 use rt_guard::RtGuard;
@@ -41,6 +43,10 @@ const NULL_RATE: f64 = 48_000.0;
 const CONVERT_FRAMES: usize = 4096;
 const FIRST_RETRY: Duration = Duration::from_millis(200);
 const MAX_RETRY: Duration = Duration::from_secs(5);
+/// How long the device may keep quiet before cpal looks what state it is in.
+const DEVICE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Underruns in a row, with nothing played in between, that mean the device is gone.
+const DEAD_AFTER: u32 = 20;
 /// How long a stopped driver gets to hand the engine back.
 const RETURN_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -352,19 +358,34 @@ impl Drop for AudioOutput {
 struct Shared {
     failed: AtomicBool,
     xruns: AtomicU32,
+    /// Underruns since the last callback.
+    xruns_in_a_row: AtomicU32,
     overloads: AtomicU32,
     error: Mutex<Option<String>>,
 }
 
 impl Shared {
     /// The stream's error callback (never the data callback, so it may lock). Underruns are
-    /// only counted; cpal restarts the stream after those itself.
-    fn report(&self, error: cpal::StreamError) {
-        if matches!(error, cpal::StreamError::BufferUnderrun) {
-            self.xruns.fetch_add(1, Ordering::Relaxed);
-        } else if !self.failed.load(Ordering::Acquire) {
-            // A broken ALSA stream repeats its error in a tight loop; keep the first.
-            self.fail(error.to_string());
+    /// only counted; cpal restarts the stream after those itself. A sound server that went
+    /// away looks like one underrun after another, without end.
+    fn report(&self, error: cpal::Error) {
+        match error.kind() {
+            ErrorKind::Xrun => {
+                self.xruns.fetch_add(1, Ordering::Relaxed);
+                if self.xruns_in_a_row.fetch_add(1, Ordering::Relaxed) + 1 < DEAD_AFTER {
+                    return;
+                }
+            }
+            // The stream plays on: on the new default device, or without the priority.
+            ErrorKind::DeviceChanged | ErrorKind::RealtimeDenied => return,
+            _ => {}
+        }
+        // A broken stream repeats its error in a tight loop; keep the first.
+        if !self.failed.load(Ordering::Acquire) {
+            self.fail(match error.kind() {
+                ErrorKind::Xrun => "the sound device stopped".into(),
+                _ => error.to_string(),
+            });
         }
     }
 
@@ -465,19 +486,13 @@ impl DeviceChoice {
         let default = device
             .default_output_config()
             .context("reading the output device's default configuration")?;
-        let supported = match sample_rate {
-            Some(rate) if default.sample_rate() != rate => {
-                config_at(device.supported_output_configs()?, rate)
-                    .ok_or_else(|| anyhow!("{name} cannot play at {rate} Hz"))?
-            }
-            _ => default,
+        let rate = sample_rate.unwrap_or(default.sample_rate());
+        let supported = if default.sample_rate() == rate && usable(default.sample_format()) {
+            default
+        } else {
+            config_at(device.supported_output_configs()?, rate)
+                .ok_or_else(|| anyhow!("{name} cannot play floats or 16 bits at {rate} Hz"))?
         };
-        if !usable(supported.sample_format()) {
-            bail!(
-                "unsupported output sample format {:?}",
-                supported.sample_format()
-            );
-        }
         Ok(Self {
             device,
             supported,
@@ -515,6 +530,8 @@ impl DeviceChoice {
                 gain: output.gain.clone(),
                 channels,
                 scratch: Vec::new(),
+                sample_rate: config.sample_rate,
+                promoted: false,
                 guard: RtGuard::default(),
                 shared: output.shared.clone(),
             };
@@ -524,19 +541,19 @@ impl DeviceChoice {
                 cpal::SampleFormat::I16 => {
                     callback.scratch = vec![0.0; CONVERT_FRAMES * channels];
                     self.device.build_output_stream(
-                        &config,
+                        config,
                         move |data: &mut [i16], _: &cpal::OutputCallbackInfo| {
                             callback.render_i16(data)
                         },
                         on_error,
-                        None,
+                        Some(DEVICE_TIMEOUT),
                     )
                 }
                 _ => self.device.build_output_stream(
-                    &config,
+                    config,
                     move |data: &mut [f32], _: &cpal::OutputCallbackInfo| callback.render(data),
                     on_error,
-                    None,
+                    Some(DEVICE_TIMEOUT),
                 ),
             };
             let started = built
@@ -578,12 +595,19 @@ struct Callback {
     channels: usize,
     /// Float buffer for the i16 path.
     scratch: Vec<f32>,
+    sample_rate: u32,
+    /// Whether real-time priority was asked for, which the first callback does.
+    promoted: bool,
     guard: RtGuard,
     shared: Arc<Shared>,
 }
 
 impl Callback {
     fn render(&mut self, data: &mut [f32]) {
+        if !std::mem::replace(&mut self.promoted, true) {
+            rt_guard::promote((data.len() / self.channels) as u32, self.sample_rate);
+        }
+        self.shared.xruns_in_a_row.store(0, Ordering::Relaxed);
         let admitted = self.guard.begin();
         match &mut self.slot.engine {
             Some(engine) if admitted => engine.process_interleaved(data, self.channels),
@@ -692,21 +716,24 @@ mod tests {
 
     #[test]
     fn a_device_reopened_at_the_engines_rate_plays_stereo_floats() {
+        use cpal::SampleFormat::{F32, I16, I32};
         // What an ALSA device lists: 16 bits before float, mono before stereo.
-        let formats = [cpal::SampleFormat::I16, cpal::SampleFormat::F32];
-        let configs = formats.into_iter().flat_map(|format| {
-            (1..=8).map(move |channels| {
-                let buffer = cpal::SupportedBufferSize::Unknown;
-                cpal::SupportedStreamConfigRange::new(channels, 44_100, 96_000, buffer, format)
+        let listed = |formats: &'static [cpal::SampleFormat]| {
+            formats.iter().flat_map(|&format| {
+                (1..=8).map(move |channels| {
+                    let buffer = cpal::SupportedBufferSize::Unknown;
+                    cpal::SupportedStreamConfigRange::new(channels, 44_100, 96_000, buffer, format)
+                })
             })
-        });
-        let config = config_at(configs.clone(), 48_000).unwrap();
-        assert_eq!(
-            (config.channels(), config.sample_format()),
-            (2, cpal::SampleFormat::F32)
-        );
+        };
+        let config = config_at(listed(&[I16, I32, F32]), 48_000).unwrap();
+        assert_eq!((config.channels(), config.sample_format()), (2, F32));
         assert_eq!(config.sample_rate(), 48_000);
-        assert!(config_at(configs, 192_000).is_none());
+        // 32 bits are not played, though cpal would rather have them than 16.
+        let config = config_at(listed(&[I16, I32]), 48_000).unwrap();
+        assert_eq!((config.channels(), config.sample_format()), (2, I16));
+        assert!(config_at(listed(&[I32]), 48_000).is_none());
+        assert!(config_at(listed(&[F32]), 192_000).is_none());
     }
 
     #[test]
@@ -751,6 +778,20 @@ mod tests {
         let status = output.status();
         assert_eq!(status.state, AudioState::Running);
         assert_eq!(status.recoveries, 2);
+        assert!(peak_soon(&handle) > 0.4, "the held note stopped");
+
+        // Underruns are cpal's to mend, until nothing plays between them any more.
+        for _ in 1..DEAD_AFTER {
+            output.shared.report(ErrorKind::Xrun.into());
+        }
+        output.shared.report(ErrorKind::RealtimeDenied.into());
+        output.poll();
+        assert_eq!(output.status().recoveries, 2);
+        output.shared.report(ErrorKind::Xrun.into());
+        output.poll();
+        let status = output.status();
+        assert_eq!((status.state, status.recoveries), (AudioState::Running, 3));
+        assert_eq!(status.xruns, DEAD_AFTER);
         assert!(peak_soon(&handle) > 0.4, "the held note stopped");
     }
 }

@@ -9,10 +9,12 @@ description = "Runs the engine on the default audio output (or a silent timer th
 [dependencies]
 engine.workspace = true
 anyhow.workspace = true
-# audio_thread_priority asks rtkit for real-time priority on cpal's audio thread
-cpal = { workspace = true, features = ["audio_thread_priority"] }
+# Real-time priority for cpal's audio thread; on Linux for bare hardware only, see `rt_guard`
+cpal = { workspace = true, features = ["realtime-dbus"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Asks rtkit for real-time priority; the version cpal uses
+audio_thread_priority = "0.35"
 # The audio thread's real-time limit (RLIMIT_RTTIME) and its CPU time
 libc = "0.2"
 

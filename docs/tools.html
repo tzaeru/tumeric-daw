@@ -119,14 +119,14 @@ mm-render gui $B --plugin-id tumeric.test.gain --seconds 30</code></pre>
   <text x="560" y="80" text-anchor="middle" class="sub">back within 2 s</text>
   <text x="40" y="40" class="sub">starts Running, or Recovering if the device will not open</text>
 </svg>
-<figcaption>Underruns that the driver recovers from itself only count as xruns.</figcaption>
+<figcaption>Underruns that cpal recovers from itself only count as xruns. Twenty in a row with nothing played in between mean that the device is gone, which is a stream error.</figcaption>
 </figure>
 
 <ul>
   <li>After a stream error (or a <em>restart</em>), the next <code>poll</code> takes the engine back from the stopped stream and keeps it running on a silent timer thread, so commands, meters and plugins carry on, then reopens the default device.</li>
   <li>The status line reads <em>audio ok</em>, <em>audio recovered after an error ×N</em>, <em>audio interrupted, reopening</em> or <em>audio stopped</em>, followed by the xrun count and the last error when there is one.</li>
   <li>Lost happens only if the audio thread never returns the engine; nothing plays again until the program restarts.</li>
-  <li><strong>Real-time limit.</strong> rtkit's real-time priority comes with a kernel limit on running without blocking (<code>RLIMIT_RTTIME</code>): past the soft limit the process gets SIGXCPU, at the hard limit SIGKILL. cpal sets the soft limit to a single buffer, so on its first callback the output raises it to the hard limit (rtkit's cap, 200&nbsp;ms) and a late callback is only an underrun. Once the thread has run for half the hard limit without blocking, it plays silence until it has blocked again (<code>rt_guard.rs</code>); those callbacks show as <em>overloads</em> after the xrun count. The kernel limits real-time threads only, so a thread that did not get that priority is left alone.</li>
+  <li><strong>Real-time limit.</strong> The audio thread asks rtkit for real-time priority on its first callback, unless cpal already did: cpal leaves out the devices that lead to a sound server, as the default one does under PipeWire and PulseAudio. The priority comes with a kernel limit on running without blocking (<code>RLIMIT_RTTIME</code>): past the soft limit the process gets SIGXCPU, at the hard limit SIGKILL. Being granted the priority sets the soft limit to a single buffer, so the output raises it to the hard limit (rtkit's cap, 200&nbsp;ms) and a late callback is only an underrun. Once the thread has run for half the hard limit without blocking, it plays silence until it has blocked again (<code>rt_guard.rs</code>); those callbacks show as <em>overloads</em> after the xrun count. The kernel limits real-time threads only, so a thread that did not get that priority is left alone.</li>
 </ul>
 
 <h2 id="platforms">Platforms</h2>

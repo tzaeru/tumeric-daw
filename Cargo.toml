@@ -45,7 +45,7 @@ clack-extensions = { git = "https://github.com/prokopyl/clack", rev = "27ca28391
 
 # Player GUI and IO
 eframe = "0.35"
-cpal = "0.17"
+cpal = "0.18"
 midir = "0.11"
 rtrb = "0.3"
 
