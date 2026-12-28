@@ -9,7 +9,7 @@ use crate::edit::chains::Chain;
 use crate::edit::tracks;
 use crate::studio::Studio;
 use eframe::egui::{self, CursorIcon, PointerButton, Rect, RichText, Sense, Vec2, pos2};
-use song::{PluginSlot, SlotId, Source, TrackId};
+use song::{PluginSlot, SlotId, Source, Track, TrackId};
 
 #[derive(Default)]
 pub struct TracksState {
@@ -87,7 +87,7 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
 
     ui.separator();
     ui.label(RichText::new("Source").strong());
-    source_picker(ui, studio, id, &track.source);
+    source_picker(ui, studio, &track);
     match &track.source {
         Source::Instrument(slot) => {
             slot_row(ui, studio, slot, None);
@@ -221,7 +221,11 @@ fn add_effect_menu(ui: &mut egui::Ui, studio: &mut Studio, track: Option<TrackId
     });
 }
 
-fn source_picker(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, source: &Source) {
+/// The menu of instruments. Those the track had before are marked: they come back as they were.
+fn source_picker(ui: &mut egui::Ui, studio: &mut Studio, track: &Track) {
+    let source = &track.source;
+    let mut wanted = None;
+    let mut forget = false;
     let current = match source {
         Source::Instrument(slot) => studio.catalog.name_of(&slot.plugin_id).to_owned(),
         Source::TestSignal(_) => "Test signal".to_owned(),
@@ -232,35 +236,48 @@ fn source_picker(ui: &mut egui::Ui, studio: &mut Studio, track: TrackId, source:
         .instruments()
         .map(|e| e.plugin_ref())
         .collect();
-    egui::ComboBox::from_id_salt(("source", track))
+    egui::ComboBox::from_id_salt(("source", track.id))
         .selected_text(current)
         .width(ui.available_width() - 8.0)
         .show_ui(ui, |ui| {
-            for plugin in instruments {
-                let selected =
-                    matches!(source, Source::Instrument(s) if s.plugin_id == plugin.plugin_id);
-                if ui.selectable_label(selected, &plugin.name).clicked()
-                    && !selected
-                    && let Some(slot) =
-                        studio.edit(|song| tracks::set_instrument(song, track, &plugin))
-                {
-                    studio.select_slot(slot);
+            let mut option = |ui: &mut egui::Ui, name: &str, option: Source| {
+                let kept = track.earlier_like(&option).is_some();
+                let selected = option.same_kind(source);
+                let text = match kept {
+                    true => format!("{name}  ·  kept"),
+                    false => name.to_owned(),
+                };
+                let mut response = ui.selectable_label(selected, text);
+                if kept {
+                    response = response.on_hover_text("Comes back as you left it on this track");
                 }
+                if response.clicked() && !selected {
+                    wanted = Some(option);
+                }
+            };
+            for plugin in &instruments {
+                option(ui, &plugin.name, tracks::instrument(studio.song(), plugin));
             }
             ui.separator();
-            let is_signal = matches!(source, Source::TestSignal(_));
-            if ui.selectable_label(is_signal, "Test signal").clicked() && !is_signal {
-                studio.edit(|song| {
-                    tracks::set_source(song, track, Source::TestSignal(default_signal()))
-                });
-                studio.fix_selection();
-            }
+            option(ui, "Test signal", Source::TestSignal(default_signal()));
             let is_none = matches!(source, Source::None);
             if ui.selectable_label(is_none, "None").clicked() && !is_none {
-                studio.edit(|song| tracks::set_source(song, track, Source::None));
-                studio.fix_selection();
+                wanted = Some(Source::None);
+            }
+            if !track.earlier.is_empty() {
+                ui.separator();
+                forget = ui
+                    .button("Forget the kept ones")
+                    .on_hover_text("The instruments this track had before start afresh")
+                    .clicked();
             }
         });
+    if let Some(source) = wanted {
+        studio.change_source(track.id, source);
+    }
+    if forget {
+        studio.edit(|song| tracks::forget_earlier(song, track.id));
+    }
 }
 
 /// The field that renames a slot, its text selected: Enter or a click elsewhere sets the label

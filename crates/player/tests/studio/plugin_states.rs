@@ -133,3 +133,48 @@ fn knob_turns_undo_as_steps_in_order_with_song_edits() {
     harness.state_mut().studio.redo();
     assert_eq!(values(&mut harness), (0.75, start.1));
 }
+
+#[test]
+fn a_track_keeps_the_settings_of_the_instruments_it_had() {
+    let mut harness = harness(crate::common::sine_song(), |_, _| {});
+    let track = TrackId(1);
+    let sine = |studio: &Studio| studio.song().track(track).unwrap().instrument().cloned();
+    let before = sine(&harness.state().studio).unwrap();
+    let level = |harness: &mut Harness<'_, Rig>| {
+        harness.run_steps(1);
+        let plugin = harness.state_mut().studio.engine.plugin_mut(before.id);
+        let plugin = plugin.expect("the instrument plays");
+        plugin.refresh_param_values();
+        let id = plugin.params()[0].id;
+        plugin.param_value(id).unwrap()
+    };
+    let start = level(&mut harness);
+    let studio = &mut harness.state_mut().studio;
+    let id = studio.engine.plugin(before.id).unwrap().params()[0].id;
+    let turned = if start > 0.3 { 0.25 } else { 0.375 };
+    turn(&mut harness, before.id, id, &[turned], true);
+    harness.run_steps(40);
+    let turned = level(&mut harness);
+    assert_ne!(turned, start);
+
+    // Another source, and back: the plugin is built anew with the settings it had, although
+    // the song was never saved.
+    let signal = Source::TestSignal(TestSignal {
+        kind: SignalKind::Noise,
+        amplitude: 0.25,
+        gate: SignalGate::Playing,
+    });
+    let studio = &mut harness.state_mut().studio;
+    studio.change_source(track, signal);
+    harness.run_steps(2);
+    assert!(harness.state().studio.engine.plugin(before.id).is_none());
+    let again = Source::Instrument(PluginSlot::new(SlotId(99), before.plugin_id.clone()));
+    harness.state_mut().studio.change_source(track, again);
+    assert_eq!(level(&mut harness), turned);
+
+    // Undo steps back through the sources.
+    harness.state_mut().studio.undo();
+    assert!(sine(&harness.state().studio).is_none());
+    harness.state_mut().studio.undo();
+    assert_eq!(level(&mut harness), turned);
+}

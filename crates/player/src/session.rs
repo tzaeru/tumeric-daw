@@ -250,7 +250,7 @@ fn label(step: Option<&Step>) -> Option<&str> {
 fn same_ignoring_plugin_states(a: &Song, b: &Song) -> bool {
     let strip = |song: &Song| {
         let mut song = song.clone();
-        for slot in song.all_slots_mut() {
+        for slot in song.stored_slots_mut() {
             slot.state = None;
             slot.state_damage = None;
             slot.bundle = None;

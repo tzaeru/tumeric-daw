@@ -1,8 +1,8 @@
 use crate::limits::*;
 use crate::plugin_state::{AnyState, StateDamage, StoredState};
 use crate::{
-    DEFAULT_TICKS_PER_BEAT, ExportedFormat, FORMAT_VERSION, LastExport, PatternId, Sidechain,
-    SlotId, SongError, Tick, Timing, TrackId,
+    DEFAULT_TICKS_PER_BEAT, EarlierSource, ExportedFormat, FORMAT_VERSION, LastExport, PatternId,
+    Sidechain, SlotId, SongError, Tick, Timing, TrackId,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -66,6 +66,10 @@ pub struct Track {
     /// lowercase word of `a-z`, `0-9` and `_`. `None` is [`MAIN_LAYER`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<String>,
+    /// The sources the track had before, at most one of a kind, so that changing back brings
+    /// the settings back (see [`Song::change_source`]). Left out of the file while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub earlier: Vec<EarlierSource>,
     #[serde(default)]
     pub patterns: Vec<Pattern>,
 }
@@ -563,9 +567,9 @@ impl Song {
         TrackId(self.tracks.iter().map(|t| t.id.0 + 1).max().unwrap_or(1))
     }
 
-    /// An unused slot id, unique across all tracks and the master chain.
+    /// An unused slot id, unique across all tracks (earlier sources too) and the master chain.
     pub fn new_slot_id(&self) -> SlotId {
-        let max = self.all_slots().map(|s| s.id.0 + 1).max();
+        let max = self.stored_slots().map(|s| s.id.0 + 1).max();
         SlotId(max.unwrap_or(1))
     }
 
@@ -595,7 +599,11 @@ impl Song {
             if let Some(layer) = &track.layer {
                 check_layer(layer).map_err(|e| at(&e))?;
             }
-            for slot in track.slots() {
+            let earlier = track.earlier.iter().map(|e| &e.source);
+            for slot in track
+                .slots()
+                .chain(earlier.clone().filter_map(Source::slot))
+            {
                 if !slot_ids.insert(slot.id) {
                     return Err(format!("duplicate slot id {}", slot.id));
                 }
@@ -603,8 +611,13 @@ impl Song {
                     check_label(label).map_err(|e| at(&format!("slot {}: {e}", slot.id)))?;
                 }
             }
-            if let Source::TestSignal(signal) = &track.source {
-                check_signal(signal).map_err(|e| at(&e))?;
+            for source in earlier.chain([&track.source]) {
+                if let Source::TestSignal(signal) = source {
+                    check_signal(signal).map_err(|e| at(&e))?;
+                }
+            }
+            for lane in track.earlier.iter().flat_map(|e| &e.automation) {
+                check_points(&lane.lane.points).map_err(|e| at(&e))?;
             }
             let mut pattern_ids = HashSet::new();
             for pattern in &track.patterns {
@@ -731,6 +744,7 @@ impl Track {
             mute: false,
             solo: false,
             layer: None,
+            earlier: Vec::new(),
             patterns: Vec::new(),
         }
     }
@@ -741,10 +755,7 @@ impl Track {
     }
 
     pub fn instrument(&self) -> Option<&PluginSlot> {
-        match &self.source {
-            Source::Instrument(slot) => Some(slot),
-            _ => None,
-        }
+        self.source.slot()
     }
 
     /// The instrument slot (if any) followed by the effect slots, in processing order.
@@ -753,10 +764,7 @@ impl Track {
     }
 
     pub fn slots_mut(&mut self) -> impl Iterator<Item = &mut PluginSlot> {
-        let instrument = match &mut self.source {
-            Source::Instrument(slot) => Some(slot),
-            _ => None,
-        };
+        let instrument = self.source.slot_mut();
         instrument.into_iter().chain(&mut self.effects)
     }
 

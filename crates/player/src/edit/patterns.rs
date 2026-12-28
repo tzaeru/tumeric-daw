@@ -60,6 +60,10 @@ pub fn remove_pattern(song: &mut Song, track: TrackId, pattern: PatternId) -> bo
         return false;
     };
     let removed = keep_only(&mut t.patterns, |p| p.id != pattern);
+    // Its id may come to another pattern.
+    for earlier in &mut t.earlier {
+        earlier.automation.retain(|lane| lane.pattern != pattern);
+    }
     song.arrangement
         .retain(|c| !(c.track == track && c.pattern == pattern));
     removed

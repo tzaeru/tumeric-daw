@@ -52,14 +52,17 @@ pub fn for_saving(song: &Song, path: &Path) -> Song {
 /// file's folder), so one engine can play songs from any folder.
 pub fn resolve_paths(song: &mut Song, dir: &Path) {
     for track in &mut song.tracks {
-        if let Source::TestSignal(signal) = &mut track.source
-            && let SignalKind::Wav { path } = &mut signal.kind
-            && path.is_relative()
-        {
-            *path = dir.join(&*path);
+        let earlier = track.earlier.iter_mut().map(|e| &mut e.source);
+        for source in earlier.chain([&mut track.source]) {
+            if let Source::TestSignal(signal) = source
+                && let SignalKind::Wav { path } = &mut signal.kind
+                && path.is_relative()
+            {
+                *path = dir.join(&*path);
+            }
         }
     }
-    for slot in song.all_slots_mut() {
+    for slot in song.stored_slots_mut() {
         if let Some(bundle) = &mut slot.bundle
             && bundle.is_relative()
         {
@@ -71,7 +74,7 @@ pub fn resolve_paths(song: &mut Song, dir: &Path) {
 /// Applies `change` to every sampler state that loaded intact; a damaged state stays as read.
 fn change_sampler_states(song: &mut Song, change: impl Fn(&[u8]) -> Option<Vec<u8>>) {
     for slot in song
-        .all_slots_mut()
+        .stored_slots_mut()
         .filter(|s| s.plugin_id == PLUGIN_ID && s.state_problem().is_none())
     {
         if let Some(state) = slot.state.as_deref().and_then(&change) {

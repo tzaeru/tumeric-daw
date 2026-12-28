@@ -20,7 +20,7 @@ use engine::song_files::{self, resolve_paths};
 use engine::{EngineEvent, EngineHandle};
 use export_file::{GodotImport, godot_note};
 use host::{HostEvent, LogSeverity};
-use song::{Note, NoteTarget, ParamTarget, PatternId, SlotId, Song, Tick, Track, TrackId};
+use song::{Note, NoteTarget, ParamTarget, PatternId, SlotId, Song, Source, Tick, Track, TrackId};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1138,6 +1138,43 @@ impl Studio {
         match plugin.open_gui(&title) {
             Ok(()) => self.watch_plugin(slot),
             Err(e) => self.log.error(format!("{title}: {e:#}")),
+        }
+    }
+
+    // ---- Sources ----------------------------------------------------------------------------
+
+    /// Gives `track` another source, as one undo step. The one it had stays in the song with
+    /// its settings as they are now, and one of `source`'s kind the track had before comes back
+    /// as it was. An open editor is followed by the new instrument's.
+    pub fn change_source(&mut self, track: TrackId, source: Source) {
+        let Some(old) = self
+            .song()
+            .track(track)
+            .map(|t| t.instrument().map(|s| s.id))
+        else {
+            return;
+        };
+        let live = old.and_then(|slot| self.live_slot(slot));
+        let editor_open = old
+            .and_then(|slot| self.engine.plugin(slot))
+            .is_some_and(|plugin| plugin.is_gui_open());
+        let new = self.edit(|song| {
+            if let Some(live) = live
+                && let Some(stored) = song.plugin_slot_mut(live.id)
+            {
+                *stored = live;
+            }
+            song.change_source(track, source).flatten()
+        });
+        match new {
+            Some(slot) => self.select_slot(slot),
+            None => self.fix_selection(),
+        }
+        if let Some(slot) = new.filter(|_| editor_open) {
+            self.sync_engine();
+            if self.engine.plugin(slot).is_some() {
+                self.toggle_editor(slot);
+            }
         }
     }
 

@@ -85,6 +85,8 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
 
 <p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove, with the track's name). Removing a track, a pattern or a clip says so in the status bar, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</p>
 
+<p id="earlier"><strong>Trying other instruments.</strong> A track remembers the sources it has had. Pick another instrument, and later the first one again, and it comes back as you left it: its preset, every knob you turned and its automation. The menu marks such instruments with <em>kept</em>. They are saved in the song. <em>Forget the kept ones</em>, last in the menu, makes them start afresh. If the instrument's editor was open, the next one's opens in its place.</p>
+
 <ul>
   <li><em>+ Add effect</em> adds one at the end; effects run top to bottom. The arrows reorder them, <em>On</em> bypasses (a bypassed name is struck through), <em>x</em> removes, and a click on a name shows the plugin in the plugin panel.</li>
   <li>Drag an effect by its name, or the dots before it, to reorder it or to <a href="#moving-effects">move it to another track or the master bus</a>.</li>
@@ -290,7 +292,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
   <figcaption><em>+ Automate a parameter</em> offers the note lanes first, then each plugin of the track with its modules and parameters.</figcaption>
 </figure>
 
-<p>Automation lanes sit under the velocity lane and change plugin parameters over the pattern. Add one from <em>+ Automate a parameter</em>, or by right-clicking a parameter in the plugin panel; it starts at the parameter's current value. The lane header shows the value under the pointer, or at the playhead, in the plugin's units; <em>Remove</em> deletes the lane. Automated parameters are marked <strong>(A)</strong> in the plugin panel. Removing a plugin, or changing the track's instrument, removes its lanes.</p>
+<p>Automation lanes sit under the velocity lane and change plugin parameters over the pattern. Add one from <em>+ Automate a parameter</em>, or by right-clicking a parameter in the plugin panel; it starts at the parameter's current value. The lane header shows the value under the pointer, or at the playhead, in the plugin's units; <em>Remove</em> deletes the lane. Automated parameters are marked <strong>(A)</strong> in the plugin panel. Removing a plugin removes its lanes. Changing the track's instrument puts them away with <a href="#earlier">its settings</a>.</p>
 
 <div class="table-wrap"><table>
   <thead><tr><th>In a lane</th><th></th></tr></thead>

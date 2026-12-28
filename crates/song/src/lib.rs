@@ -10,6 +10,7 @@
 //! along that map. [`sequence`] turns a song into note and automation events for any tick or
 //! sample range, as a pure function the engine and tests share.
 
+mod earlier;
 mod error;
 mod ids;
 pub mod keys;
@@ -22,6 +23,7 @@ mod sidechain;
 mod state_bytes;
 mod time;
 
+pub use earlier::{EarlierLane, EarlierSource};
 pub use error::SongError;
 pub use ids::{PatternId, SlotId, TrackId};
 pub use last_export::{ExportedFormat, ExportedLoop, LastExport};
@@ -39,7 +41,7 @@ pub use time::{BarPosition, Tick, Timing};
 ///   so that songs not using them still load in older versions: the master bus (`master`),
 ///   note lanes (`note_lanes`), a pattern's highlighted scale or chord (`highlight`), a
 ///   plugin's sidechain track (`sidechain`), the song's last export (`last_export`, and
-///   its `layers`) and a track's layer (`layer`).
+///   its `layers`), a track's layer (`layer`) and its earlier sources (`earlier`).
 pub const FORMAT_VERSION: u32 = 3;
 
 /// Default tick resolution: 96 ticks per beat divides evenly into 1/32 notes and triplets.

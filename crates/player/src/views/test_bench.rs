@@ -6,7 +6,6 @@ use super::signal::{default_signal, signal_editor};
 use super::{colors, db_text, meter};
 use crate::analyser::{SILENCE_DB, trigger};
 use crate::bench::FFT_SIZES;
-use crate::edit::tracks;
 use crate::studio::Studio;
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, UiBuilder,
@@ -96,9 +95,7 @@ fn controls_ui(ui: &mut egui::Ui, studio: &mut Studio, track: &Track) {
         Source::None => {
             ui.weak("The track has no source.");
             if ui.button("Use a test signal").clicked() {
-                studio.edit(|song| {
-                    tracks::set_source(song, track.id, Source::TestSignal(default_signal()))
-                });
+                studio.change_source(track.id, Source::TestSignal(default_signal()));
             }
         }
     }

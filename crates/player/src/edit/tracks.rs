@@ -59,7 +59,7 @@ pub fn add_signal_track(song: &mut Song, signal: TestSignal) -> TrackId {
 pub fn remove_track(song: &mut Song, track: TrackId) -> bool {
     let removed = keep_only(&mut song.tracks, |t| t.id != track);
     song.arrangement.retain(|c| c.track != track);
-    for slot in song.all_slots_mut() {
+    for slot in song.stored_slots_mut() {
         if slot.sidechain.is_some_and(|s| s.track == track) {
             slot.sidechain = None;
         }
@@ -78,17 +78,15 @@ pub fn move_track(song: &mut Song, track: TrackId, index: usize) -> bool {
     from != index
 }
 
-/// Replaces a track's source with a new instrument slot; automation of the old one goes.
-pub fn set_instrument(song: &mut Song, track: TrackId, plugin: &PluginRef) -> Option<SlotId> {
-    let id = song.new_slot_id();
-    set_source(song, track, Source::Instrument(plugin.slot(id)))?;
-    Some(id)
+/// A new source playing `plugin`, for a track of `song`.
+pub fn instrument(song: &Song, plugin: &PluginRef) -> Source {
+    Source::Instrument(plugin.slot(song.new_slot_id()))
 }
 
-pub fn set_source(song: &mut Song, track: TrackId, source: Source) -> Option<()> {
-    song.track_mut(track)?.source = source;
-    prune_automation(song);
-    Some(())
+/// Forgets the settings of the sources `track` had before.
+pub fn forget_earlier(song: &mut Song, track: TrackId) -> bool {
+    song.track_mut(track)
+        .is_some_and(|t| keep_only(&mut t.earlier, |_| false))
 }
 
 /// Inserts an effect at `index` (or the end) of a track's chain.
@@ -336,10 +334,37 @@ mod tests {
         assert_eq!(lanes.len(), 1);
         assert_eq!(lanes[0].target.slot, synth);
 
-        let other = plugin("other");
-        let new_synth = set_instrument(&mut song, track, &other).unwrap();
+        // Another instrument takes its place with no automation; changing back returns the
+        // first with its settings and its lanes, but for those of a pattern gone meanwhile.
+        let second = add_pattern(&mut song, track, 96).unwrap();
+        let points = song.track(track).unwrap().patterns[0].automation[0].clone();
+        let pattern = song.track_mut(track).unwrap().pattern_mut(second).unwrap();
+        pattern.automation.push(points);
+        song.plugin_slot_mut(synth).unwrap().state = Some(vec![1, 2, 3]);
+        let before = song.clone();
+        let other = instrument(&song, &plugin("other"));
+        let new_synth = song.change_source(track, other).unwrap().unwrap();
         assert_ne!(new_synth, synth);
-        assert!(song.track(track).unwrap().patterns[0].automation.is_empty());
+        let changed = song.track(track).unwrap();
+        assert!(changed.patterns.iter().all(|p| p.automation.is_empty()));
+        assert_eq!(changed.earlier.len(), 1);
+        song.validate().unwrap();
+        assert_eq!(Song::from_ron(&song.to_ron().unwrap()).unwrap(), song);
+
+        let mut back = song.clone();
+        let first = instrument(&back, &plugin("synth"));
+        assert_eq!(back.change_source(track, first), Some(Some(synth)));
+        assert_eq!(back.track(track).unwrap().earlier.len(), 1, "the other");
+        assert!(forget_earlier(&mut back, track));
+        assert_eq!(back, before);
+
+        crate::edit::patterns::remove_pattern(&mut song, track, second);
+        let first = instrument(&song, &plugin("synth"));
+        song.change_source(track, first);
+        assert_eq!(song.track(track).unwrap().patterns[0].automation.len(), 1);
+        song.change_source(track, Source::None);
+        assert_eq!(song.track(track).unwrap().earlier.len(), 2);
+        song.validate().unwrap();
 
         assert!(remove_track(&mut song, track));
         assert!(song.tracks.is_empty() && song.arrangement.is_empty());
