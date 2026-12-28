@@ -24,7 +24,7 @@ impl PluginRef {
 }
 
 /// `base`, or `base 2`, `base 3`... whichever no track uses yet.
-fn unique_track_name(song: &Song, base: &str) -> String {
+pub(super) fn unique_track_name(song: &Song, base: &str) -> String {
     let taken: HashSet<&str> = song.tracks.iter().map(|t| t.name.as_str()).collect();
     if !taken.contains(base) {
         return base.to_owned();
@@ -54,16 +54,12 @@ pub fn add_signal_track(song: &mut Song, signal: TestSignal) -> TrackId {
     add_track(song, "Test signal", Source::TestSignal(signal))
 }
 
-/// Removes a track with its clips. Plugins that listened to it on their sidechain hear
-/// nothing now.
+/// Removes a track with its clips, and pulls out the cables to it: what went through it goes
+/// to the master bus now, and plugins that listened to it on their sidechain hear nothing.
 pub fn remove_track(song: &mut Song, track: TrackId) -> bool {
     let removed = keep_only(&mut song.tracks, |t| t.id != track);
     song.arrangement.retain(|c| c.track != track);
-    for slot in song.stored_slots_mut() {
-        if slot.sidechain.is_some_and(|s| s.track == track) {
-            slot.sidechain = None;
-        }
-    }
+    song.unplug(track);
     removed
 }
 

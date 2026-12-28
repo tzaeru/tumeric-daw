@@ -34,7 +34,7 @@
   </tbody>
 </table></div>
 
-<p>Older versions load and are saved as version 3; newer ones are rejected before their fields are read. Fields added since version 3 are left out of the file while at their defaults: the <a href="#master">master bus</a> (<code>master</code>), <a href="#note-lanes">note lanes</a> (<code>note_lanes</code>), a pattern's <a href="#highlight">highlight</a> (<code>highlight</code>), a plugin's <a href="#sidechain">sidechain</a> (<code>sidechain</code>), the song's <a href="#last-export">last export</a> (<code>last_export</code>, and its <code>layers</code>) and a track's <a href="#track">layer</a> (<code>layer</code>) and <a href="#earlier">earlier sources</a> (<code>earlier</code>). A song that does not use them still loads in an older Music Maker; one that does is rejected there as having an unknown field.</p>
+<p>Older versions load and are saved as version 3; newer ones are rejected before their fields are read. Fields added since version 3 are left out of the file while at their defaults: the <a href="#master">master bus</a> (<code>master</code>), <a href="#note-lanes">note lanes</a> (<code>note_lanes</code>), a pattern's <a href="#highlight">highlight</a> (<code>highlight</code>), a plugin's <a href="#sidechain">sidechain</a> (<code>sidechain</code>), the song's <a href="#last-export">last export</a> (<code>last_export</code>, and its <code>layers</code>) and a track's <a href="#track">layer</a> (<code>layer</code>), <a href="#earlier">earlier sources</a> (<code>earlier</code>) and <a href="#wiring">cables</a> (<code>output</code>, <code>sends</code>, <code>plays</code>). A song that does not use them still loads in an older Music Maker; one that does is rejected there as having an unknown field.</p>
 
 <h2 id="example">Example</h2>
 
@@ -166,7 +166,10 @@ tempo_changes: [(tick: 13056, bpm: 102.0)],</code></pre>
     <tr><td><code>volume_db</code></td><td>0.0</td><td>Fader.</td></tr>
     <tr><td><code>pan</code></td><td>0.0</td><td>−1.0 to 1.0, a balance: the centre leaves both channels at unity, and panning fades the other channel linearly.</td></tr>
     <tr><td><code>mute</code></td><td>false</td><td></td></tr>
-    <tr><td><code>solo</code></td><td>false</td><td>While any track is soloed only soloed tracks play. Mute wins.</td></tr>
+    <tr><td><code>solo</code></td><td>false</td><td>While any track is soloed only soloed tracks play, with <a href="#wiring">what they are wired to</a>. Mute wins.</td></tr>
+    <tr><td><code>output</code></td><td><code>None</code></td><td>The track its sound goes to, <code>Some(4)</code>. <code>None</code> is the master bus. See <a href="#wiring">Wiring</a>.</td></tr>
+    <tr><td><code>sends</code></td><td><code>[]</code></td><td>Copies of its sound for other tracks: <code>[(track: 5, level_db: -9.0)]</code>.</td></tr>
+    <tr><td><code>plays</code></td><td><code>[]</code></td><td>The tracks whose instruments its notes play besides its own: <code>[2, 3]</code>.</td></tr>
     <tr><td><code>layer</code></td><td><code>None</code></td><td>The layer of a layered export the track plays in, <code>Some("drums")</code>: 1 to 32 of <code>a-z</code>, <code>0-9</code> and <code>_</code>, since it goes into a file name. <code>None</code> is <code>main</code>.</td></tr>
     <tr id="earlier"><td><code>earlier</code></td><td><code>[]</code></td><td>The sources the track had before, at most one per instrument and one test signal, so that changing back brings the settings back: <code>(source: Instrument(…), automation: [(pattern: 1, lane: (…))])</code>. They make no sound. Their slot ids are unique in the song like any other's. <code>Song::change_source</code> moves sources in and out.</td></tr>
     <tr><td><code>patterns</code></td><td><code>[]</code></td><td>The track's own patterns.</td></tr>
@@ -210,6 +213,28 @@ tempo_changes: [(tick: 13056, bpm: 102.0)],</code></pre>
 <p><code>data</code> is padded standard base64 with nothing else in it, not even line breaks; <code>length</code> is the byte count and <code>crc32</code> the CRC-32 of the bytes, as zlib computes it. A state that fails any of these checks, or that the plugin rejects, does not stop the song loading: the plugin starts with its default settings, and the stored state is kept and saved back unchanged until the host accepts the plugin's current settings in its place (<code>EngineHandle::accept_plugin_state</code>; Music Maker's <a href="../player/user-guide.html#plugin-panel">plugin panel</a> offers a button).</p>
 
 <p>Tumeric Sampler keeps its kit, with the paths of its samples, inside its state. Music Maker writes the paths of samples inside the song's folder relative to it (<code>samples/kick.wav</code>), and Music Maker and <code>mm-render</code> resolve relative paths against the song's folder when loading, looking for a missing sample as <code>samples/&lt;file name&gt;</code> beside the song (<code>sampler_core::state</code>). The engine itself passes states to plugins as they are.</p>
+
+<h3 id="wiring">Wiring</h3>
+
+<p>Tracks are wired together by three fields of the track a cable leaves from:</p>
+
+<pre><code class="language-ron">tracks: [
+    // Both go through the bus; the pad also into the reverb, 9 dB down.
+    (id: 2, name: "Bass", source: Instrument((id: 1, plugin_id: "tumeric-quest.sub")), output: Some(4)),
+    (id: 3, name: "Pad", source: Instrument((id: 2, plugin_id: "tumeric-quest.hybrid")), output: Some(4),
+        sends: [(track: 5, level_db: -9.0)]),
+    (id: 4, name: "Low end", source: None),
+    (id: 5, name: "Space", source: None, effects: [(id: 3, plugin_id: "tumeric-quest.fx.reverb")]),
+    // Its patterns play the bass and the pad at once.
+    (id: 6, name: "Both", source: None, plays: [2, 3]),
+],</code></pre>
+
+<ul>
+  <li><strong>Sound</strong> leaves after the fader and pan (<code>output</code> and <code>sends</code> alike) and comes in before the other track's effects, added to that track's own source. A bus is a track whose <code>source</code> is <code>None</code>; any track can take sound in.</li>
+  <li><strong>Notes</strong> (<code>plays</code>) are the track's own, from its patterns and played live, at the pitch and strength they have there. Notes that came from another track are not passed on, so two tracks may play each other. Parameter automation stays with its own track.</li>
+  <li><strong>Mute</strong> silences a track's sound and the notes it sends to others. <strong>Solo</strong> on a track keeps the way to the master bus open; on a bus it also lets everything that goes into the bus be heard; on a track that plays others, the tracks it plays.</li>
+  <li><strong>Not allowed:</strong> a track wired to itself, to a track that is not there, or twice to the same one; sound that goes around in a loop, counting outputs, sends and <a href="#sidechain">sidechains</a>; notes for a track without an instrument or test signal.</li>
+</ul>
 
 <h3 id="sidechain">Sidechains</h3>
 
@@ -325,6 +350,7 @@ tempo_changes: [(tick: 13056, bpm: 102.0)],</code></pre>
     <tr><td>Slot <code>label</code>, highlight <code>name</code></td><td>at most 120 characters (labels: no control characters)</td></tr>
     <tr><td>Highlight <code>root</code></td><td>0–11</td></tr>
     <tr><td>Last export <code>sample_rate</code>; <code>quality</code>, <code>vbr</code></td><td>8000–192&nbsp;000; 0–10, 0–9</td></tr>
+    <tr><td>Send <code>level_db</code></td><td>−144 to 24&nbsp;dB</td></tr>
     <tr><td>Track <code>layer</code></td><td>1–32 of <code>a-z</code>, <code>0-9</code>, <code>_</code></td></tr>
   </tbody>
 </table></div>

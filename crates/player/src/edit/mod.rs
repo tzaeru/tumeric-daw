@@ -9,6 +9,7 @@ pub mod notes;
 pub mod patterns;
 pub mod tempo;
 pub mod tracks;
+pub mod wiring;
 
 pub use tracks::PluginRef;
 

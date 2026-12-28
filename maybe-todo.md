@@ -5,7 +5,7 @@ Ideas for later. Nothing here is planned or promised.
 ## Music Maker
 
 - Real audio tracks: waveform clips on the timeline, and recording. Audio plays as Sampler notes today.
-- Send, return and group buses. The master bus exists.
+- Wiring, next steps: groups and return tracks from Live sets (the importer leaves them out; the song format has buses and sends now), sends before the fader, transposing or limiting the key range of the notes a track gets from another (splits and layers), automating a send's level.
 - Automation lanes per track on the timeline, and mixer volume and pan automation. Today automation goes through Automation patterns.
 - Tempo ramps (tempo changes are steps) and time-signature changes.
 - Latency compensation: keep a bypassed plugin's latency (delay its dry signal) so that toggling a bypass does not move the other tracks; a low-latency mode for playing live, which leaves the slow tracks late instead of holding the others back; crossfade a changed delay instead of jumping.

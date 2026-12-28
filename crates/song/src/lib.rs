@@ -22,6 +22,7 @@ pub mod sequence;
 mod sidechain;
 mod state_bytes;
 mod time;
+mod wiring;
 
 pub use earlier::{EarlierLane, EarlierSource};
 pub use error::SongError;
@@ -31,6 +32,7 @@ pub use model::*;
 pub use plugin_state::{StateDamage, clap_param_id, crc32};
 pub use sidechain::{BrokenSidechain, Sidechain, SidechainTap};
 pub use time::{BarPosition, Tick, Timing};
+pub use wiring::{Audibility, AuxSend, BrokenCable};
 
 /// The format version written by this crate. Files with a newer version are rejected; older
 /// ones load and are saved in this version.

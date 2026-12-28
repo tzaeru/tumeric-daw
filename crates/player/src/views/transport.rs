@@ -2,7 +2,7 @@
 //! the master level and the monitor volume.
 
 use super::{colors, db_text, draw_meter, files, toggle};
-use crate::edit::tracks;
+use crate::edit::{tracks, wiring};
 use crate::export::ExportSettings;
 use crate::playback::PlayMode;
 use crate::studio::Studio;
@@ -345,6 +345,20 @@ pub fn add_track_menu(ui: &mut egui::Ui, studio: &mut Studio) {
             }
         }
     });
+    let bus = ui.button("Add bus").on_hover_text(
+        "A track without a sound of its own: others send theirs through its effects",
+    );
+    if bus.clicked() {
+        let track = studio.edit(wiring::add_bus);
+        studio.select_track(track);
+    }
+    let notes = ui
+        .button("Add notes track")
+        .on_hover_text("A track without an instrument: its notes play those of other tracks");
+    if notes.clicked() {
+        let track = studio.edit(wiring::add_notes_track);
+        studio.select_track(track);
+    }
     if ui.button("Add test-signal track").clicked() {
         add_signal_track(studio);
     }

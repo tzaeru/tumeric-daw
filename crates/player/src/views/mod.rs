@@ -11,12 +11,14 @@ pub mod piano_roll;
 pub mod plugin_panel;
 pub mod propose;
 pub mod review;
+pub mod routing;
 pub mod sidechain;
 pub mod signal;
 pub mod tempo_strip;
 pub mod test_bench;
 pub mod tracks;
 pub mod transport;
+pub mod wiring;
 
 use crate::analyser::{Level, SILENCE_DB};
 use eframe::egui::{
@@ -32,6 +34,7 @@ pub use files::Dialogs;
 pub enum BottomTab {
     #[default]
     Pattern,
+    Wiring,
     Bench,
 }
 
@@ -68,6 +71,7 @@ pub struct ViewStates {
     /// An effect being dragged between chains, and the question before a move drops automation.
     pub effect_moves: effect_moves::EffectMoves,
     pub plugin: plugin_panel::PluginPanelState,
+    pub wiring: wiring::WiringState,
     pub dialogs: Dialogs,
     /// Master volume in dB, applied in the audio callback.
     pub master_db: f32,

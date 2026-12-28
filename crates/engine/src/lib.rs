@@ -35,6 +35,7 @@ mod handle;
 mod latency;
 mod meter;
 pub mod offline;
+mod routing;
 pub mod signal;
 pub mod song_files;
 mod track;

@@ -54,7 +54,7 @@
   <li><strong>Menus and transport:</strong> play, song or pattern mode, loop, record, tempo, the computer keyboard's octave and velocity, the output meter and the monitor volume.</li>
   <li><strong>Track panel:</strong> the selected track's name, mixer, sound source and effect chain, or the <a href="#master">master bus</a>'s.</li>
   <li><strong>Arrangement:</strong> a header per track (mute, solo, volume, meter) and its clips on a bar timeline, under the ruler and the <a href="#tempo">tempo strip</a>; the master bus's row along the bottom.</li>
-  <li><strong>Pattern editor:</strong> pattern toolbar, piano roll and velocity lane. Its tab switches to the <a href="#bench">effect bench</a>.</li>
+  <li><strong>Pattern editor:</strong> pattern toolbar, piano roll and velocity lane. The tabs above it switch to the <a href="#wiring">wiring</a> of the tracks and the <a href="#bench">effect bench</a>.</li>
   <li><strong>Lanes</strong> on the pattern's timeline: <a href="#note-lanes">note velocity and timing</a>, and <a href="#automation">automation</a> of plugin parameters.</li>
   <li><strong>Plugin panel:</strong> every parameter of the selected plugin.</li>
   <li><strong>Status bar:</strong> the latest message (click it, or View &gt; Message log, for the log) and the <a href="../tools.html#audio-out">audio status</a> (click it, or Devices &gt; Restart audio output, to reopen the sound device). Save, export and import results stay up for a few seconds over plugin messages; routine plugin notes (latency changes, restarts) go to the log only. With room beside the message, it says what the mouse does in the editor clicked last.</li>
@@ -81,13 +81,13 @@ just ui-analysis                         # a guided walk that takes your notes</
   </tbody>
 </table></div>
 
-<p>The <code>examples</code> folder has songs to open, play and change; each file starts with a comment that says what is in it. <code>simple-example.ron</code> is the least a song needs: a drum beat and a tune on two tracks, an instrument and an effect each. <code>complex-example.ron</code> uses nearly everything: fourteen tracks with most Tumeric instruments and every effect, <a href="#automation">automation</a>, <a href="#note-lanes">velocity and timing lanes</a>, <a href="#sidechains">sidechains</a>, <a href="#tempo">tempo changes</a>, <a href="#layers">layers</a>, a loop and the <a href="#master">master bus</a>. The others show one thing each: <code>ducking-example.ron</code> (sidechain ducking), <code>autotune-example.ron</code> and <code>voice-example.ron</code> (<a href="../effects/user-guide.html#voice">Tumeric Voice</a>) and <code>vox-example.ron</code> (<a href="../vox-synth/user-guide.html">Tumeric Vox</a>).</p>
+<p>The <code>examples</code> folder has songs to open, play and change; each file starts with a comment that says what is in it. <code>simple-example.ron</code> is the least a song needs: a drum beat and a tune on two tracks, an instrument and an effect each. <code>complex-example.ron</code> uses nearly everything: fourteen tracks with most Tumeric instruments and every effect, <a href="#automation">automation</a>, <a href="#note-lanes">velocity and timing lanes</a>, <a href="#sidechains">sidechains</a>, <a href="#tempo">tempo changes</a>, <a href="#layers">layers</a>, a loop and the <a href="#master">master bus</a>. The others show one thing each: <code>ducking-example.ron</code> (sidechain ducking), <code>wiring-example.ron</code> (<a href="#wiring">tracks wired together</a>), <code>autotune-example.ron</code> and <code>voice-example.ron</code> (<a href="../effects/user-guide.html#voice">Tumeric Voice</a>) and <code>vox-example.ron</code> (<a href="../vox-synth/user-guide.html">Tumeric Vox</a>).</p>
 
 <p>Plugins are searched for in the <code>--plugin-path</code> folders, then in <code>$MUSIC_MAKER_PLUGIN_PATH</code> if set, else in the build's <code>target/bundled</code>; then always in <code>$CLAP_PATH</code>, a <code>plugins</code> folder beside the program (where a downloaded build has them) and the <a href="../tools.html#platforms">standard CLAP folders</a> (<code>just install</code> copies the built plugins to <code>~/.clap</code>). Plugins &gt; Rescan plugin folders picks up new bundles. A plugin rebuilt while Music Maker runs needs a restart, since loaded plugin libraries stay loaded. A new song's track plays Tumeric FM, or the first instrument found without it.</p>
 
 <h2 id="tracks">Tracks and effect chains</h2>
 
-<p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove, with the track's name). Removing a track, a pattern or a clip says so in the status bar, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</p>
+<p>Add an instrument or test-signal track from the Track menu or <em>+ Add track</em>; each starts with an empty one-bar pattern. The track panel holds the track's name, <em>Mute</em>, <em>Solo</em>, <em>Volume</em> (−60 to +12&nbsp;dB) and <em>Pan</em> (a double-click sets either slider to 0), <em>Layer</em>, the <em>Source</em> (an instrument plugin, a test signal or nothing), the effects, where its sound and notes go (<a href="#wiring">Output and sends</a>), and <em>Move up</em>, <em>Move down</em> and <em>Remove track</em> (also Track &gt; Remove, with the track's name). Removing a track, a pattern or a clip says so in the status bar, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</p>
 
 <p id="earlier"><strong>Trying other instruments.</strong> A track remembers the sources it has had. Pick another instrument, and later the first one again, and it comes back as you left it: its preset, every knob you turned and its automation. The menu marks such instruments with <em>kept</em>. They are saved in the song. <em>Forget the kept ones</em>, last in the menu, makes them start afresh. If the instrument's editor was open, the next one's opens in its place.</p>
 
@@ -114,6 +114,42 @@ just ui-analysis                         # a guided walk that takes your notes</
   <li>Export and <code>mm-render</code> include the master bus, but not the transport's <em>Monitor</em> volume, which comes after it.</li>
   <li>Master effects cannot be automated: automation lives in a track's patterns.</li>
 </ul>
+
+<h3 id="wiring">Wiring tracks together</h3>
+
+<figure class="screenshot bleed">
+  <img src="../img/player-wiring.png" width="990" height="352" alt="The Wiring tab: the Kick and a notes track named Both on the left, then Bass and Pad, then the buses Low end and Space, and Master on the right, joined by cables in the tracks' colours.">
+  <figcaption>The <em>Wiring</em> tab with the wiring example. <em>Both</em> plays the bass and the pad with the same notes (dashed); both go through <em>Low end</em>, where a Ducker listens to the kick, and the pad also a little into <em>Space</em>.</figcaption>
+</figure>
+
+<p>Every track goes straight to the master bus until you wire it otherwise. The <em>Wiring</em> tab, next to the pattern editor's, shows the tracks as boxes and what goes where as cables, from left to right:</p>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Cable</th><th>From</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Thick: sound</td><td><em>out</em></td><td>Moves the track's whole sound, after its fader, into another track, in front of that track's effects. A track has one output.</td></tr>
+    <tr><td>Thin: send</td><td><em>send</em></td><td>Sends a copy, at a level of its own. A track can have many.</td></tr>
+    <tr><td>Thin: sidechain</td><td><em>send</em>, to the socket beside a plugin</td><td>Lets that plugin <a href="#sidechains">listen</a> to the track.</td></tr>
+    <tr><td>Dashed: notes</td><td>the socket in the box's title</td><td>Lets the track's notes play another track's instrument as well.</td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Plug in:</strong> drag from a socket on a box's right side to another box, or to the socket of a plugin in it. When a box cannot take the cable, the status bar says why.</li>
+  <li><strong>Pull out:</strong> drag a cable off its socket and drop it on nothing. An output goes back to the master bus. Dropped on another box, the cable moves there.</li>
+  <li><strong>Click a cable</strong> for a menu with a send's level and <em>Pull it out</em>. Click a box to select the track, a plugin in it to show its parameters.</li>
+  <li>Every change is one undo step, and works while playing.</li>
+</ul>
+
+<p><strong>Two instruments through one effect.</strong> Press <em>+ Bus</em>, drag the <em>out</em> of both tracks to it, and add the effect to the bus. (Or, in the track panel, choose <em>Output &gt; New bus</em> on the first track and that bus on the second.) A bus is a track without a sound of its own: it has a fader, mute, solo and effects like any other. For a shared reverb, use sends instead of outputs, so that each track keeps its dry sound and has a level into the reverb.</p>
+
+<p><strong>One tune on a stack of instruments.</strong> Press <em>+ Notes</em>, drag the new track's title socket to each instrument, and write the tune in the notes track. Keys you play while it is selected go to all of them. Any track can play others besides its own instrument this way; its automation stays its own.</p>
+
+<p><strong>The same stack for several tunes.</strong> Give each tune a notes track and wire them all to the stack: each instrument plays them all, with one set of knobs. For different settings per tune, duplicate the instruments instead.</p>
+
+<p><code>examples/wiring-example.ron</code> has all of these.</p>
+
+<p>The track panel has the same connections as a list: <em>Output</em>, then each send with its level, the tracks its notes play, and links to what comes in. <em>+ Send or play</em> adds one. Removing a bus sends what went into it back to the master bus. Soloing a track keeps its buses open; soloing a bus lets you hear everything that goes into it.</p>
 
 <h3 id="moving-effects">Moving effects between tracks and the master bus</h3>
 

@@ -1,6 +1,7 @@
 //! Messages between `EngineHandle` (main thread) and `Engine` (audio thread).
 
 use crate::delay::Hold;
+use crate::routing::Routing;
 use crate::track::{Mix, SlotRuntime, SourceRuntime, TrackRuntime};
 use host::AudioProcessor;
 use song::{Sidechain, SlotId, Song, Timing, TrackId};
@@ -68,10 +69,11 @@ pub(crate) enum Command {
         slot: SlotId,
         sidechain: Option<Sidechain>,
     },
-    /// How late a track joins the mix, in frames (see [`crate::latency`]).
-    SetTrackDelay {
+    /// The delay of a track's own sound in front of its effects, or none (see
+    /// [`crate::latency`]). What the track had comes back in `Retired::Hold`.
+    SetSourceDelay {
         track: TrackId,
-        frames: usize,
+        hold: Option<Box<Hold>>,
     },
     /// How late the sidechain of the slot whose instance is `key` hears its track, in frames.
     SetKeyDelay {
@@ -84,9 +86,9 @@ pub(crate) enum Command {
         key: u64,
         hold: Option<Box<Hold>>,
     },
-    /// The order to render the tracks in, so that every track renders after the tracks its
-    /// sidechains listen to. Comes back in `Retired::Order` to be freed.
-    SetOrder(Vec<TrackId>),
+    /// The cables between the tracks, and the order to render them in. What was there comes
+    /// back in `Retired::Routing` to be freed.
+    SetRouting(Box<Routing>),
     Play,
     Stop,
     Seek(u64),
@@ -118,7 +120,7 @@ pub(crate) enum Retired {
     Track(Box<TrackRuntime>),
     Source(Box<SourceRuntime>),
     Slot(Box<SlotRuntime>),
-    Order(Vec<TrackId>),
+    Routing(Box<Routing>),
     Hold(Box<Hold>),
     /// What `Command::ReplaceProcessor` took out of a slot (stopped), or the whole box if the
     /// slot no longer exists.

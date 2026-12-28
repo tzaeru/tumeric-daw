@@ -16,7 +16,7 @@ Decisions on top of the specs:
 - CLAP only on Linux: nih-plug with VST3 off, and the player hosts CLAP through clack. The plugin crates (not the sampler) have a `vst3` feature that also exports VST3, used only by `just vst3` for the Windows builds Ableton Live loads under Wine. nih-plug's VST3 bindings are GPLv3, so the feature stays out of every other build. A VST3 class id is the hash of the CLAP id (`plugin_ui::vst3`). Songs save the CLAP ids and Live sets the class ids, so neither may change: the ids keep their `tumeric-quest.` prefix, a name from before this repository.
 - Synth modulators have a depth knob per target: phase, frequency, amplitude and shape. Phase modulation (DX7-style, what most "FM" synths actually do) is the primary target and the init-patch default; operator feedback is phase-based. True frequency modulation (scaling the phase increment) is a separate knob.
 - Bit SFX's Normalize has two modes, Peak-keep and Hold.
-- Songs are multi-track: each track has an instrument, an effect chain and its own patterns.
+- Songs are multi-track: each track has an instrument, an effect chain and its own patterns. Tracks are wired together (`output`, `sends`, `plays`; `song::wiring`): a bus is a track without a source.
 
 ## Layout
 

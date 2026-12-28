@@ -2,6 +2,7 @@
 
 use crate::command::{Chain, Command, Retired, SongMirror};
 use crate::meter::{Meter, MeterState, ProbeFrame, write_probe, write_scope};
+use crate::routing::{NOWHERE, NoteCable, NoteId, Routing};
 use crate::track::{
     BlockContext, MasterRuntime, NoteOrigin, SlotRuntime, TrackEvent, TrackEventKind, TrackRuntime,
 };
@@ -14,7 +15,6 @@ use std::sync::atomic::Ordering;
 
 /// Retired objects kept on the audio thread while the return queue is full.
 const PENDING_RETIRE: usize = 256;
-const NO_TRACK: u16 = u16::MAX;
 
 /// A live note sent with `report` (see [`EngineHandle::note_on_reported`]), as the engine
 /// played it while the transport ran: for recording what is played into a pattern.
@@ -45,11 +45,12 @@ pub struct Engine {
     pending_retire: Vec<Retired>,
     song: Option<Box<SongMirror>>,
     // Boxed so adding or removing a track moves a pointer: the allocation is made and freed
-    // on the main thread. In render order: every track after those its sidechains listen to.
+    // on the main thread. In render order: every track after those it hears.
     #[allow(clippy::vec_box)]
     tracks: Vec<Box<TrackRuntime>>,
     /// `route[i]` is the index in `tracks` of `song.tracks[i]`.
     route: Vec<u16>,
+    routing: Box<Routing>,
     master: MasterRuntime,
     playing: bool,
     position: u64,
@@ -93,6 +94,7 @@ impl Engine {
             song: None,
             tracks: Vec::with_capacity(MAX_TRACKS),
             route: Vec::with_capacity(MAX_TRACKS),
+            routing: Box::default(),
             master: MasterRuntime::new(parts.max_block),
             playing: false,
             position: 0,
@@ -137,13 +139,8 @@ impl Engine {
         self.status.playing.store(self.playing, Ordering::Release);
         let elapsed = self.elapsed_ticks.to_bits();
         self.status.elapsed_ticks.store(elapsed, Ordering::Release);
-        let any_solo = self.tracks.iter().any(|t| t.mix.solo);
-        let tracks_tail = self
-            .tracks
-            .iter_mut()
-            .map(|t| t.remaining_tail(any_solo))
-            .max()
-            .unwrap_or(0);
+        let tails = self.tracks.iter_mut().map(|t| t.remaining_tail());
+        let tracks_tail = tails.max().unwrap_or(0);
         let tail = tracks_tail.max(self.master.remaining_tail());
         self.status.tail_frames.store(tail, Ordering::Release);
     }
@@ -216,6 +213,7 @@ impl Engine {
         let Self {
             tracks,
             route,
+            routing,
             status,
             song,
             sample_rate,
@@ -229,7 +227,10 @@ impl Engine {
             let (rate, ramp) = (*sample_rate, *ramp_interval);
             sequence::events_within(song, timing, rate, range, ramp, &bounds, |event| {
                 let time = (event.time - start) as u32;
-                let origin = NoteOrigin::Sequenced(event.note);
+                let origin = NoteOrigin::Sequenced(NoteId {
+                    track: song.tracks[event.track].id,
+                    tick: event.note,
+                });
                 let kind = match event.kind {
                     EventKind::NoteOn { key, velocity } => TrackEventKind::NoteOn {
                         key,
@@ -239,27 +240,23 @@ impl Engine {
                     EventKind::NoteOff { key } => TrackEventKind::NoteOff { key, origin },
                     EventKind::Param { target, value } => TrackEventKind::Param { target, value },
                 };
-                route_event(
-                    tracks,
-                    route,
-                    status,
-                    event.track,
-                    TrackEvent::new(time, kind),
-                );
+                let sent = TrackEvent::new(time, kind);
+                route_event(tracks, route, status, event.track, sent);
+                let cables = routing.notes.iter();
+                for cable in cables.filter(|c| c.source as usize == event.track) {
+                    send_note(tracks, cable, status, sent);
+                }
             });
         }
 
         let transport = self.transport(start);
-        let any_solo = self.tracks.iter().any(|t| t.mix.solo);
         let context = BlockContext {
             playing: self.playing,
             transport: &transport,
             status: &self.status,
             probe: self.probed_track,
-            any_solo,
+            cables: &self.routing.sound,
         };
-        left.fill(0.0);
-        right.fill(0.0);
         for index in 0..self.tracks.len() {
             let (rendered, rest) = self.tracks.split_at_mut(index);
             let track = &mut rest[0];
@@ -269,8 +266,10 @@ impl Engine {
                 write_probe(&mut self.probe, pre, post);
             }
         }
-        for track in self.tracks.iter_mut() {
-            track.mix_into(left, right, any_solo);
+        for output in self.routing.sound.iter().filter(|c| c.output) {
+            if let Some(track) = self.tracks.iter_mut().find(|t| t.id == output.from) {
+                track.update_meter(output, frames);
+            }
         }
         self.master.process(left, right, &context, &self.tracks);
         self.master_meter_state
@@ -475,9 +474,12 @@ impl Engine {
                         runtime.sidechain = sidechain;
                     }
                 }
-                Command::SetTrackDelay { track, frames } => {
+                Command::SetSourceDelay { track, mut hold } => {
                     if let Some(runtime) = self.track_mut(track) {
-                        runtime.delay = frames;
+                        std::mem::swap(&mut runtime.source_delay, &mut hold);
+                    }
+                    if let Some(hold) = hold {
+                        self.retire(Retired::Hold(hold));
                     }
                 }
                 Command::SetKeyDelay { key, frames } => {
@@ -493,10 +495,7 @@ impl Engine {
                         self.retire(Retired::Hold(hold));
                     }
                 }
-                Command::SetOrder(order) => {
-                    self.put_in_order(&order);
-                    self.retire(Retired::Order(order));
-                }
+                Command::SetRouting(routing) => self.set_routing(routing),
                 Command::Play => {
                     if !self.playing {
                         self.playing = true;
@@ -548,11 +547,13 @@ impl Engine {
                     } else {
                         TrackEventKind::NoteOff { key, origin }
                     };
-                    let queued = self
-                        .track_mut(track)
-                        .map(|t| t.push_event(TrackEvent::new(0, kind)));
+                    let event = TrackEvent::new(0, kind);
+                    let queued = self.track_mut(track).map(|t| t.push_event(event));
                     if queued == Some(false) {
                         self.status.dropped_events.fetch_add(1, Ordering::Relaxed);
+                    }
+                    for cable in self.routing.notes.iter().filter(|c| c.from == track) {
+                        send_note(&mut self.tracks, cable, &self.status, event);
                     }
                 }
                 Command::AllNotesOff => {
@@ -611,24 +612,42 @@ impl Engine {
             .chain(self.master.slots_mut())
     }
 
-    /// Sorts the tracks into `order`; tracks it leaves out follow, in their order.
-    fn put_in_order(&mut self, order: &[song::TrackId]) {
+    /// Takes new cables into use and sorts the tracks into their render order; tracks it
+    /// leaves out follow, in their order. What a pulled cable was playing ends.
+    fn set_routing(&mut self, mut routing: Box<Routing>) {
+        std::mem::swap(&mut self.routing, &mut routing);
         let mut next = 0;
-        for id in order {
+        for id in &self.routing.order {
             if let Some(found) = self.tracks[next..].iter().position(|t| t.id == *id) {
                 self.tracks[next..=next + found].rotate_right(1);
                 next += 1;
             }
         }
+        for pulled in &routing.notes {
+            if self.routing.has_notes(pulled) {
+                continue;
+            }
+            if let Some(track) = self.track_mut(pulled.to) {
+                track.release_sequenced_notes();
+                track.release_live_notes();
+            }
+        }
         self.reroute();
+        self.retire(Retired::Routing(routing));
     }
 
+    /// Finds the places of the song's tracks, and of the note cables' ends, anew.
     fn reroute(&mut self) {
         self.route.clear();
+        for cable in &mut self.routing.notes {
+            let tracks = self.song.iter().flat_map(|mirror| &mirror.song.tracks);
+            cable.source = place(tracks.map(|t| t.id), cable.from);
+            cable.target = place(self.tracks.iter().map(|t| t.id), cable.to);
+        }
         let Some(mirror) = &self.song else { return };
         for track in mirror.song.tracks.iter().take(self.route.capacity()) {
             let index = self.tracks.iter().position(|t| t.id == track.id);
-            self.route.push(index.map_or(NO_TRACK, |i| i as u16));
+            self.route.push(index.map_or(NOWHERE, |i| i as u16));
         }
     }
 
@@ -666,6 +685,32 @@ fn retime(position: u64, old: &Timing, new: &Timing, sample_rate: f64) -> u64 {
         sample as u64
     } else {
         position
+    }
+}
+
+/// Where `id` is among `tracks`, or [`NOWHERE`].
+fn place(mut tracks: impl Iterator<Item = song::TrackId>, id: song::TrackId) -> u16 {
+    let index = tracks.position(|track| track == id);
+    index.map_or(NOWHERE, |index| index as u16)
+}
+
+/// Passes a note on through `cable`: when it is closed, only its end.
+fn send_note(
+    tracks: &mut [Box<TrackRuntime>],
+    cable: &NoteCable,
+    status: &Status,
+    event: TrackEvent,
+) {
+    let passes = match event.kind {
+        TrackEventKind::NoteOn { .. } => cable.open,
+        TrackEventKind::NoteOff { .. } => true,
+        TrackEventKind::Release { .. } | TrackEventKind::Param { .. } => false,
+    };
+    if passes
+        && let Some(track) = tracks.get_mut(cable.target as usize)
+        && !track.push_event(event)
+    {
+        status.dropped_events.fetch_add(1, Ordering::Relaxed);
     }
 }
 

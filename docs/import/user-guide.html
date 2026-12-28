@@ -66,7 +66,7 @@
   <thead><tr><th>In the Live set</th><th>In the song</th></tr></thead>
   <tbody>
     <tr><td>MIDI and audio tracks</td><td>Tracks, with Live's generated <code>3-</code> prefix gone (kept when two tracks would share a name). Tracks with neither clips nor devices are left out; a track with a sound but no clips stays, with a note.</td></tr>
-    <tr><td>Group and return tracks, the main track's effects</td><td>Left out: songs have no group or return buses, and the main track's effects are not carried to the master bus. Sends to returns are listed in the report.</td></tr>
+    <tr><td>Group and return tracks, the main track's effects</td><td>Left out: the importer does not build them as <a href="../player/user-guide.html#wiring">buses</a> yet, nor carry the main track's effects to the master bus. Sends to returns are listed in the report.</td></tr>
     <tr><td>Arrangement MIDI clips</td><td>Patterns and clips. Identical content shares one pattern; a clip that loops its content whole becomes one pattern with repeats, and back-to-back clips of one pattern join into one clip with repeats.</td></tr>
     <tr><td>Arrangement audio clips</td><td>A Tumeric Sampler on the track with a zone per file and start point, from middle C up, and a note as long as each clip. Warped clips follow the song tempo.</td></tr>
     <tr><td>Tempo, tempo automation, time signature, transport loop</td><td>The starting tempo, tempo changes, beats per bar, the loop region</td></tr>

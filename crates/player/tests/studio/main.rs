@@ -11,3 +11,4 @@ mod notes;
 mod plugin_states;
 mod propose;
 mod review;
+mod wiring;

@@ -1,8 +1,8 @@
 use crate::limits::*;
 use crate::plugin_state::{AnyState, StateDamage, StoredState};
 use crate::{
-    DEFAULT_TICKS_PER_BEAT, EarlierSource, ExportedFormat, FORMAT_VERSION, LastExport, PatternId,
-    Sidechain, SlotId, SongError, Tick, Timing, TrackId,
+    AuxSend, DEFAULT_TICKS_PER_BEAT, EarlierSource, ExportedFormat, FORMAT_VERSION, LastExport,
+    PatternId, Sidechain, SlotId, SongError, Tick, Timing, TrackId,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -66,6 +66,16 @@ pub struct Track {
     /// lowercase word of `a-z`, `0-9` and `_`. `None` is [`MAIN_LAYER`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<String>,
+    /// The track whose effects its sound goes through next, after its fader. `None` is the
+    /// master bus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<TrackId>,
+    /// Further copies of its sound for other tracks, at most one each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sends: Vec<AuxSend>,
+    /// Other tracks whose instruments also play this track's notes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plays: Vec<TrackId>,
     /// The sources the track had before, at most one of a kind, so that changing back brings
     /// the settings back (see [`Song::change_source`]). Left out of the file while empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -502,15 +512,6 @@ impl Song {
         self.tracks.iter_mut().find(|t| t.id == id)
     }
 
-    /// The layers the tracks play in, for a layered export: [`MAIN_LAYER`] first, then by
-    /// name.
-    pub fn layers(&self) -> Vec<String> {
-        let mut layers: Vec<String> = self.tracks.iter().map(|t| t.layer_name().into()).collect();
-        layers.sort_by(|a, b| (a != MAIN_LAYER, a).cmp(&(b != MAIN_LAYER, b)));
-        layers.dedup();
-        layers
-    }
-
     pub fn track_index(&self, id: TrackId) -> Option<usize> {
         self.tracks.iter().position(|t| t.id == id)
     }
@@ -599,6 +600,9 @@ impl Song {
             if let Some(layer) = &track.layer {
                 check_layer(layer).map_err(|e| at(&e))?;
             }
+            for send in &track.sends {
+                in_range(&at("send level_db"), send.level_db, VOLUME_DB)?;
+            }
             let earlier = track.earlier.iter().map(|e| &e.source);
             for slot in track
                 .slots()
@@ -640,6 +644,7 @@ impl Song {
             }
         }
         self.check_sidechains()?;
+        self.check_cables()?;
         for clip in &self.arrangement {
             let Some(length) = self.clip_length(clip) else {
                 return Err(format!(
@@ -744,6 +749,9 @@ impl Track {
             mute: false,
             solo: false,
             layer: None,
+            output: None,
+            sends: Vec::new(),
+            plays: Vec::new(),
             earlier: Vec::new(),
             patterns: Vec::new(),
         }

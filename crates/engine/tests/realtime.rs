@@ -207,6 +207,23 @@ fn engine_process_never_touches_the_heap() {
                 song.master.effects[0].bypass = !song.master.effects[0].bypass;
                 handle.sync(&song).unwrap();
             }
+            12 => {
+                // Cables come and go: a bus, a send, notes for another track, a solo.
+                let (turn, tracks) = (step / 20, &mut song.tracks);
+                let through = turn % 2 == 0;
+                tracks[1].output = through.then_some(TrackId(3));
+                tracks[1].sends = match through {
+                    true => Vec::new(),
+                    false => vec![AuxSend::new(TrackId(3))],
+                };
+                tracks[0].plays = match turn % 3 {
+                    0 => vec![TrackId(2)],
+                    _ => Vec::new(),
+                };
+                tracks[2].solo = turn % 3 == 1;
+                song.validate().unwrap();
+                handle.sync(&song).unwrap();
+            }
             15 => handle.set_loop_enabled(step % 40 == 15).unwrap(),
             17 => handle.stop().unwrap(),
             19 => handle.all_notes_off().unwrap(),

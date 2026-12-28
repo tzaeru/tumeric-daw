@@ -42,16 +42,6 @@ pub fn layer_path(resource: &Path, layer: &str, format: ExportFormat) -> PathBuf
     resource.with_file_name(format!("{stem}-{layer}.{}", format.extension()))
 }
 
-/// `song` with only the tracks of `layer` heard. The others are muted rather than left out,
-/// so every plugin still runs, and a sidechain before a fader still hears its track.
-pub fn layer_song(song: &Song, layer: &str) -> Song {
-    let mut song = song.clone();
-    for track in &mut song.tracks {
-        track.mute |= track.layer_name() != layer;
-    }
-    song
-}
-
 /// Renders each layer of `song` as `looping` asks and writes it beside `resource` as `format`
 /// (see [`layer_path`] and [`write_export`]), then the resource. Layers are rendered first,
 /// so a failed or cancelled render writes nothing; renders that end on their tails are padded
@@ -75,7 +65,7 @@ pub fn export_layers(
         if let Some(progress) = progress {
             progress.start_layer(i as u32 + 1, layers.len() as u32);
         }
-        let render = render_export(&layer_song(song, layer), options, looping);
+        let render = render_export(&song.only_layer(layer), options, looping);
         renders.push(render.with_context(|| format!("layer {layer}"))?);
     }
     let frames = renders.iter().map(|r| r.audio.frames()).max().unwrap_or(0);

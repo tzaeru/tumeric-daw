@@ -30,7 +30,7 @@ fn a_walk_through_the_interface_keeps_its_notes() {
         assert!(!studio.session.is_dirty(), "{}: only a copy", step.id);
         harness.run_steps(2);
         let areas = &harness.state().studio.views.areas;
-        for area in step.area {
+        if let Some(area) = step.area {
             let (_, rect) = areas.iter().find(|(a, _)| *a == area).unwrap();
             assert!(rect.area() > 1000.0, "{}: {rect:?}", step.id);
         }

@@ -1,8 +1,8 @@
 //! Sidechains: a plugin slot may listen to another track's sound on its sidechain input (a
-//! ducker on the bass listening to the kick). A track whose plugins listen to other tracks is
-//! rendered after them, so tracks may never listen to each other in a loop.
+//! ducker on the bass listening to the kick). It is one of the ways a track hears another (see
+//! [`crate::wiring`]), so tracks may never listen to each other in a loop.
 
-use crate::{PluginSlot, SlotId, Song, Track, TrackId};
+use crate::{PluginSlot, SlotId, Song, TrackId};
 use serde::{Deserialize, Serialize};
 
 /// What a plugin's sidechain input hears: a track, and where in that track.
@@ -87,28 +87,9 @@ pub struct BrokenSidechain {
 }
 
 impl Song {
-    /// The tracks in the order to render them: each after every track its plugins listen to,
-    /// otherwise in song order. Tracks caught in a sidechain loop come last, in song order.
-    pub fn render_order(&self) -> Vec<TrackId> {
-        let mut order: Vec<TrackId> = Vec::with_capacity(self.tracks.len());
-        let mut waiting: Vec<&Track> = self.tracks.iter().collect();
-        loop {
-            let ready = waiting.iter().position(|track| {
-                listens_to(track)
-                    .all(|key| key == track.id || order.contains(&key) || self.track(key).is_none())
-            });
-            match ready {
-                Some(index) => order.push(waiting.remove(index).id),
-                None => break,
-            }
-        }
-        order.extend(waiting.iter().map(|t| t.id));
-        order
-    }
-
     /// Whether a plugin on track `listener` (`None`: the master bus) may listen to track `key`
-    /// without closing a loop: `key` exists, is not `listener` and does not itself listen,
-    /// directly or through other tracks, to `listener`.
+    /// without closing a loop: `key` exists, is not `listener` and does not itself hear
+    /// `listener`, directly or through other tracks.
     pub fn can_listen(&self, listener: Option<TrackId>, key: TrackId) -> bool {
         if self.track(key).is_none() {
             return false;
@@ -137,7 +118,7 @@ impl Song {
                 None => format!("its sidechain track {key} does not exist"),
                 Some(_) if track == Some(key) => "it listens to its own track".to_owned(),
                 Some(key_track) if track.is_some_and(|t| self.reaches(key, t)) => format!(
-                    "sidechain loop: track {:?} listens back to this one",
+                    "sidechain loop: track {:?} itself hears this one",
                     key_track.name
                 ),
                 Some(_) => continue,
@@ -166,30 +147,4 @@ impl Song {
             .flat_map(|t| t.slots().map(move |s| (Some(t.id), s)));
         tracks.chain(self.master.effects.iter().map(|s| (None, s)))
     }
-
-    /// Whether track `from` listens to track `to`, directly or through other tracks.
-    fn reaches(&self, from: TrackId, to: TrackId) -> bool {
-        let mut seen = vec![from];
-        let mut stack = vec![from];
-        while let Some(id) = stack.pop() {
-            let Some(track) = self.track(id) else {
-                continue;
-            };
-            for key in listens_to(track) {
-                if key == to {
-                    return true;
-                }
-                if !seen.contains(&key) {
-                    seen.push(key);
-                    stack.push(key);
-                }
-            }
-        }
-        false
-    }
-}
-
-/// The tracks `track`'s plugins listen to (with repeats).
-fn listens_to(track: &Track) -> impl Iterator<Item = TrackId> + '_ {
-    track.slots().filter_map(|slot| Some(slot.sidechain?.track))
 }

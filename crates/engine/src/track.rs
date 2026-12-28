@@ -4,9 +4,10 @@
 use crate::Status;
 use crate::delay::{self, History, Hold};
 use crate::meter::{Meter, MeterState};
+use crate::routing::{NoteId, SoundCable};
 use crate::signal::SignalSource;
 use host::{AudioProcessor, Key, PluginEvent, Tail, Transport};
-use song::{ParamTarget, Sidechain, SidechainTap, SignalGate, SlotId, Tick, TrackId};
+use song::{Audibility, ParamTarget, Sidechain, SidechainTap, SignalGate, SlotId, TrackId};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -21,17 +22,17 @@ const SILENT_INPUT: f32 = 1e-6;
 pub(crate) struct Mix {
     pub gain: f32,
     pub pan: f32,
-    pub mute: bool,
-    pub solo: bool,
+    /// Some of its sound gets through the mutes and solos (see [`song::Audibility`]).
+    pub heard: bool,
 }
 
 impl Mix {
-    pub fn from_track(track: &song::Track) -> Self {
+    pub fn new(track: &song::Track, heard: &Audibility) -> Self {
+        let sends = track.sends.iter().map(|send| Some(send.track));
         Self {
             gain: track.volume_gain(),
             pan: track.pan.clamp(-1.0, 1.0),
-            mute: track.mute,
-            solo: track.solo,
+            heard: ([track.output].into_iter().chain(sends)).any(|to| heard.sound(track.id, to)),
         }
     }
 
@@ -79,8 +80,8 @@ pub(crate) enum TrackEventKind {
 pub(crate) enum NoteOrigin {
     /// The GUI or MIDI.
     Live,
-    /// The sequencer: the note drawn on this song tick, which its on and off both name.
-    Sequenced(Tick),
+    /// The sequencer.
+    Sequenced(NoteId),
 }
 
 impl TrackEvent {
@@ -119,11 +120,11 @@ enum NoteAction {
     Retrigger,
 }
 
-/// Who holds each key: the sequenced note sounding on it (by its drawn tick) and how many
+/// Who holds each key: the sequenced note sounding on it (by where it is drawn) and how many
 /// live notes. A sequenced note on a key that an earlier one still holds ends that one, as a
 /// MIDI keyboard would; the earlier note's own off then ends nothing.
 pub(crate) struct HeldKeys {
-    sequenced: [Option<Tick>; 128],
+    sequenced: [Option<NoteId>; 128],
     live: [u16; 128],
 }
 
@@ -161,7 +162,11 @@ impl HeldKeys {
             TrackEventKind::NoteOff { key, origin } => match origin {
                 NoteOrigin::Live => {
                     let count = &mut self.live[key as usize & 127];
-                    *count = count.saturating_sub(1);
+                    if *count == 0 {
+                        // Its on never came (a mute kept it back) or was released already.
+                        return NoteAction::Nothing;
+                    }
+                    *count -= 1;
                     NoteAction::Off
                 }
                 NoteOrigin::Sequenced(note) => {
@@ -219,8 +224,8 @@ pub(crate) struct BlockContext<'a> {
     pub status: &'a Status,
     /// The track whose pre-chain audio is kept for the probe.
     pub probe: Option<TrackId>,
-    /// Whether any track is soloed, for sidechains listening after a fader.
-    pub any_solo: bool,
+    /// The cables that carry sound between the tracks and to the master bus.
+    pub cables: &'a [SoundCable],
 }
 
 pub(crate) struct TrackRuntime {
@@ -234,12 +239,11 @@ pub(crate) struct TrackRuntime {
     meter_state: MeterState,
     left: Vec<f32>,
     right: Vec<f32>,
-    /// The chain's output of the last while: for joining the mix late, and for sidechains
-    /// that hear this track late.
+    /// The chain's output of the last while: for cables and sidechains that hear this track
+    /// late (see [`crate::latency`]).
     history: History,
-    /// How late the track joins the mix, in frames: what the latest track's plugins take
-    /// longer than this one's (see [`crate::latency`]).
-    pub delay: usize,
+    /// Holds the track's own sound back when what other tracks bring in is later.
+    pub source_delay: Option<Box<Hold>>,
     scratch: [Vec<f32>; 2],
     /// A delayed key for the plugin being run.
     key_buffer: [Vec<f32>; 2],
@@ -272,7 +276,7 @@ impl TrackRuntime {
             left: vec![0.0; max_block],
             right: vec![0.0; max_block],
             history: History::new(delay::reach(sample_rate), max_block),
-            delay: 0,
+            source_delay: None,
             scratch: [vec![0.0; max_block], vec![0.0; max_block]],
             key_buffer: [vec![0.0; max_block], vec![0.0; max_block]],
             pre_chain: [vec![0.0; max_block], vec![0.0; max_block]],
@@ -341,8 +345,9 @@ impl TrackRuntime {
     }
 
     /// Runs the source and effect chain for `frames` samples into the track buffers, consuming
-    /// the queued events. Sidechains hear the tracks in `rendered`, already rendered this
-    /// block; any other track is silence to them.
+    /// the queued events. What other tracks send here joins in front of the effects. Cables and
+    /// sidechains hear the tracks in `rendered`, already rendered this block; any other track
+    /// is silence to them.
     pub fn render(
         &mut self,
         frames: usize,
@@ -351,11 +356,13 @@ impl TrackRuntime {
     ) {
         let probed = context.probe == Some(self.id);
         let Self {
+            id,
             source,
             effects,
             left,
             right,
             history,
+            source_delay,
             scratch,
             key_buffer,
             pre_chain,
@@ -415,7 +422,7 @@ impl TrackRuntime {
                         }
                     }
                 }
-                let key = sidechain_key(rendered, slot, key_buffer, frames, context.any_solo);
+                let key = sidechain_key(rendered, slot, key_buffer, frames);
                 // An instrument with an audio input hears silence, not the track's last block.
                 left.fill(0.0);
                 right.fill(0.0);
@@ -441,6 +448,15 @@ impl TrackRuntime {
             }
         }
 
+        if let Some(hold) = source_delay {
+            hold.process(left, right);
+        }
+        for cable in context.cables.iter().filter(|c| c.to == Some(*id)) {
+            if let Some(from) = rendered.iter().find(|t| t.id == cable.from) {
+                from.feed(cable, left, right, scratch);
+            }
+        }
+
         if probed {
             let [pre_left, pre_right] = pre_chain;
             pre_left[..frames].copy_from_slice(left);
@@ -463,7 +479,7 @@ impl TrackRuntime {
             if let Some(hold) = &mut effect.input_delay {
                 hold.process(left, right);
             }
-            let key = sidechain_key(rendered, effect, key_buffer, frames, context.any_solo);
+            let key = sidechain_key(rendered, effect, key_buffer, frames);
             effect.run(left, right, key, plugin_events, scratch, context, false);
         }
         events.clear();
@@ -479,14 +495,10 @@ impl TrackRuntime {
         )
     }
 
-    fn audible(&self, any_solo: bool) -> bool {
-        !self.mix.mute && (!any_solo || self.mix.solo)
-    }
-
     /// The longest tail any of the track's plugins still reports, if the track is heard
     /// (see [`SlotRuntime::remaining_tail`]).
-    pub fn remaining_tail(&mut self, any_solo: bool) -> u64 {
-        if !self.audible(any_solo) {
+    pub fn remaining_tail(&mut self) -> u64 {
+        if !self.mix.heard {
             return 0;
         }
         self.slots_mut()
@@ -496,37 +508,63 @@ impl TrackRuntime {
     }
 
     /// The gains of the fader, balance, mute and solo, per channel.
-    fn fader_gains(&self, any_solo: bool) -> [f32; 2] {
-        if self.audible(any_solo) {
+    fn fader_gains(&self) -> [f32; 2] {
+        if self.mix.heard {
             self.mix.channel_gains()
         } else {
             [0.0, 0.0]
         }
     }
 
-    /// Adds the track through its fader to the master bus, [`delay`](Self::delay) frames
-    /// late, and meters it there. The track's own buffers keep the sound before the fader and
-    /// the delay, for sidechains.
-    pub fn mix_into(&mut self, master_left: &mut [f32], master_right: &mut [f32], any_solo: bool) {
-        let frames = master_left.len();
-        let gains = self.fader_gains(any_solo);
-        let (left, right) = if self.delay == 0 {
-            (&self.left[..frames], &self.right[..frames])
-        } else {
-            let [left, right] = &mut self.scratch;
-            let (left, right) = (&mut left[..frames], &mut right[..frames]);
-            self.history.read(self.delay, left, right);
-            (&*left, &*right)
-        };
-        for (sample, out) in left.iter().zip(master_left.iter_mut()) {
-            *out += *sample * gains[0];
+    /// Adds the track's last block, through its fader and `cable`, to `left` and `right`. The
+    /// track's own buffers keep the sound before the fader and the delay, for sidechains.
+    fn feed(
+        &self,
+        cable: &SoundCable,
+        left: &mut [f32],
+        right: &mut [f32],
+        scratch: &mut [Vec<f32>; 2],
+    ) {
+        if cable.gain == 0.0 {
+            return;
         }
-        for (sample, out) in right.iter().zip(master_right.iter_mut()) {
-            *out += *sample * gains[1];
+        let frames = left.len();
+        let gains = self.mix.channel_gains().map(|gain| gain * cable.gain);
+        let block = [&self.left[..frames], &self.right[..frames]];
+        let block = late(block, &self.history, cable.delay, scratch);
+        for ((from, to), gain) in block.into_iter().zip([left, right]).zip(gains) {
+            for (sample, out) in from.iter().zip(to) {
+                *out += *sample * gain;
+            }
         }
+    }
+
+    /// Meters the last block after the fader, as late as `output` takes it to the mix.
+    pub fn update_meter(&mut self, output: &SoundCable, frames: usize) {
+        let gains = self.fader_gains();
+        let block = [&self.left[..frames], &self.right[..frames]];
+        let [left, right] = late(block, &self.history, output.delay, &mut self.scratch);
         self.meter_state
             .update_scaled(&self.meter, left, right, gains);
     }
+}
+
+/// The last `block` that went into `history` as it was `delay` frames earlier, by way of
+/// `scratch`.
+fn late<'a>(
+    block: [&'a [f32]; 2],
+    history: &History,
+    delay: usize,
+    scratch: &'a mut [Vec<f32>; 2],
+) -> [&'a [f32]; 2] {
+    if delay == 0 {
+        return block;
+    }
+    let frames = block[0].len();
+    let [left, right] = scratch;
+    let (left, right) = (&mut left[..frames], &mut right[..frames]);
+    history.read(delay, left, right);
+    [left, right]
 }
 
 impl SlotRuntime {
@@ -665,8 +703,8 @@ impl MasterRuntime {
         }
     }
 
-    /// Runs the chain on the mixed tracks in place, then applies the fader. Sidechains hear
-    /// `tracks`, rendered this block.
+    /// Mixes what `tracks`, rendered this block, send to the bus into `left` and `right`, runs
+    /// the chain on it, then applies the fader. Sidechains hear the tracks too.
     pub fn process(
         &mut self,
         left: &mut [f32],
@@ -675,14 +713,15 @@ impl MasterRuntime {
         tracks: &[Box<TrackRuntime>],
     ) {
         let frames = left.len();
+        left.fill(0.0);
+        right.fill(0.0);
+        for cable in context.cables.iter().filter(|c| c.to.is_none()) {
+            if let Some(from) = tracks.iter().find(|t| t.id == cable.from) {
+                from.feed(cable, left, right, &mut self.scratch);
+            }
+        }
         for effect in self.effects.iter_mut() {
-            let key = sidechain_key(
-                tracks,
-                effect,
-                &mut self.key_buffer,
-                frames,
-                context.any_solo,
-            );
+            let key = sidechain_key(tracks, effect, &mut self.key_buffer, frames);
             effect.run(left, right, key, &[], &mut self.scratch, context, false);
         }
         if self.gain != 1.0 {
@@ -714,7 +753,6 @@ fn sidechain_key<'a>(
     slot: &SlotRuntime,
     buffer: &'a mut [Vec<f32>; 2],
     frames: usize,
-    any_solo: bool,
 ) -> Option<Key<'a>> {
     let sidechain = slot.sidechain?;
     let track = tracks.iter().find(|t| t.id == sidechain.track)?;
@@ -728,7 +766,7 @@ fn sidechain_key<'a>(
     };
     Some(match sidechain.tap {
         SidechainTap::PreFader => key,
-        SidechainTap::PostFader => key.scaled(track.fader_gains(any_solo)),
+        SidechainTap::PostFader => key.scaled(track.fader_gains()),
     })
 }
 

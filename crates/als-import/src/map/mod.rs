@@ -286,7 +286,7 @@ fn report_return(set: &LiveSet, ret: &als::Track, report: &mut Report) {
         "a return track with no signal: every send to it is at -inf".to_string()
     } else {
         report.notes.push(format!(
-            "sends to the return track {} are left out (songs have no return buses): {}",
+            "sends to the return track {} are left out (a bus with sends in Music Maker does the same): {}",
             ret.name,
             feeding.join(", ")
         ));

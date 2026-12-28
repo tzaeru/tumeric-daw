@@ -2,14 +2,17 @@
 
 use crate::command::{Chain, Command, Retired, SongMirror};
 use crate::delay::{self, Hold};
-use crate::latency::{self, Alignment, Link};
+use crate::latency::{self, Alignment, Link, Strip};
 use crate::meter::{Meter, MeterReading, ProbeFrame};
+use crate::routing::Routing;
 use crate::signal::{SignalFiles, SignalSource};
 use crate::track::{MAX_EFFECTS, Mix, SlotRuntime, SourceRuntime, TrackRuntime};
 use crate::{EngineConfig, MAX_TRACKS, PlayedNote, Status};
 use anyhow::{Result, anyhow, bail};
 use host::{AudioProcessor, Bundle, HostEvent, PluginInstance, discovery};
-use song::{BarPosition, PluginSlot, SlotId, Song, Source, TestSignal, Tick, Timing, TrackId};
+use song::{
+    Audibility, BarPosition, PluginSlot, SlotId, Song, Source, TestSignal, Tick, Timing, TrackId,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -119,8 +122,10 @@ pub struct EngineHandle {
     /// The tempo map of the last song synced (also when it was not sent again).
     timing: Timing,
     tracks: Vec<TrackMirror>,
-    /// The render order last sent.
+    /// The render order of the last song synced.
     order: Vec<TrackId>,
+    /// The cables last sent, or `None` when the engine's tracks have changed since.
+    routing: Option<Routing>,
     master: MasterMirror,
     instances: HashMap<u64, Hosted>,
     slots: HashMap<SlotId, u64>,
@@ -170,9 +175,10 @@ struct TrackMirror {
     effects: Vec<SlotMirror>,
     mix: Mix,
     meter: Arc<Meter>,
-    /// How late the chain's output is and how long it waits before the mix, in frames.
+    /// How late the chain's output is, and how long the track's own sound waits in front of
+    /// the effects, in frames.
     latency: usize,
-    delay: usize,
+    source_delay: usize,
 }
 
 #[derive(Clone, PartialEq)]
@@ -332,6 +338,7 @@ impl EngineHandle {
             timing: Timing::default(),
             tracks: Vec::new(),
             order: Vec::new(),
+            routing: None,
             master: MasterMirror {
                 effects: Vec::new(),
                 gain: 1.0,
@@ -377,8 +384,8 @@ impl EngineHandle {
         // Every command this sync could send: removing what is there (a track, its source
         // and each effect, or moving the effect to another chain) and building what is wanted
         // (track, source, mix, and per effect an insert or move plus a bypass and a sidechain
-        // change), the same for the master bus, the render order, and the delays that make up
-        // for latency (one per track, two per plugin).
+        // change), the same for the master bus, the cables, and the delays that make up for
+        // latency (one per track, two per plugin).
         let removals: usize = self.tracks.iter().map(|t| 2 + 2 * t.effects.len()).sum();
         let additions: usize = song.tracks.iter().map(|t| 4 + 4 * t.effects.len()).sum();
         let master = 2 * self.master.effects.len() + 1 + 4 * song.master.effects.len();
@@ -419,6 +426,7 @@ impl EngineHandle {
             }
         }
         self.transfer_effects(&mut kept, song);
+        let heard = song.audibility();
 
         if song.tracks.len() > MAX_TRACKS {
             report.errors.push(SlotError {
@@ -427,19 +435,19 @@ impl EngineHandle {
                 message: format!("only the first {MAX_TRACKS} tracks are played"),
             });
         }
-        let mut added = false;
         for track in song.tracks.iter().take(MAX_TRACKS) {
             match kept.iter().position(|m| m.id == track.id) {
                 Some(index) => {
                     let mut mirror = kept.swap_remove(index);
-                    self.update_track(&mut mirror, track, &mut report);
+                    self.update_track(&mut mirror, track, &heard, &mut report);
                     self.tracks.push(mirror);
                 }
                 None => {
-                    let (runtime, mirror) = self.build_track(track, &mut report);
+                    let (runtime, mirror) = self.build_track(track, &heard, &mut report);
                     self.send(Command::AddTrack(runtime));
                     self.tracks.push(mirror);
-                    added = true;
+                    // New tracks join the engine's list at the end, wherever they render.
+                    self.routing = None;
                 }
             }
         }
@@ -460,21 +468,21 @@ impl EngineHandle {
             self.master.gain = gain;
             self.send(Command::SetMasterGain(gain));
         }
-        // New tracks join the engine's list at the end, wherever they render.
-        let order: Vec<TrackId> = song
-            .render_order()
-            .into_iter()
-            .filter(|id| self.tracks.iter().any(|t| t.id == *id))
-            .collect();
-        if added || order != self.order {
-            self.send(Command::SetOrder(order.clone()));
-            self.order = order;
-        }
+        self.order = song.render_order();
+        self.order
+            .retain(|id| self.tracks.iter().any(|t| t.id == *id));
         for broken in song.broken_sidechains() {
             report.errors.push(SlotError {
                 track: broken.track,
                 slot: Some(broken.slot),
                 message: format!("{}; the sidechain may be silent", broken.problem),
+            });
+        }
+        for broken in song.broken_cables() {
+            report.errors.push(SlotError {
+                track: Some(broken.from),
+                slot: None,
+                message: format!("{}; nothing comes through", broken.problem),
             });
         }
         self.align();
@@ -858,41 +866,51 @@ impl EngineHandle {
     }
 
     /// Plans the delays that make up for plugin latency (see [`crate::latency`]) and sends
-    /// the ones that changed. Without room for them all in the queue it sends none, and the
+    /// the ones that changed, and the cables between the tracks if they did. Without room for them all in the queue it sends none, and the
     /// next `poll` tries again.
     fn align(&mut self) {
         let slots: usize = self.tracks.iter().map(|t| 1 + t.effects.len()).sum();
-        let most = self.tracks.len() + 2 * (slots + self.master.effects.len());
+        let most = 1 + self.tracks.len() + 2 * (slots + self.master.effects.len());
         self.misaligned = self.commands.slots() < most;
         if self.misaligned {
             return;
         }
+        let Some(song) = &self.song else { return };
         let instances = &self.instances;
-        let chains: Vec<(TrackId, Vec<Link>)> = self
-            .order
-            .iter()
+        let strip = |mirror: &TrackMirror| Strip {
+            id: mirror.id,
+            links: mirror.links(instances),
+            fed_by: song.fed_by(mirror.id).map(|feeder| feeder.id).collect(),
+            sounds: mirror.source != SourceMirror::None,
+            to_mix: song.track(mirror.id).is_some_and(|t| t.output.is_none()),
+        };
+        self.order
+            .retain(|id| self.tracks.iter().any(|t| t.id == *id));
+        let mirrors = self.order.iter();
+        let strips: Vec<Strip> = mirrors
             .filter_map(|id| self.tracks.iter().find(|t| t.id == *id))
-            .map(|track| (track.id, track.links(instances)))
+            .map(strip)
             .collect();
         let master: Vec<Link> = (self.master.effects.iter())
             .map(|effect| effect.link(instances, false))
             .collect();
         let reach = delay::reach(self.config.sample_rate);
-        let plan = latency::plan(&chains, &master, reach);
+        let plan = latency::plan(&strips, &master, reach);
+        let routing = Routing::new(song, &self.order, &plan, &song.audibility());
 
         let commands = &mut self.commands;
         // The room was checked above.
         let mut send = |command: Command| drop(commands.push(command));
-        for ((id, _), planned) in chains.iter().zip(&plan.tracks) {
-            let Some(track) = self.tracks.iter_mut().find(|t| t.id == *id) else {
+        for (strip, planned) in strips.iter().zip(&plan.tracks) {
+            let Some(track) = self.tracks.iter_mut().find(|t| t.id == strip.id) else {
                 continue;
             };
             track.latency = planned.latency;
-            if track.delay != planned.delay {
-                track.delay = planned.delay;
-                send(Command::SetTrackDelay {
+            if track.source_delay != planned.source_delay {
+                track.source_delay = planned.source_delay;
+                send(Command::SetSourceDelay {
                     track: track.id,
-                    frames: planned.delay,
+                    hold: hold(planned.source_delay),
                 });
             }
             for (slot, alignment) in track.slots_mut().zip(&planned.links) {
@@ -901,6 +919,10 @@ impl EngineHandle {
         }
         for (slot, alignment) in self.master.effects.iter_mut().zip(&plan.master) {
             align_slot(slot, *alignment, &mut send);
+        }
+        if self.routing.as_ref() != Some(&routing) {
+            self.routing = Some(routing.clone());
+            send(Command::SetRouting(Box::new(routing)));
         }
         self.output_latency = plan.output;
     }
@@ -930,7 +952,7 @@ impl EngineHandle {
         match item {
             // Freed here rather than on the audio thread.
             Retired::Song(song) => drop(song),
-            Retired::Order(order) => drop(order),
+            Retired::Routing(routing) => drop(routing),
             Retired::Hold(hold) => drop(hold),
             Retired::Track(mut track) => {
                 for slot in track.slots_mut() {
@@ -1033,6 +1055,7 @@ impl EngineHandle {
     fn build_track(
         &mut self,
         track: &song::Track,
+        heard: &Audibility,
         report: &mut SyncReport,
     ) -> (Box<TrackRuntime>, TrackMirror) {
         let source = self.build_source(track.id, &track.source, report);
@@ -1045,7 +1068,7 @@ impl EngineHandle {
             effects.push(runtime);
         }
         check_effect_count(Some(track.id), &track.effects, report);
-        let mix = Mix::from_track(track);
+        let mix = Mix::new(track, heard);
         let runtime = TrackRuntime::new(
             track.id,
             Box::new(source),
@@ -1061,7 +1084,7 @@ impl EngineHandle {
             mix,
             meter: runtime.meter.clone(),
             latency: 0,
-            delay: 0,
+            source_delay: 0,
         };
         (Box::new(runtime), mirror)
     }
@@ -1070,6 +1093,7 @@ impl EngineHandle {
         &mut self,
         mirror: &mut TrackMirror,
         track: &song::Track,
+        heard: &Audibility,
         report: &mut SyncReport,
     ) {
         let source = SourceMirror::of(&track.source);
@@ -1096,7 +1120,7 @@ impl EngineHandle {
             report,
         );
 
-        let mix = Mix::from_track(track);
+        let mix = Mix::new(track, heard);
         if mix != mirror.mix {
             mirror.mix = mix;
             self.send(Command::SetMix {
@@ -1352,10 +1376,15 @@ fn align_slot(slot: &mut SlotMirror, wanted: Alignment, send: &mut impl FnMut(Co
         });
     }
     if have.input_delay != wanted.input_delay {
-        let hold = (wanted.input_delay > 0).then(|| Box::new(Hold::new(wanted.input_delay)));
+        let hold = hold(wanted.input_delay);
         send(Command::SetInputDelay { key, hold });
     }
     *have = wanted;
+}
+
+/// A delay of `frames`, unless that is none.
+fn hold(frames: usize) -> Option<Box<Hold>> {
+    (frames > 0).then(|| Box::new(Hold::new(frames)))
 }
 
 /// The effects the audio thread has in `chain`, if it is a track among `tracks` or the master.

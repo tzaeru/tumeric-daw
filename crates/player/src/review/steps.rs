@@ -30,6 +30,7 @@ pub enum Example {
 
 const SIMPLE: Example = Example::Song("simple-example");
 const DUCKING: Example = Example::Song("ducking-example");
+const WIRING: Example = Example::Song("wiring-example");
 const COMPLEX: Example = Example::Song("complex-example");
 
 pub const STEPS: &[Step] = &[
@@ -244,6 +245,28 @@ pub const STEPS: &[Step] = &[
         example: DUCKING,
         prepare: |studio| select_track(studio, "Bass"),
         area: Some(Area::Tracks),
+    },
+    Step {
+        id: "wiring",
+        title: "Wiring tracks together",
+        about: "The Wiring tab shows every track as a box, and what goes where as cables: sound \
+                (thick), sends and sidechains (thin) and notes (dashed). Tracks can share the \
+                effects of a bus, and one track's notes can play the instruments of others.",
+        tries: &[
+            "Play it: one scale plays the Bass and the Pad, and both go through a bus.",
+            "Drag a cable off its socket and let it go, then undo that.",
+            "Add a bus of your own, put an effect on it, and plug a track's out into it.",
+            "Add a notes track, plug it into two instruments and play some keys.",
+        ],
+        questions: &[
+            "Could you build the setup you had in mind?",
+            "Is it clear which cable is which?",
+            "Is the tab the right place, or would you rather have this as a view of its own?",
+            "What would you want to wire that you cannot?",
+        ],
+        example: WIRING,
+        prepare: |studio| studio.views.bottom = BottomTab::Wiring,
+        area: Some(Area::Editor),
     },
     Step {
         id: "master",

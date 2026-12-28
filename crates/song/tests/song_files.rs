@@ -119,6 +119,9 @@ fn older_songs_and_the_documented_examples_load_unchanged() {
         "label",
         "last_export",
         "layer",
+        "output",
+        "sends",
+        "plays",
     ] {
         assert!(!text.contains(field), "{field} in {text}");
     }
@@ -208,6 +211,16 @@ fn tempo_changes_labels_the_master_note_lanes_sidechains_and_last_export_round_t
         layers: true,
     });
     song.tracks[0].layer = Some("drums_2".into());
+    for id in [5, 6] {
+        let track = Track::new(TrackId(id), format!("Bus {id}"), Source::None);
+        song.tracks.push(track);
+    }
+    song.tracks[0].output = Some(TrackId(5));
+    song.tracks[0].sends.push(AuxSend {
+        track: TrackId(6),
+        level_db: -6.5,
+    });
+    song.track_mut(TrackId(6)).unwrap().plays.push(TrackId(1));
     let text = song.to_ron().unwrap();
     for expected in [
         "tempo_changes: [",
@@ -219,6 +232,9 @@ fn tempo_changes_labels_the_master_note_lanes_sidechains_and_last_export_round_t
         "looping: IntroAndLoop",
         "layers: true",
         "layer: Some(\"drums_2\")",
+        "output: Some(5)",
+        "level_db: -6.5",
+        "plays: [",
     ] {
         assert!(text.contains(expected), "no {expected} in {text}");
     }

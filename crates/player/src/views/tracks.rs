@@ -2,9 +2,9 @@
 //! the master bus's fader and effect chain.
 
 use super::effect_moves::{self, DRAG_HINT};
-use super::sidechain;
 use super::signal::{default_signal, signal_editor};
 use super::{colors, mixer_slider, rename_field, toggle, toggle_lit};
+use super::{routing, sidechain};
 use crate::edit::chains::Chain;
 use crate::edit::tracks;
 use crate::studio::Studio;
@@ -96,7 +96,12 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
         }
         Source::TestSignal(_) => signal_editor(ui, studio, id),
         Source::None => {
-            ui.weak("Silent: effects get no input.");
+            let hears = studio.song().fed_by(id).next().is_some();
+            ui.weak(match (hears, track.plays.is_empty()) {
+                (true, _) => "A bus: the effects get what other tracks send here.",
+                (false, false) => "Its notes play other tracks' instruments.",
+                (false, true) => "Silent: effects get no input.",
+            });
         }
     }
 
@@ -105,6 +110,7 @@ pub fn show(ui: &mut egui::Ui, studio: &mut Studio) {
     effect_list(ui, studio, Chain::Track(id), &track.effects);
     add_effect_menu(ui, studio, Some(id));
     sidechain::listeners(ui, studio, id);
+    routing::rows(ui, studio, &track);
 
     ui.separator();
     ui.horizontal(|ui| {

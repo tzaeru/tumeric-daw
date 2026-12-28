@@ -170,7 +170,8 @@ fn notes_form(ui: &mut Ui, review: &mut Review, studio: &mut Studio) {
     });
     let form = std::mem::take(form);
     // Fields drawn but left empty are no notes.
-    if before.unwrap_or_default() != form && !(form.is_empty() && !review.notes().has(step)) {
+    let something = !form.is_empty() || review.notes().has(step);
+    if something && before.unwrap_or_default() != form {
         let result = review.note(|notes| *notes.of(step) = form);
         studio.log.failed(result);
     }

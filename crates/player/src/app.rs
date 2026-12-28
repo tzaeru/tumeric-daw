@@ -295,7 +295,7 @@ fn status_bar(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo) {
 /// room for both.
 fn message_and_hint(ui: &mut egui::Ui, studio: &mut Studio) {
     let hint = match studio.views.focus {
-        Focus::Roll if studio.views.bottom == views::BottomTab::Bench => "F1: all keys",
+        Focus::Roll if studio.views.bottom != views::BottomTab::Pattern => "F1: all keys",
         Focus::Arrangement => {
             "Arrangement: double-click makes a pattern, drag a clip to move it, its right edge \
              to repeat it, right-click removes it. F1: all keys"
@@ -417,7 +417,11 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
         .resizable(true)
         .default_size(330.0)
         .size_range(260.0..=560.0)
-        .show(ui, |ui| views::plugin_panel::show(ui, studio));
+        .show(ui, |ui| {
+            // Whatever is shown, the panel keeps the width it was given.
+            ui.take_available_width();
+            views::plugin_panel::show(ui, studio)
+        });
     areas.push((Area::Plugin, plugin.response.rect));
     egui::CentralPanel::default().show(ui, |ui| {
         let mut arrangement = egui::Panel::top("arrangement")
@@ -444,6 +448,11 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
             );
             ui.selectable_value(
                 tab,
+                BottomTab::Wiring,
+                egui::RichText::new("Wiring").strong(),
+            );
+            ui.selectable_value(
+                tab,
                 BottomTab::Bench,
                 egui::RichText::new("Effect bench").strong(),
             );
@@ -451,6 +460,7 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
         ui.separator();
         match studio.views.bottom {
             BottomTab::Pattern => views::piano_roll::show(ui, studio),
+            BottomTab::Wiring => views::wiring::show(ui, studio),
             BottomTab::Bench => views::test_bench::show(ui, studio),
         }
     });
