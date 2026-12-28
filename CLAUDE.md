@@ -53,8 +53,8 @@ Each plugin is a plain-Rust DSP crate (`*-core`, testable without a host) and a 
 | `test-plugins` | Fixture plugins built on demand for host and engine tests |
 | `docs-gen` | Generates the charts and screenshots in `docs/img/` from the real DSP and editors |
 | `xtask` | nih-plug bundler, and `cargo xtask package`, which lays out a build to hand to others (programs, `plugins/`, manual, licence texts), and the plugins alone, in `target/package` |
-| `vendor/baseview` | nih-plug's pinned baseview with one fix (editors' GL contexts are destroyed on close), wired in by `[patch]`; see its `PATCHED.md` |
-| `vendor/egui-baseview` | nih-plug's pinned egui-baseview, patched to follow egui's zoom factor (the editors' size menu); see its `PATCHED.md` |
+| `vendor/baseview` | nih-plug's pinned baseview with fixes (editors' GL contexts are destroyed on close, their X11 lists freed), wired in by `[patch]`; see its `PATCHED.md` |
+| `vendor/egui-baseview` | nih-plug's pinned egui-baseview, patched to follow egui's zoom factor (the editors' size menu) and to paint only when the picture changed; see its `PATCHED.md` |
 
 ## Commands
 

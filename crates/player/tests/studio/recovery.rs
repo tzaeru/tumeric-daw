@@ -59,12 +59,28 @@ fn unsaved_work_comes_back_after_a_crash() {
     assert!(!left.exists(), "the new session keeps it now");
     assert_eq!(sessions(&crashed).len(), 1);
 
+    // A panic in Music Maker itself runs the session's end, and must not take the copy along.
+    let panicked = folder("panicked");
+    let mut session = Recovery::start(&panicked).unwrap();
+    session.keep(sine_song(), None, (0, 1)).unwrap();
+    let end = std::thread::spawn(move || {
+        let _session = session;
+        panic!("this one is meant to happen");
+    });
+    assert!(end.join().is_err());
+    let left = LeftBehind::find(&panicked).pop().expect("the copy is gone");
+    assert_eq!(left.name(), "A song never saved");
+    assert_eq!(left.load().unwrap(), sine_song());
+    left.discard();
+
     // Nothing stays behind of sessions that end as they should.
     drop(next);
     drop(rig);
     assert!(sessions(&crashed).is_empty() && sessions(&running).is_empty());
+    assert!(sessions(&panicked).is_empty());
     let _ = std::fs::remove_dir_all(&running);
     let _ = std::fs::remove_dir_all(&crashed);
+    let _ = std::fs::remove_dir_all(&panicked);
 }
 
 #[test]

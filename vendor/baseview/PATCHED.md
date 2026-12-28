@@ -17,5 +17,8 @@ both draws to a window and has alpha bits, so the editor's request (8 alpha bits
 the context could not be created, and opening an editor aborted the host. Also marked "Patched
 for Tumeric DAW".
 
-Drop this copy when nih-plug pins a baseview revision that destroys the context itself and
-falls back to a format without alpha.
+A third, small one: `src/gl/x11.rs` frees the lists that `glXChooseFBConfig` and
+`glXGetVisualFromFBConfig` return. Every editor opened used to leave them behind.
+
+Drop this copy when nih-plug pins a baseview revision that destroys the context and frees the
+lists itself, and falls back to a format without alpha.

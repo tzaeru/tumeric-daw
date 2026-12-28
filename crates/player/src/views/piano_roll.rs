@@ -107,7 +107,8 @@ impl RollState {
     /// Scrolls to `notes` in a grid `height` high: all of them if they fit, else where most
     /// are, else middle C.
     fn centre(&mut self, notes: &[Note], height: f32) {
-        let rows = height / self.row_height;
+        // A grid squeezed to nothing still has a row to put in the middle.
+        let rows = (height / self.row_height).max(1.0);
         let mut keys: Vec<f32> = notes.iter().map(|n| n.key as f32 + 0.5).collect();
         keys.sort_by(f32::total_cmp);
         let fitting = |low: usize| {

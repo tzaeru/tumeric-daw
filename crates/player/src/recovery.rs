@@ -116,6 +116,10 @@ impl Recovery {
 impl Drop for Recovery {
     fn drop(&mut self) {
         let _ = self.settle();
+        // The program is going down with a panic: this is what the copy is for.
+        if std::thread::panicking() {
+            return;
+        }
         self.lock = None;
         let _ = fs::remove_dir_all(&self.folder);
     }

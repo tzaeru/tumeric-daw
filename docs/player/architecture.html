@@ -106,6 +106,8 @@
 
 <p>A frame is drawn every 16&nbsp;ms while anything moves. While nothing does (<code>Studio::is_still</code>: stopped, the meters at rest, no job running, no plugin editor open), ten a second are enough; input and MIDI notes draw the next one at once.</p>
 
+<p>On Linux with glibc, <code>main</code> gives every buffer over 256&nbsp;kB a memory mapping of its own (<code>mallopt</code>). By itself glibc stops doing so once a large buffer was freed; the delay lines of plugins that come and go then stay in its heap, and opening songs in turn held on to over twice the memory they use.</p>
+
 <h2 id="editing">Editing and undo</h2>
 
 <p>Views change the song only through:</p>
@@ -362,7 +364,7 @@
 
 <h2 id="recovery">After a crash</h2>
 
-<p>Plugins run inside the program, so one that crashes ends it. <code>recovery::Recovery</code> gives each session a folder <code>&lt;start&gt;-&lt;pid&gt;</code> in <code>tumeric-daw/recovery</code> in the data folder, with a <code>lock</code> file it holds locked for as long as it runs.</p>
+<p>Plugins run inside the program, so one that crashes ends it. <code>recovery::Recovery</code> gives each session a folder <code>&lt;start&gt;-&lt;pid&gt;</code> in <code>tumeric-daw/recovery</code> in the data folder, with a <code>lock</code> file it holds locked for as long as it runs. A session that ends deletes its folder, except when a panic in Music Maker itself ends it.</p>
 
 <ul>
   <li><strong>Writing.</strong> <code>Studio::poll</code> takes a snapshot (the song with every plugin's state, as for undo) when the song has unsaved changes that are not kept yet, at most every five seconds and never within a gesture; a thread writes it to <code>song.ron</code>, through a file beside it, with the song's own file named in <code>path</code>. Saving removes it.</li>
@@ -390,7 +392,7 @@ shot main-window        # prints "SHOT main-window" and pauses for an external c
 state                   # prints a one-line summary of song, meters, selection and bench
 quit</code></pre>
 
-<p>Real input is suppressed while a script runs, and <code>MUSIC_MAKER_TRACE=1</code> logs each step with its frame number. Plugin editors (baseview) do accept core events sent with <code>XSendEvent</code>. Screenshots with plugin windows in them are taken this way; the others are drawn offscreen (see the note at the top of the user guide's source).</p>
+<p>Real input is suppressed while a script runs, and <code>MUSIC_MAKER_TRACE=1</code> logs each step with its frame number. Plugin editors (baseview) do accept core events sent with <code>XSendEvent</code>. The user guide's screenshots are taken this way (see the note at the top of its source).</p>
 
 <h2 id="ui-review">The walk through the interface</h2>
 

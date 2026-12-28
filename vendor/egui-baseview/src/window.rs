@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use baseview::{
     Event, EventStatus, PhySize, Window, WindowHandle, WindowHandler, WindowOpenOptions,
@@ -100,6 +100,29 @@ where
     bg_color: Rgba,
     close_requested: bool,
     repaint_after: Option<Instant>,
+    /// Patched for Tumeric DAW: the picture on the screen.
+    shown: Option<Shown>,
+    /// Patched for Tumeric DAW: when the picture changed or an event came.
+    active: Instant,
+    /// Patched for Tumeric DAW: when to look for changes next; `None` is every frame.
+    next_look: Option<Instant>,
+}
+
+/// Patched for Tumeric DAW: a window whose picture has been the same for `AWAKE` looks for
+/// changes only every `STILL_FRAME`, until one shows or an event comes.
+const AWAKE: Duration = Duration::from_millis(300);
+const STILL_FRAME: Duration = Duration::from_millis(100);
+/// Patched for Tumeric DAW: how often to paint the same picture again, for a window uncovered
+/// on a desktop that does not keep its contents.
+const PAINT_ANYWAY: Duration = Duration::from_millis(500);
+
+/// Patched for Tumeric DAW: what was painted last, to tell whether a pass changed it.
+struct Shown {
+    shapes: Vec<egui::epaint::ClippedShape>,
+    pixels_per_point: f32,
+    physical_size: PhySize,
+    bg_color: Rgba,
+    painted: Instant,
 }
 
 impl<State, U> EguiWindow<State, U>
@@ -201,7 +224,41 @@ where
             bg_color,
             close_requested,
             repaint_after: Some(start_time),
+            shown: None,
+            active: start_time,
+            next_look: None,
         }
+    }
+
+    /// Patched for Tumeric DAW: whether what `output` draws has to be painted. Also decides
+    /// when to look again.
+    fn has_to_paint(&mut self, output: &egui::FullOutput, now: Instant) -> bool {
+        let new_picture = !output.textures_delta.is_empty()
+            || self.shown.as_ref().is_none_or(|shown| {
+                shown.pixels_per_point != output.pixels_per_point
+                    || shown.physical_size != self.physical_size
+                    || shown.bg_color != self.bg_color
+                    || shown.shapes != output.shapes
+            });
+        if new_picture {
+            self.shown = Some(Shown {
+                shapes: output.shapes.clone(),
+                pixels_per_point: output.pixels_per_point,
+                physical_size: self.physical_size,
+                bg_color: self.bg_color,
+                painted: now,
+            });
+            self.active = now;
+        }
+        let Some(shown) = &mut self.shown else {
+            return true;
+        };
+        self.next_look = (now - self.active >= AWAKE).then(|| now + STILL_FRAME);
+        let again = now - shown.painted >= PAINT_ANYWAY;
+        if again {
+            shown.painted = now;
+        }
+        new_picture || again
     }
 
     /// Open a new child window.
@@ -290,6 +347,10 @@ where
     U: 'static + Send,
 {
     fn on_frame(&mut self, window: &mut Window) {
+        // Patched for Tumeric DAW
+        if self.next_look.is_some_and(|at| Instant::now() < at) {
+            return;
+        }
         let Some(state) = &mut self.user_state else {
             return;
         };
@@ -346,7 +407,10 @@ where
             viewport_output.repaint_delay.is_zero()
         };
 
-        if do_repaint_now {
+        // Patched for Tumeric DAW: only a picture that changed is painted.
+        if do_repaint_now && !self.has_to_paint(&full_output, now) {
+            self.repaint_after = None;
+        } else if do_repaint_now {
             self.renderer.render(
                 #[cfg(feature = "opengl")]
                 window,
@@ -410,6 +474,9 @@ where
     }
 
     fn on_event(&mut self, _window: &mut Window, event: Event) -> EventStatus {
+        // Patched for Tumeric DAW
+        self.active = Instant::now();
+        self.next_look = None;
         match &event {
             baseview::Event::Mouse(event) => match event {
                 baseview::MouseEvent::CursorMoved {

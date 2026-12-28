@@ -8,6 +8,9 @@
 //! cap, normally 200 ms) on the first callback, so a late callback costs an underrun instead.
 //! And it sheds load long before the hard limit: once the thread has run for half of it
 //! without blocking (the engine cannot keep up), callbacks play silence until it has blocked.
+//!
+//! The limit counts for real-time threads only, and so does the guard. Without rtkit PipeWire's
+//! client library sets it to zero, which would silence an ordinary thread for good.
 
 use std::time::Duration;
 
@@ -62,8 +65,14 @@ impl RtGuard {
 mod os {
     use std::time::Duration;
 
-    /// Raises the soft `RLIMIT_RTTIME` to the hard limit and returns that, if it is finite.
+    /// Raises the soft `RLIMIT_RTTIME` to the hard limit and returns that, if it is finite and
+    /// this thread runs in real time.
     pub fn relax_rt_limit() -> Option<Duration> {
+        // SAFETY: only asks about the calling thread.
+        let policy = unsafe { libc::sched_getscheduler(0) } & !libc::SCHED_RESET_ON_FORK;
+        if !matches!(policy, libc::SCHED_FIFO | libc::SCHED_RR) {
+            return None;
+        }
         let mut limit = libc::rlimit {
             rlim_cur: 0,
             rlim_max: 0,
@@ -119,5 +128,29 @@ mod os {
 
     pub fn voluntary_switches() -> u64 {
         0
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_ordinary_thread_plays_on_under_a_limit_of_zero() {
+        let none = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        // SAFETY: `none` is a valid rlimit; no thread of this process runs in real time.
+        assert_eq!(
+            unsafe { libc::setrlimit(libc::RLIMIT_RTTIME, &none) },
+            0,
+            "the limit was not set"
+        );
+        let mut guard = RtGuard::default();
+        for _ in 0..100 {
+            assert!(guard.begin(), "a callback was silenced");
+            guard.end();
+        }
     }
 }

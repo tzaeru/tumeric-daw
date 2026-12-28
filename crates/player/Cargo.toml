@@ -24,6 +24,9 @@ serde.workspace = true
 serde_json.workspace = true
 png = "0.18"
 
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 egui_kittest = "0.35"
 hound.workspace = true

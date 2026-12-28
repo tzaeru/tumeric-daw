@@ -2,26 +2,21 @@
 //! song goes, and exports write their loops and stop when cancelled.
 
 use crate::common::*;
-use eframe::egui::{Key, Modifiers};
+use eframe::egui::{Key, Modifiers, vec2};
 use egui_kittest::kittest::Queryable;
 use engine::offline::{LoopExport, RenderProgress};
 use export_file::GodotLoop;
 use player::edit::{notes, tracks};
 use player::export::{ExportFormat, ExportSettings, WavFormat, export};
-use player::views;
+use player::views::{self, BottomTab};
 use song::{Note, Song};
 use std::sync::Arc;
 
 const RATE: u32 = 48_000;
 const SCALE: [u8; 8] = [60, 62, 64, 65, 67, 69, 71, 72];
 
-#[test]
-fn showing_a_song_never_changes_it() {
-    // Values a song may hold that the fields' own ranges do not reach.
-    let mut song = sine_song();
-    song.bpm = 500.0;
-    song.beats_per_bar = 32;
-    let signal = song::TestSignal {
+fn sweep() -> song::TestSignal {
+    song::TestSignal {
         kind: song::SignalKind::Sweep {
             start_hz: 0.5,
             end_hz: 30_000.0,
@@ -29,8 +24,16 @@ fn showing_a_song_never_changes_it() {
         },
         amplitude: 2.0,
         gate: song::SignalGate::Always,
-    };
-    let track = tracks::add_signal_track(&mut song, signal);
+    }
+}
+
+#[test]
+fn showing_a_song_never_changes_it() {
+    // Values a song may hold that the fields' own ranges do not reach.
+    let mut song = sine_song();
+    song.bpm = 500.0;
+    song.beats_per_bar = 32;
+    let track = tracks::add_signal_track(&mut song, sweep());
     let bar = song.timing().ticks_per_bar();
     let pattern = song.track(track).unwrap().patterns[0].id;
     song.track_mut(track).unwrap().patterns[0].length = 300 * bar;
@@ -50,6 +53,31 @@ fn showing_a_song_never_changes_it() {
     assert_eq!(studio.song(), &before);
     assert!(!studio.session.is_dirty());
     assert!(!studio.session.can_undo());
+}
+
+/// However little room is left, down to none, every view draws its song.
+#[test]
+fn a_song_shows_in_a_window_of_any_size() {
+    let mut song = scale_song();
+    for _ in 0..12 {
+        tracks::add_signal_track(&mut song, sweep());
+    }
+    let before = song.clone();
+    for tab in [BottomTab::Pattern, BottomTab::Wiring, BottomTab::Bench] {
+        let mut harness = harness(song.clone(), window);
+        harness.state_mut().studio.views.bottom = tab;
+        for zoom in [1.0, 2.0] {
+            harness.ctx.set_zoom_factor(zoom);
+            for (width, height) in (0..=20).flat_map(|i| {
+                let height = 1000.0 - 50.0 * i as f32;
+                [(1600.0, height), (300.0, height)]
+            }) {
+                harness.set_size(vec2(width, height));
+                harness.run_steps(2);
+            }
+        }
+        assert_eq!(harness.state().studio.song(), &before);
+    }
 }
 
 #[test]

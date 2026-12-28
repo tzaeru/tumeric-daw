@@ -193,16 +193,21 @@ impl GlContext {
 
             // Now that we have a matching framebuffer config, we need to know which visual matches
             // thsi config so the window is compatible with the OpenGL context we're about to create
-            let fb_config = *fb_config;
+            // Patched for Tumeric DAW: the list is the caller's to free, as is the visual below.
+            // The configurations in it belong to the display.
+            let list = fb_config;
+            let fb_config = *list;
+            xlib::XFree(list.cast());
             let visual = glx::glXGetVisualFromFBConfig(display, fb_config);
             if visual.is_null() {
                 return Err(GlError::CreationFailed(CreationFailedError::NoVisual));
             }
 
-            Ok((
-                FbConfig { fb_config, gl_config: config },
-                WindowConfig { depth: (*visual).depth as u8, visual: (*visual).visualid as u32 },
-            ))
+            let window_config =
+                WindowConfig { depth: (*visual).depth as u8, visual: (*visual).visualid as u32 };
+            xlib::XFree(visual.cast());
+
+            Ok((FbConfig { fb_config, gl_config: config }, window_config))
         })
     }
 

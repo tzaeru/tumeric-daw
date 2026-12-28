@@ -73,6 +73,7 @@ pub fn create(params: Arc&lt;MyParams&gt;) -&gt; Option&lt;Box&lt;dyn Editor&gt;
 <ul>
   <li>The choice is remembered in <code>tumeric-daw/editor-sizes</code> in the config folder (<code>$XDG_CONFIG_HOME</code>, <code>~/.config</code> or <code>%APPDATA%</code>), a line per plugin, so it holds in every song and host. It belongs to the screen, so it is not part of the plugin's state. <em>Use for all</em> replaces the lines with one for every plugin.</li>
   <li>The menu's percentage is egui's zoom factor. <code>vendor/egui-baseview</code> carries a small patch that makes the window follow it.</li>
+  <li>A second patch there leaves a still editor alone: a window is painted only when its picture changed, and one that has not changed for 0.3&nbsp;s looks for changes ten times a second, until one shows or the mouse or a key reaches it. An open editor with nothing moving costs a few percent of a processor core; drawn anew every frame, as nih-plug asks for, Tumeric FM's cost 75%.</li>
   <li><code>EditorSize</code> keeps the <code>EguiState</code> at the zoomed size, which nih-plug reports to the host. The remembered size is read when the host asks for the size of a closed editor.</li>
   <li>A change while the editor is open asks the host for the new window size first. A host may refuse (Music Maker does when the editor would not fit the screen): then nothing changes and the header says so for a few seconds.</li>
 </ul>

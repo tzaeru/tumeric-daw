@@ -35,7 +35,20 @@ struct Cli {
     examples: PathBuf,
 }
 
+/// Gives every large buffer a mapping of its own, which goes back to the system when freed.
+///
+/// glibc starts out so but stops once a large one was freed. The delay lines of plugins that
+/// come and go then share its heap, which never shrinks again: opening a few songs in turn
+/// held on to over twice the memory they use.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn return_large_buffers() {
+    // SAFETY: sets a number in the allocator, before there are other threads.
+    unsafe { libc::mallopt(libc::M_MMAP_THRESHOLD, 256 * 1024) };
+}
+
 fn main() -> anyhow::Result<()> {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    return_large_buffers();
     let cli = Cli::parse();
     player::run(player::Options {
         song: cli.song,
