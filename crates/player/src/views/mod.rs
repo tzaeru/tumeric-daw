@@ -10,6 +10,7 @@ pub mod import;
 pub mod piano_roll;
 pub mod plugin_panel;
 pub mod propose;
+pub mod review;
 pub mod sidechain;
 pub mod signal;
 pub mod tempo_strip;
@@ -32,6 +33,19 @@ pub enum BottomTab {
     #[default]
     Pattern,
     Bench,
+}
+
+/// The parts of the window, for pointing at one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Area {
+    Menu,
+    Transport,
+    Tracks,
+    Arrangement,
+    /// The lower half: the pattern editor, or whatever its tab shows.
+    Editor,
+    /// The selected plugin's parameters.
+    Plugin,
 }
 
 /// Which editor the last click went to, for keys like Delete.
@@ -67,6 +81,8 @@ pub struct ViewStates {
     /// The timelines follow the playhead while the song plays.
     pub follow: bool,
     pub show_import_report: bool,
+    /// Where each part of the window was last drawn.
+    pub areas: Vec<(Area, Rect)>,
 }
 
 /// Whether the keys belong to something else: a text field has the keyboard, or a dialog is

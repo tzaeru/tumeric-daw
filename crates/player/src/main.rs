@@ -27,6 +27,12 @@ struct Cli {
     /// Drive the window from a script of clicks, keys and waits (for automated runs).
     #[arg(long, value_name = "FILE")]
     script: Option<PathBuf>,
+    /// Walk through the interface step by step, keeping your notes in this folder.
+    #[arg(long, value_name = "DIR")]
+    ui_review: Option<PathBuf>,
+    /// The folder of example songs that the walk opens copies of.
+    #[arg(long, value_name = "DIR", default_value = "examples")]
+    examples: PathBuf,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -38,5 +44,9 @@ fn main() -> anyhow::Result<()> {
         master_db: cli.master_db,
         empty: cli.empty,
         script: cli.script,
+        review: cli.ui_review.map(|notes| player::review::Folders {
+            examples: cli.examples,
+            notes,
+        }),
     })
 }

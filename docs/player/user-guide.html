@@ -66,7 +66,10 @@
 <h2 id="starting">Starting</h2>
 
 <pre><code>just run [song.ron]                      # bundles every plugin, then starts
-cargo run -p player --release [song.ron] # without bundling</code></pre>
+cargo run -p player --release [song.ron] # without bundling
+just ui-analysis                         # a guided walk that takes your notes</code></pre>
+
+<p><code>just ui-analysis</code> goes through the window step by step beside a small notes window: each step opens an example, shows where to look, suggests things to try and asks how it went. Skip what you have nothing to say about, and close it whenever you like; it goes on from there next time. The notes end up in <code>ui-notes/round-1/notes.md</code>, ready to hand to Claude Code.</p>
 
 <div class="table-wrap"><table>
   <tbody>

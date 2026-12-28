@@ -7,3 +7,4 @@
 **/*.rs.bk
 rustc-ice-*.txt
 /tumeric-daw.env
+/ui-notes/

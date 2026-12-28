@@ -23,6 +23,7 @@ pub mod playback;
 pub mod propose;
 pub mod recent;
 pub mod record;
+pub mod review;
 pub mod session;
 pub mod states;
 pub mod studio;
@@ -45,6 +46,8 @@ pub struct Options {
     pub empty: bool,
     /// Scripted input for automated runs (see [`automation`]).
     pub script: Option<PathBuf>,
+    /// Walk through the interface and take notes (see [`review`]).
+    pub review: Option<review::Folders>,
 }
 
 /// Opens the window and runs until it closes.
@@ -111,6 +114,9 @@ pub fn run(options: Options) -> Result<()> {
         None => None,
     };
 
+    let review = options.review.as_ref().map(review::Review::open);
+    let review = review.transpose()?;
+
     let native = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Music Maker")
@@ -123,7 +129,7 @@ pub fn run(options: Options) -> Result<()> {
         "Music Maker",
         native,
         Box::new(move |cc| {
-            let app = app::PlayerApp::new(studio, audio, gain, script, &cc.egui_ctx);
+            let app = app::PlayerApp::new(studio, audio, gain, script, review, &cc.egui_ctx);
             Ok(Box::new(app))
         }),
     )

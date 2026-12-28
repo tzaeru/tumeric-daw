@@ -62,6 +62,10 @@ test:
 run *args: bundle
     cargo run -p player --profile {{profile}} -- "$@"
 
+# Walk through Music Maker's interface step by step and note what you think, into ui-notes/
+ui-analysis *args: bundle
+    cargo run -p player --profile {{profile}} -- --ui-review ui-notes --examples examples "$@"
+
 # Render a song to WAV: just render song.ron out.wav
 render song output: bundle
     cargo run -p render --profile {{profile}} -- render --plugin-path target/bundled -o "$2" "$1"

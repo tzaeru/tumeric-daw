@@ -6,8 +6,9 @@ use crate::config::InterfaceSize;
 use crate::keys::qwerty_note;
 use crate::midi::{MidiInput, MidiNote};
 use crate::playback::PlayMode;
+use crate::review::Review;
 use crate::studio::{LogLevel, NoteSource, Studio};
-use crate::views::{self, BottomTab, Focus};
+use crate::views::{self, Area, BottomTab, Focus};
 use audio_out::{AudioOutput, AudioState, MasterGain};
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use std::time::{Duration, Instant};
@@ -25,16 +26,19 @@ pub struct PlayerApp {
     script: Option<Runner>,
     /// Not in scripted runs, which keep to the usual size.
     size: Option<InterfaceSize>,
+    review: Option<Review>,
     shut_down: bool,
 }
 
 impl PlayerApp {
-    /// `script`, if any, plays its input into the window, for automated runs.
+    /// `script`, if any, plays its input into the window, for automated runs; `review` walks
+    /// through the interface.
     pub fn new(
         studio: Studio,
         audio: AudioOutput,
         gain: MasterGain,
         script: Option<Runner>,
+        review: Option<Review>,
         ctx: &egui::Context,
     ) -> Self {
         let size = match script {
@@ -53,8 +57,13 @@ impl PlayerApp {
             title: String::new(),
             script,
             size,
+            review,
             shut_down: false,
         };
+        if let Some(review) = &mut app.review {
+            let started = review.go_to(review.index(), &mut app.studio);
+            app.studio.log.failed(started);
+        }
         app.connect_midi(ctx);
         app
     }
@@ -381,16 +390,20 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
         midi,
     };
     views::effect_moves::escape(ui.ctx(), studio);
-    egui::Panel::top("menu").show(ui, |ui| {
+    let mut areas = std::mem::take(&mut studio.views.areas);
+    areas.clear();
+    let menu = egui::Panel::top("menu").show(ui, |ui| {
         views::transport::menu_bar(ui, studio, &devices);
     });
-    egui::Panel::top("transport").show(ui, |ui| {
+    areas.push((Area::Menu, menu.response.rect));
+    let transport = egui::Panel::top("transport").show(ui, |ui| {
         ui.add_space(2.0);
         views::transport::transport_bar(ui, studio);
         ui.add_space(2.0);
     });
+    areas.push((Area::Transport, transport.response.rect));
     egui::Panel::bottom("status").show(ui, |ui| status_bar(ui, studio, audio));
-    egui::Panel::left("tracks")
+    let tracks = egui::Panel::left("tracks")
         .resizable(true)
         .default_size(270.0)
         .size_range(220.0..=420.0)
@@ -399,11 +412,13 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
                 .id_salt("tracks-scroll")
                 .show(ui, |ui| views::tracks::show(ui, studio));
         });
-    egui::Panel::right("plugin")
+    areas.push((Area::Tracks, tracks.response.rect));
+    let plugin = egui::Panel::right("plugin")
         .resizable(true)
         .default_size(330.0)
         .size_range(260.0..=560.0)
         .show(ui, |ui| views::plugin_panel::show(ui, studio));
+    areas.push((Area::Plugin, plugin.response.rect));
     egui::CentralPanel::default().show(ui, |ui| {
         let mut arrangement = egui::Panel::top("arrangement")
             .resizable(true)
@@ -416,7 +431,9 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
             let most = (room * 0.6).min(room - EDITOR_ROOM).clamp(230.0, 600.0);
             arrangement = arrangement.exact_size(height.clamp(110.0, most));
         }
-        arrangement.show(ui, |ui| views::arrangement::show(ui, studio));
+        let shown = arrangement.show(ui, |ui| views::arrangement::show(ui, studio));
+        areas.push((Area::Arrangement, shown.response.rect));
+        areas.push((Area::Editor, ui.available_rect_before_wrap()));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let tab = &mut studio.views.bottom;
@@ -437,6 +454,7 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
             BottomTab::Bench => views::test_bench::show(ui, studio),
         }
     });
+    studio.views.areas = areas;
     // After every view has offered its drop targets.
     views::effect_moves::finish(ui.ctx(), studio);
     // Before the file chooser, so the Enter that picks a set does not also start its import.
@@ -489,6 +507,13 @@ impl eframe::App for PlayerApp {
             state: self.audio_state,
         };
         layout(ui, &mut self.studio, &audio, &self.midi_ports);
+
+        if let Some(review) = &mut self.review {
+            views::review::show(&ctx, review, &mut self.studio);
+            if review.closed {
+                self.review = None;
+            }
+        }
 
         // A gesture (one undo step) lasts while a mouse button is held.
         if !ctx.input(|i| i.pointer.any_down()) {

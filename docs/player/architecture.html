@@ -85,6 +85,8 @@
     <tr><td><code>propose</code></td><td>Asking Claude for a pattern (<a href="#propose">below</a>): <code>prompt</code> (the request), <code>answer</code> (the notes out of the reply), <code>assistant</code> (what runs the <code>claude</code> command), <code>Job</code> (a request on a background thread), <code>flow</code> (the studio's part)</td></tr>
     <tr><td><code>files</code></td><td>State of the built-in file chooser (files of one kind, or a folder)</td></tr>
     <tr><td><code>midi</code></td><td>midir input on every port, drained by the GUI thread</td></tr>
+    <tr><td><code>config</code></td><td>Where small settings are kept (<code>$XDG_CONFIG_HOME/tumeric-daw</code>), and the interface size, restored at the start and written when it changes; scripted runs leave it alone</td></tr>
+    <tr><td><code>review</code></td><td>The walk through the interface (<a href="#ui-review">below</a>)</td></tr>
     <tr><td><code>automation</code></td><td>Scripted input for automated runs (<a href="#scripted-runs">below</a>)</td></tr>
     <tr><td><code>studio</code></td><td><code>Studio</code>: the session, engine handle, catalog, selection (a track, or the master bus), live notes, meters, bench, log, clipboards and view states; everything the views touch</td></tr>
     <tr><td><code>views</code></td><td>One module per view: <code>transport</code> (menus, transport), <code>tracks</code>, <code>arrangement</code>, <code>tempo_strip</code>, <code>piano_roll</code>, <code>automation</code>, <code>plugin_panel</code>, <code>test_bench</code>, <code>signal</code>, <code>help</code> (the keys and mouse window), <code>files</code> (dialogs and questions), <code>import</code>, <code>propose</code> (the Propose dialog), <code>effect_moves</code> (dragging effects between chains), <code>sidechain</code> (the sidechain picker and a track's listeners)</td></tr>
@@ -367,6 +369,12 @@ state                   # prints a one-line summary of song, meters, selection a
 quit</code></pre>
 
 <p>Real input is suppressed while a script runs, and <code>MUSIC_MAKER_TRACE=1</code> logs each step with its frame number. Plugin editors (baseview) do accept core events sent with <code>XSendEvent</code>. Screenshots with plugin windows in them are taken this way; the others are drawn offscreen (see the note at the top of the user guide's source).</p>
+
+<h2 id="ui-review">The walk through the interface</h2>
+
+<p><code>just ui-analysis</code> starts Music Maker with <code>--ui-review ui-notes</code>: a second window (an immediate egui viewport, or a window inside the main one) goes through the steps of <code>review::steps</code>. A step opens an example from <code>--examples</code> as a copy without a file (<code>Session::scratch</code>: such a copy has nothing to lose until it is saved, so no question stands in the way of the next step), selects what it is about, outlines a part of the window (<code>ViewStates::areas</code>, filled in by <code>app::layout</code>), says what to try and asks questions. A song of the user's own with unsaved changes is left open until they agree.</p>
+
+<p><code>review::notes</code> writes every change at once to <code>ui-notes/round-N/</code>: <code>notes.md</code> to read and hand on, <code>answers.json</code> to go on from at the next start, and pictures of the main window (egui's own screenshot). Finishing the last step ends the round; the next start begins another. <code>ui-notes/</code> is not in the repository.</p>
 
 <h2 id="tests">Tests</h2>
 

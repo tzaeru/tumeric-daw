@@ -3863,8 +3863,10 @@ dependencies = [
  "host",
  "hound",
  "midir",
+ "png",
  "realfft",
  "sampler-core",
+ "serde",
  "serde_json",
  "song",
 ]

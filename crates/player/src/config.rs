@@ -3,7 +3,7 @@
 
 use eframe::egui;
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The interface sizes the View menu offers, in percent of the screen's own scale.
 pub const INTERFACE_SIZES: [u32; 8] = [75, 90, 100, 110, 125, 150, 175, 200];
@@ -18,6 +18,18 @@ pub fn file(name: &str) -> Option<PathBuf> {
         .or_else(|| var("HOME").map(home))
         .or_else(|| var("APPDATA").map(PathBuf::from))?;
     Some(config.join("tumeric-daw").join(name))
+}
+
+/// Writes `bytes` to `path` through a temporary file beside it, making the folder if need be,
+/// so that a program killed meanwhile leaves the old file or the new one.
+pub fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let mut part = path.as_os_str().to_owned();
+    part.push(".part");
+    std::fs::write(&part, bytes)?;
+    std::fs::rename(&part, path)
 }
 
 /// Keeps the interface's size, however it is changed: egui itself takes Ctrl with + and -.
@@ -45,9 +57,6 @@ impl InterfaceSize {
             return;
         }
         self.zoom = zoom;
-        if let Some(folder) = self.file.parent() {
-            let _ = std::fs::create_dir_all(folder);
-        }
-        let _ = std::fs::write(&self.file, format!("{:.0}\n", zoom * 100.0));
+        let _ = replace(&self.file, format!("{:.0}\n", zoom * 100.0).as_bytes());
     }
 }

@@ -26,6 +26,9 @@ pub struct Session {
     quiet_changes: u64,
     /// The song's last export changed since saving (it is no undo step).
     export_dirty: bool,
+    /// A copy to try things on (the examples of the walk through the interface): until it is
+    /// saved as a song of its own, nothing is lost when it goes.
+    pub scratch: bool,
 }
 
 struct Gesture {
@@ -62,6 +65,7 @@ impl Session {
             plugins_dirty: false,
             quiet_changes: 0,
             export_dirty: false,
+            scratch: false,
         }
     }
 
@@ -75,6 +79,9 @@ impl Session {
     }
 
     pub fn is_dirty(&self) -> bool {
+        if self.scratch && self.path.is_none() {
+            return false;
+        }
         self.plugins_dirty || self.export_dirty || self.saved_revision != Some(self.revision)
     }
 
