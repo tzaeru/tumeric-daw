@@ -31,6 +31,18 @@ pub(crate) struct Connection {
     main_thread: MainThreadMarker,
 }
 
+impl Connection {
+    /// Cocoa sizes are in points, which the system scales itself.
+    pub fn scale(&self) -> Option<f64> {
+        None
+    }
+
+    /// Not needed: Cocoa keeps windows on the screen.
+    pub fn monitor(&self) -> Option<(u32, u32)> {
+        None
+    }
+}
+
 impl ParentWindow {
     pub const API: GuiApiType<'static> = GuiApiType::COCOA;
 

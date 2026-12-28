@@ -272,6 +272,8 @@
 
 <p><code>open_gui</code> makes the parent window with the platform's own API, so it does not depend on the application's toolkit: <code>host::window</code> has one <code>ParentWindow</code> per platform (<code>x11.rs</code>, <code>win32.rs</code>, <code>cocoa.rs</code>) with the same few functions, and the editor is asked for that platform's CLAP window type. The Win32 and Cocoa windows belong to the thread that opens them. Music Maker's event loop serves them; in a program without one (<code>mm-render gui</code>) <code>poll</code> dispatches their messages itself. Only the X11 code has been run.</p>
 
+<p id="editor-scale">Between creating an editor and asking for its size, <code>open_gui</code> passes on the desktop's scale (CLAP's <code>set_scale</code>), without which nih-plug editors draw at 96&nbsp;dpi, tiny on a 4K screen. On X11 the scale is the <code>Xft.dpi</code> resource over 96, which desktops set for X11 programs on Wayland too; on Windows it is the system's DPI over 96; on macOS sizes are in points and the system scales them. An editor that would then be larger than the largest monitor gets a smaller scale that fits. While it is open, a request for a size larger than the monitor is refused.</p>
+
 <p><code>close_gui</code> destroys the plugin's GUI, then waits (at most a second, polling the X11 window tree) until the editor's own window has left the parent before destroying the parent. baseview editors close on their own thread some time after being told to, tearing down their GL context first; destroying the parent at once pulls the window from under that context (<code>GLXBadDrawable</code> on quit).</p>
 
 <h2 id="driving">Driving the engine</h2>

@@ -21,6 +21,8 @@ const MIN_LIST_WIDTH: f32 = 90.0;
 /// The preset bar and what it browses. Keep one as the editor's state, created with the
 /// plugin, and draw it with [`ui`](Self::ui) inside a horizontal layout.
 pub struct PresetBar {
+    /// The plugin's folder name (see [`Library::plugin`]).
+    plugin: &'static str,
     factory: Vec<Preset>,
     user: Vec<UserPreset>,
     dir: Option<PathBuf>,
@@ -51,6 +53,7 @@ impl PresetBar {
     /// The library's factory presets and the user presets in `dir`.
     pub fn with_dir(library: &Library, dir: Option<PathBuf>) -> Self {
         let mut bar = Self {
+            plugin: library.plugin,
             factory: library.factory_presets(),
             user: Vec::new(),
             dir,
@@ -66,6 +69,10 @@ impl PresetBar {
     pub fn list_width(mut self, width: f32) -> Self {
         self.list_width = width;
         self
+    }
+
+    pub(crate) fn plugin(&self) -> &'static str {
+        self.plugin
     }
 
     /// Rereads the user folder. Editors do this every time they open.

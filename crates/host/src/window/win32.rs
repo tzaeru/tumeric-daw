@@ -13,13 +13,15 @@ use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{BLACK_BRUSH, GetStockObject};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
-    DispatchMessageW, GW_CHILD, GWLP_USERDATA, GetWindow, GetWindowLongPtrW, IDC_ARROW,
-    LoadCursorW, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SIZE_MINIMIZED, SW_SHOWNORMAL,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow,
-    TranslateMessage, WINDOW_STYLE, WM_CLOSE, WM_SIZE, WNDCLASSW, WS_CAPTION, WS_CLIPCHILDREN,
-    WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_THICKFRAME,
+    DispatchMessageW, GW_CHILD, GWLP_USERDATA, GetSystemMetrics, GetWindow, GetWindowLongPtrW,
+    IDC_ARROW, LoadCursorW, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SIZE_MINIMIZED,
+    SM_CXSCREEN, SM_CYSCREEN, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, WINDOW_STYLE, WM_CLOSE, WM_SIZE,
+    WNDCLASSW, WS_CAPTION, WS_CLIPCHILDREN, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_OVERLAPPED,
+    WS_SYSMENU, WS_THICKFRAME,
 };
 
 use super::WindowEvent;
@@ -37,6 +39,22 @@ pub(crate) struct ParentWindow {
 
 /// Nothing to prepare on Windows.
 pub(crate) struct Connection;
+
+impl Connection {
+    /// The main monitor's scale. 1 for a program that leaves scaling to Windows.
+    pub fn scale(&self) -> Option<f64> {
+        // SAFETY: takes no arguments and only reads a setting.
+        Some(f64::from(unsafe { GetDpiForSystem() }) / 96.0)
+    }
+
+    /// The main monitor's size in pixels.
+    pub fn monitor(&self) -> Option<(u32, u32)> {
+        // SAFETY: only reads settings.
+        let (width, height) =
+            unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        (width > 0 && height > 0).then_some((width as u32, height as u32))
+    }
+}
 
 impl ParentWindow {
     pub const API: GuiApiType<'static> = GuiApiType::WIN32;

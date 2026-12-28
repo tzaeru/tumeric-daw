@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use nih_plug::prelude::{BoolParam, Editor, Param, ParamPtr, ParamSetter};
 use nih_plug_egui::EguiState;
-use plugin_ui::egui::{self, Align, Layout, Response, RichText, TextStyle, Ui, vec2};
+use plugin_ui::egui::{self, Align, Layout, Response, RichText, TextStyle, Ui, UiBuilder, vec2};
 use plugin_ui::theme::{DIMMED_OPACITY, palette};
 use plugin_ui::{Drawn, Knob, PresetBar, Selector, Toggle};
 
@@ -181,7 +181,15 @@ pub fn draw_with<E: Effect>(
     let mut bound = Vec::new();
     let rect = egui::CentralPanel::default()
         .show(ctx, |ui| {
+            let line = ui.available_rect_before_wrap();
             let title = ui.label(RichText::new(E::NAME).heading().color(palette::TITLE));
+            // Beside the title without taking part in the layout.
+            let line = line.with_max_y(title.rect.bottom());
+            let right = Layout::right_to_left(Align::Center);
+            plugin_ui::size::menu(
+                &mut ui.new_child(UiBuilder::new().max_rect(line).layout(right)),
+                setter,
+            );
             let presets = ui.horizontal(|ui| bar.ui(ui, params, setter)).response;
             let top_height = if sections.iter().any(|s| !s.top.is_empty()) {
                 top_line_height(ui)

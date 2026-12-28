@@ -456,6 +456,14 @@ impl PluginInstance {
             let connection = ParentWindow::connect()?;
             gui.create(&handle, embedded)
                 .map_err(|e| anyhow!("editor creation failed: {e}"))?;
+            let monitor = connection.monitor();
+            if let Some(scale) = connection.scale() {
+                scale_editor(scale, monitor, |scale| {
+                    // Plugins that scale themselves, or not at all, refuse.
+                    gui.set_scale(&handle, scale).ok()?;
+                    gui.get_size(&handle)
+                });
+            }
             let size = gui.get_size(&handle).unwrap_or(GuiSize {
                 width: 640,
                 height: 480,
@@ -480,6 +488,11 @@ impl PluginInstance {
                 window: Some(window),
                 resizable,
             });
+            if let Some((width, height)) = monitor {
+                let limit = GuiSize { width, height }.pack_to_u64();
+                self.instance
+                    .access_shared_handler(|s| s.gui_limit.store(limit, Ordering::Release));
+            }
         } else if gui.is_api_supported(&handle, floating) {
             gui.create(&handle, floating)
                 .map_err(|e| anyhow!("editor creation failed: {e}"))?;
@@ -709,6 +722,28 @@ impl PluginInstance {
             }
         }
         ports
+    }
+}
+
+/// The part of the monitor's height an editor may take: the rest is for its title bar and the
+/// desktop's panel.
+const EDITOR_HEIGHT_SHARE: f64 = 0.94;
+
+/// Draws an editor at the desktop's `scale`, or smaller if it would not fit the monitor. `set`
+/// tries a scale and returns the editor's size at it, or `None` if the plugin refuses.
+fn scale_editor(
+    scale: f64,
+    monitor: Option<(u32, u32)>,
+    mut set: impl FnMut(f64) -> Option<GuiSize>,
+) {
+    let scale = scale.clamp(0.5, 8.0);
+    let (Some(size), Some((width, height))) = (set(scale), monitor) else {
+        return;
+    };
+    let fit = (f64::from(width) / f64::from(size.width.max(1)))
+        .min(f64::from(height) * EDITOR_HEIGHT_SHARE / f64::from(size.height.max(1)));
+    if fit < 1.0 {
+        set((scale * fit).max(0.5));
     }
 }
 

@@ -1,7 +1,7 @@
 //! Shared egui widgets and theme for the Tumeric plugin editors, and presets: their
 //! format and files ([`presets`]) and the editor's [`PresetBar`]. Also the glue every plugin
-//! repeats: the editor window ([`editor`]), grids of compact knobs ([`controls`]) and note
-//! events in `process` ([`events`]).
+//! repeats: the editor window ([`editor`]) and its size ([`size`]), grids of compact knobs
+//! ([`controls`]) and note events in `process` ([`events`]).
 //!
 //! Every widget is bound to a nih-plug parameter through a [`ParamSetter`] and brackets its
 //! changes in begin/end gestures so hosts record automation. See `docs/plugin-ui.html`.
@@ -32,6 +32,7 @@ mod preset_bar;
 pub mod presets;
 mod section;
 mod selector;
+pub mod size;
 pub mod testing;
 pub mod theme;
 mod toggle;

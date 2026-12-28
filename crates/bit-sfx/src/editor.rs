@@ -3,7 +3,7 @@ use std::sync::Arc;
 use nih_plug::prelude::{Editor, ParamSetter};
 use plugin_ui::egui::{self, Align, Layout, RichText, Ui, vec2};
 use plugin_ui::theme::{SPACING, palette};
-use plugin_ui::{Knob, PresetBar, Section, Selector, editor};
+use plugin_ui::{Knob, PresetBar, Section, Selector, editor, size};
 
 use crate::params::BitSfxParams;
 use crate::presets::LIBRARY;
@@ -112,8 +112,8 @@ const RATE_HINT: &str = "New samples per second; each one is held until the next
 const MODE_HINT: &str = "Peak-keep keeps each window's loudest sample and flattens the rest.\n\
                          Hold samples and holds, like a lower sample rate.";
 
-/// The title and the preset bar, with the latency on the right. The latency goes in first, so
-/// the bar (and Save As's name field) keeps clear of it.
+/// The title and the preset bar, with the latency and the size menu on the right. They go in
+/// first, so the bar (and Save As's name field) keeps clear of it.
 fn header(
     ui: &mut Ui,
     params: &BitSfxParams,
@@ -122,6 +122,7 @@ fn header(
 ) -> egui::Rect {
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            size::menu(ui, setter);
             let latency = format!("latency {} samples", bit_core::LATENCY);
             ui.label(RichText::new(latency).small().color(palette::TEXT_DIM));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {

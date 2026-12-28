@@ -578,7 +578,7 @@ cargo run -p player --release [song.ron] # without bundling</code></pre>
   <li>Automation leaves its last value in the plugin, and saving stores that value as the parameter's setting.</li>
   <li><a href="#master">Master effects</a> cannot be automated, and the effect bench measures tracks, not the master bus.</li>
   <li>A plugin editor left open while <a href="#moving-effects">its effect moves</a> keeps the window title it opened with.</li>
-  <li>Plugin editors open as separate windows: on Linux X11 ones (on XWayland under Wayland). Music Maker is made and tested on Linux; see <a href="../tools.html#platforms">Platforms</a> for Windows and macOS.</li>
+  <li>Plugin editors open as separate windows, at the desktop's scale: on Linux X11 ones (on XWayland under Wayland), which take the scale of the desktop, not of the monitor they are on. The Tumeric plugins have a size menu at their top right for the rest. Music Maker is made and tested on Linux; see <a href="../tools.html#platforms">Platforms</a> for Windows and macOS.</li>
   <li>A <a href="#propose">proposed pattern</a> is notes only: no automation or note lanes. While a request is out, the rest of the window waits behind its dialog.</li>
 </ul>
 

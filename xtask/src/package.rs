@@ -129,7 +129,11 @@ fn third_party_licences(metadata: &Value) -> Result<String> {
     let mut crates: Vec<String> = Vec::new();
     let mut texts: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for package in metadata["packages"].as_array().into_iter().flatten() {
-        let from_elsewhere = !package["source"].is_null() || package["name"] == "baseview";
+        // The patched copies in `vendor/` are path dependencies, but other people's.
+        let vendored = Path::new(text(package, "manifest_path")?)
+            .iter()
+            .any(|part| part == "vendor");
+        let from_elsewhere = !package["source"].is_null() || vendored;
         if !from_elsewhere || !used.contains(&package["id"].as_str().unwrap_or_default()) {
             continue;
         }

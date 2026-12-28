@@ -17,10 +17,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use nih_plug::prelude::{Editor, ParamSetter};
-use nih_plug_egui::{EguiState, create_egui_editor};
 use plugin_ui::egui::{self, RichText, Ui, vec2};
-use plugin_ui::theme::{self, SPACING, palette};
-use plugin_ui::{Knob, Section};
+use plugin_ui::theme::{SPACING, palette};
+use plugin_ui::{Knob, Section, size};
 use sampler_core::{Kit, LoadError, LoadedKit, Zone, read_kit_file, write_kit_file};
 use song::keys::KeyLayout;
 use song::note_name;
@@ -37,10 +36,6 @@ const LIST_WIDTH: f32 = 260.0;
 const KEYS_HEIGHT: f32 = 46.0;
 const OUTPUT_HEIGHT: f32 = 118.0;
 const AUDITION_VELOCITY: u8 = 100;
-
-pub fn default_state() -> Arc<EguiState> {
-    EguiState::from_size(SIZE.0, SIZE.1)
-}
 
 /// The editor's own state between frames.
 #[derive(Default)]
@@ -70,13 +65,11 @@ pub enum FileState {
 }
 
 pub fn create(params: Arc<SamplerParams>, shared: Arc<Shared>) -> Option<Box<dyn Editor>> {
-    create_egui_editor(
-        params.editor_state.clone(),
+    plugin_ui::editor::create_with(
+        params.editor_state.egui_state(),
+        "sampler",
         EditorState::default(),
-        |ctx, state| {
-            theme::apply(ctx);
-            state.key_layout = KeyLayout::load();
-        },
+        |_, state| state.key_layout = KeyLayout::load(),
         move |ctx, setter, state| {
             draw(ctx, &params, &shared, setter, state);
         },
@@ -111,6 +104,7 @@ pub fn draw(
                         .color(palette::TITLE),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    size::menu(ui, setter);
                     kit_buttons(ui, &kit, state);
                 });
             });

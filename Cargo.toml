@@ -89,3 +89,8 @@ incremental = true
 # See vendor/baseview/PATCHED.md.
 [patch."https://github.com/RustAudio/baseview.git"]
 baseview = { path = "vendor/baseview" }
+
+# egui-baseview at nih-plug's pinned revision, following egui's zoom factor: the editors' size menu
+# sets it. See vendor/egui-baseview/PATCHED.md.
+[patch."https://github.com/BillyDM/egui-baseview.git"]
+egui-baseview = { path = "vendor/egui-baseview" }

@@ -1,7 +1,7 @@
 use std::sync::{Arc, RwLock};
 
 use nih_plug::prelude::*;
-use nih_plug_egui::EguiState;
+use plugin_ui::EditorState;
 use sampler_core::Kit;
 
 use crate::editor;
@@ -11,7 +11,7 @@ use crate::editor;
 #[derive(Params)]
 pub struct SamplerParams {
     #[persist = "editor-state"]
-    pub editor_state: Arc<EguiState>,
+    pub editor_state: EditorState,
 
     /// Every zone and its settings. nih-plug stores it as the kit's JSON in a string.
     #[persist = "kit"]
@@ -28,7 +28,7 @@ pub struct SamplerParams {
 impl Default for SamplerParams {
     fn default() -> Self {
         Self {
-            editor_state: editor::default_state(),
+            editor_state: EditorState::new(editor::SIZE),
             kit: Arc::new(RwLock::new(Kit::default())),
             volume: FloatParam::new(
                 "Volume",

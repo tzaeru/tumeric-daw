@@ -10,10 +10,12 @@ use std::time::{Duration, Instant};
 use x11rb::connection::Connection as _;
 use x11rb::properties::WmSizeHints;
 use x11rb::protocol::Event;
+use x11rb::protocol::randr::ConnectionExt as _;
 use x11rb::protocol::xproto::{
     AtomEnum, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, EventMask, PropMode,
     WindowClass,
 };
+use x11rb::resource_manager::new_from_default;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
@@ -32,6 +34,27 @@ pub(crate) struct ParentWindow {
 pub(crate) struct Connection {
     conn: RustConnection,
     screen: usize,
+}
+
+impl Connection {
+    /// How much larger than at 96 dpi the desktop wants programs to draw, from `Xft.dpi`, where
+    /// desktops (KDE and GNOME on Wayland too) put it for X11 programs.
+    pub fn scale(&self) -> Option<f64> {
+        let resources = new_from_default(&self.conn).ok()?;
+        let dpi: f64 = resources.get_value("Xft.dpi", "").ok()??;
+        Some(dpi / 96.0)
+    }
+
+    /// The largest monitor's size in pixels: which one the window lands on is not known.
+    pub fn monitor(&self) -> Option<(u32, u32)> {
+        let root = self.conn.setup().roots[self.screen].root;
+        let monitors = self.conn.randr_get_monitors(root, true).ok()?;
+        let monitors = monitors.reply().ok()?.monitors;
+        let sizes = monitors
+            .iter()
+            .map(|monitor| (u32::from(monitor.width), u32::from(monitor.height)));
+        sizes.max_by_key(|(width, height)| width * height)
+    }
 }
 
 impl ParentWindow {

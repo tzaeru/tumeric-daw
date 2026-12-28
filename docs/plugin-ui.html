@@ -60,11 +60,22 @@ pub fn create(params: Arc&lt;MyParams&gt;) -&gt; Option&lt;Box&lt;dyn Editor&gt;
 
 <ul>
   <li><code>editor::create(state, bar, draw)</code> opens the editor with the <a href="#theme">theme</a> applied and the <a href="#preset-bar">preset bar</a> as its state, and rescans the bar's user folder every time the window opens, so presets saved elsewhere show up; <code>draw(ctx, setter, bar)</code> runs every frame.</li>
-  <li><code>EditorState</code> (<code>plugin_ui::EditorState</code>) is the window's state, for <code>#[persist = "editor-state"]</code> in the parameters: <code>EditorState::new(size)</code> in logical pixels, and <code>egui_state()</code> for <code>create</code>. The layouts have one fixed size, so a size a song saved is not restored.</li>
-  <li><code>editor::header(ui, title, flow, bar, params, setter)</code> draws the plugin's name, the preset bar and, on the right, <code>flow</code>, a short line on how its signal runs.</li>
+  <li><code>EditorState</code> (<code>plugin_ui::EditorState</code>) is the window's state, for <code>#[persist = "editor-state"]</code> in the parameters: <code>EditorState::new(size)</code> in logical pixels, and <code>egui_state()</code> for <code>create</code>. The layouts have one fixed size, so a size a song saved is not restored, and what is saved is the size at 100&nbsp;%.</li>
+  <li><code>editor::header(ui, title, flow, bar, params, setter)</code> draws the plugin's name, the preset bar and, on the right, <code>flow</code>, a short line on how its signal runs, and the <a href="#size">size menu</a>.</li>
 </ul>
 
-<p>Every synth uses all three. Bit SFX draws its own header, to keep its latency note in view, and Tumeric Effects' generic editor uses <code>editor::create</code> with a plain <code>EguiState</code> and its own title rows. Tumeric Sampler has its own window, header and <code>EguiState</code>: its title row carries the kit buttons instead of a preset bar, and it restores a saved size.</p>
+<p>Every synth uses all three. Bit SFX draws its own header, to keep its latency note in view, and Tumeric Effects' generic editor uses <code>editor::create</code> with a plain <code>EguiState</code> and its own title rows. Tumeric Sampler's title row carries the kit buttons instead of a preset bar, so it opens with <code>editor::create_with</code>, which takes any state in the bar's place.</p>
+
+<h3 id="size">The size menu</h3>
+
+<p>An editor's size on the screen has two parts. The <strong>host</strong> sets a scale for the screen (CLAP's <code>set_scale</code>); Music Maker passes on <a href="host-engine/architecture.html#editor-scale">the desktop's</a>. On top of it, the <strong>user</strong> picks 50–400&nbsp;% from the menu at the right end of the header (<code>size::menu(ui, setter)</code>), which helps in hosts that pass no scale on and on a second screen of another density.</p>
+
+<ul>
+  <li>The choice is remembered in <code>tumeric-daw/editor-sizes</code> in the config folder (<code>$XDG_CONFIG_HOME</code>, <code>~/.config</code> or <code>%APPDATA%</code>), a line per plugin, so it holds in every song and host. It belongs to the screen, so it is not part of the plugin's state. <em>Use for all</em> replaces the lines with one for every plugin.</li>
+  <li>The menu's percentage is egui's zoom factor. <code>vendor/egui-baseview</code> carries a small patch that makes the window follow it.</li>
+  <li><code>EditorSize</code> keeps the <code>EguiState</code> at the zoomed size, which nih-plug reports to the host. The remembered size is read when the host asks for the size of a closed editor.</li>
+  <li>A change while the editor is open asks the host for the new window size first. A host may refuse (Music Maker does when the editor would not fit the screen): then nothing changes and the header says so for a few seconds.</li>
+</ul>
 
 <h2 id="widgets">Widgets</h2>
 

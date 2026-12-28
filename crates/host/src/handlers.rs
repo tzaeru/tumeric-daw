@@ -60,14 +60,18 @@ pub struct Shared {
     pub gui_closed: AtomicBool,
     /// A requested editor size packed by `GuiSize::pack_to_u64`, or 0.
     pub gui_resize: AtomicU64,
+    /// The largest editor that fits the screen, packed the same way, or 0 when unknown.
+    pub gui_limit: AtomicU64,
     pub log: LogQueue,
 }
 
 impl Shared {
-    /// Forgets a previous editor's close and resize requests before a new editor opens.
+    /// Forgets a previous editor's close and resize requests and the screen it was on, before a
+    /// new editor opens.
     pub fn reset_gui(&self) {
         self.gui_closed.store(false, Ordering::Release);
         self.gui_resize.store(0, Ordering::Release);
+        self.gui_limit.store(0, Ordering::Release);
     }
 }
 
@@ -100,7 +104,15 @@ impl HostParamsImplShared for Shared {
 impl HostGuiImpl for Shared {
     fn resize_hints_changed(&self) {}
 
+    /// Refuses sizes larger than the screen: the editor then stays as it is.
     fn request_resize(&self, new_size: GuiSize) -> Result<(), HostError> {
+        let limit = self.gui_limit.load(Ordering::Acquire);
+        if limit != 0 {
+            let limit = GuiSize::unpack_from_u64(limit);
+            if new_size.width > limit.width || new_size.height > limit.height {
+                return Err(HostError::Message("the editor would not fit the screen"));
+            }
+        }
         self.gui_resize
             .store(new_size.pack_to_u64().max(1), Ordering::Release);
         Ok(())

@@ -43,6 +43,8 @@ pub mod palette {
 
 /// Gap between neighbouring widgets and sections, horizontally and vertically.
 pub const SPACING: f32 = 8.0;
+/// Between a button's edge and its text.
+pub const BUTTON_PADDING: egui::Vec2 = vec2(6.0, 3.0);
 
 /// Opacity of controls that currently do nothing, such as a switched-off section's.
 pub const DIMMED_OPACITY: f32 = 0.45;
@@ -52,7 +54,7 @@ pub fn apply(ctx: &egui::Context) {
     ctx.all_styles_mut(|style| {
         style.visuals = visuals();
         style.spacing.item_spacing = vec2(SPACING, SPACING);
-        style.spacing.button_padding = vec2(6.0, 3.0);
+        style.spacing.button_padding = BUTTON_PADDING;
         style.spacing.window_margin = egui::Margin::same(SPACING as i8);
         style.spacing.interact_size.y = 20.0;
         for (text_style, size) in [

@@ -12,7 +12,6 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 sampler-core.workspace = true
 nih_plug.workspace = true
-nih_plug_egui.workspace = true
 plugin-ui.workspace = true
 song.workspace = true
 

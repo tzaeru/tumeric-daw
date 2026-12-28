@@ -38,7 +38,7 @@ Each plugin is a plain-Rust DSP crate (`*-core`, testable without a host) and a 
 
 | Crate | Role |
 |---|---|
-| `plugin-ui` | Shared egui widgets and theme for the plugin editors, and the shared preset system: RON presets, user folders and the preset bar. Also the glue every plugin repeats: `EditorState`, the editor window and header, `Controls` knob grids, the envelope preview, value texts, `presets::Values`, and rendering between note events |
+| `plugin-ui` | Shared egui widgets and theme for the plugin editors, and the shared preset system: RON presets, user folders and the preset bar. Also the glue every plugin repeats: `EditorState`, the editor window and header, `Controls` knob grids, the editors' remembered size (`size`), the envelope preview, value texts, `presets::Values`, and rendering between note events |
 | `song` | Song, track, pattern and automation model; RON files; musical time; `keys`, the key layout Music Maker and the sampler share |
 | `host` | CLAP hosting through clack: load bundles, params, state, plugin GUIs. `window/` makes the editors' parent windows with each platform's own API (X11, Win32, Cocoa); `discovery` knows each platform's CLAP folders |
 | `engine` | Real-time playback: tracks, sequencer, live notes, test signals, and making up for plugin latency (tracks and sidechains kept in step). Driver-agnostic. Also offline rendering, WAV files, and song files (`engine::song_files`: loading, saving and resolving a song's paths) |
@@ -54,6 +54,7 @@ Each plugin is a plain-Rust DSP crate (`*-core`, testable without a host) and a 
 | `docs-gen` | Generates the charts and screenshots in `docs/img/` from the real DSP and editors |
 | `xtask` | nih-plug bundler, and `cargo xtask package`, which lays out a build to hand to others (programs, `plugins/`, manual, licence texts), and the plugins alone, in `target/package` |
 | `vendor/baseview` | nih-plug's pinned baseview with one fix (editors' GL contexts are destroyed on close), wired in by `[patch]`; see its `PATCHED.md` |
+| `vendor/egui-baseview` | nih-plug's pinned egui-baseview, patched to follow egui's zoom factor (the editors' size menu); see its `PATCHED.md` |
 
 ## Commands
 
@@ -69,7 +70,7 @@ Each plugin is a plain-Rust DSP crate (`*-core`, testable without a host) and a 
 
 ## Environment
 
-- nih-plug and clack are pinned git revisions. Do not bump them without reason. baseview (nih-plug's windowing) is patched in `vendor/baseview`; a nih-plug bump has to keep or drop that patch deliberately.
+- nih-plug and clack are pinned git revisions. Do not bump them without reason. baseview and egui-baseview (nih-plug's windowing) are patched in `vendor/`; a nih-plug bump has to keep or drop those patches deliberately.
 - Never make a plugin crate (cdylib) a build-dependency or a dependency of a tool: Cargo then builds it in two configurations that keep invalidating each other, and every `just run` rebuilds for a minute. Put shared code in a plain library crate (as `fm-params`).
 - `eframe` stays below 0.36 (see the workspace Cargo.toml).
 - Licences: the MP3 encoder is LAME, LGPL, linked statically through `audio-encode` into `music-maker` and `mm-render` (by way of `export-file`) and into some test binaries; not into the engine, `audio-out`, `mm-try`, `mm-import` or the plugins. The release builds therefore fall under LGPL's terms: the archive names LAME, carries its licence with every other dependency's (`THIRD-PARTY-LICENSES.txt`, written by `cargo xtask package`), and the public source is what lets someone relink. The releases never enable `vst3`. No permissive MP3 encoder matches LAME's quality. Vorbis (`vorbis_rs`, libvorbis/aoTuV, libogg) is BSD.
