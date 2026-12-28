@@ -2,7 +2,7 @@
 
 use crate::common::*;
 use engine::offline::OfflineSession;
-use host::fixture::{ECHO_ID, GAIN_ID};
+use host::fixture::{ECHO_ID, GAIN_ID, KEY_ID, LATE_ID};
 use song::*;
 
 /// Two tracks playing the same 440 Hz sine at 0.4 from the start, so their levels add up in
@@ -108,4 +108,44 @@ fn a_moved_effect_keeps_its_plugin_and_the_audio_follows_it() {
 
     let out = session.finish();
     assert!(analysis::all_finite(&out.left) && analysis::all_finite(&out.right));
+}
+
+/// After a silence long enough for every plugin to rest, a note sounds exactly as it did the
+/// first time: through a late plugin, into an echo's tail, and onto another track's sidechain.
+#[test]
+fn plugins_with_nothing_to_do_rest_and_wake_in_time() {
+    let notes = vec![note(0, 24, 69), note(4 * 384, 24, 69)];
+    let mut track = with_pattern(instrument_track(1, 1), 8 * 384, notes);
+    let late = PluginSlot {
+        state: Some(state_with(LATE_ID, "Delay", 1_000.0)),
+        ..PluginSlot::new(SlotId(2), LATE_ID)
+    };
+    track.effects = vec![late, PluginSlot::new(SlotId(3), ECHO_ID)];
+    // Lets its input through as the first track sounds.
+    let keyed = PluginSlot {
+        sidechain: Some(Sidechain::new(TrackId(1))),
+        ..PluginSlot::new(SlotId(4), KEY_ID)
+    };
+    let mut listener = Track::new(TrackId(2), "Listener", Source::None);
+    listener.effects = vec![keyed];
+    let song = song_with(vec![track, listener], 0);
+
+    let mut session = session();
+    assert!(session.handle().sync(&song).unwrap().errors.is_empty());
+    session.handle().play().unwrap();
+    // Four bars at 120 BPM: the second note comes 8 s after the first.
+    let apart = 8 * RATE as usize;
+    session.render(apart);
+    let rested = session.handle().rested_blocks();
+    assert!(rested > 1_000, "only {rested} blocks of rest");
+    session.render(2 * RATE as usize);
+
+    let output = &session.output().left;
+    let (first, second) = (&output[..2 * RATE as usize], &output[apart..]);
+    assert!(peak(first) > 0.1);
+    let differing = first
+        .iter()
+        .zip(second)
+        .position(|(a, b)| (a - b).abs() > 1e-4);
+    assert_eq!(differing, None, "the second note differs from there on");
 }

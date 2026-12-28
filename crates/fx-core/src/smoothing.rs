@@ -1,6 +1,7 @@
 //! Parameter smoothing: a linear glide to each new target over a fixed time, so knob moves and
 //! automation never step the signal.
 
+use crate::gain::db_to_gain;
 use crate::tempo::ms_to_samples;
 
 /// Glide time for most parameters.
@@ -87,6 +88,45 @@ impl Smoother {
 
     pub fn is_moving(&self) -> bool {
         self.remaining > 0
+    }
+}
+
+/// A level in decibels that glides like a [`Smoother`], read as a gain. The gain is only worked
+/// out again when the level has moved: a power per sample costs more than most of what an
+/// effect does with it.
+#[derive(Clone, Copy, Debug)]
+pub struct GainSmoother {
+    db: Smoother,
+    /// The level `gain` is of.
+    at: f32,
+    gain: f32,
+}
+
+impl GainSmoother {
+    /// Starts settled at `db`.
+    pub fn new(db: f32, sample_rate: f32) -> Self {
+        Self {
+            db: Smoother::new(db, sample_rate),
+            at: db,
+            gain: db_to_gain(db),
+        }
+    }
+
+    /// Glides to `db`, or jumps there when `snap` is set.
+    pub fn set(&mut self, db: f32, snap: bool) {
+        self.db.set(db, snap);
+    }
+
+    /// Advances one sample and returns the gain.
+    #[inline]
+    #[allow(clippy::should_implement_trait)]
+    pub fn next(&mut self) -> f32 {
+        let db = self.db.next();
+        if db != self.at {
+            self.at = db;
+            self.gain = db_to_gain(db);
+        }
+        self.gain
     }
 }
 

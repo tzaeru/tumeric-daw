@@ -103,7 +103,7 @@
   <li><code>PlayerApp::ui</code>: global shortcuts and the keyboard piano, the views (<code>app::layout</code>), the end of the undo gesture if no mouse button is down, and another sync so this frame's edits reach the engine at once.</li>
 </ol>
 
-<p>The app repaints every 16&nbsp;ms for the meters.</p>
+<p>A frame is drawn every 16&nbsp;ms while anything moves. While nothing does (<code>Studio::is_still</code>: stopped, the meters at rest, no job running, no plugin editor open), ten a second are enough; input and MIDI notes draw the next one at once.</p>
 
 <h2 id="editing">Editing and undo</h2>
 

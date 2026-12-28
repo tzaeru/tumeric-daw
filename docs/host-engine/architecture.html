@@ -95,7 +95,7 @@
   <tbody>
     <tr><td>Main (GUI)</td><td><code>EngineHandle</code>, every <code>PluginInstance</code> (not <code>Send</code>), editor windows</td><td>Calls <code>EngineHandle::poll</code> every frame. A plugin instance stays on the thread that created it.</td></tr>
     <tr><td>Audio</td><td><code>Engine</code>, every <code>AudioProcessor</code> (both <code>Send</code>)</td><td>No allocation, freeing, locks, blocking, I/O or panics; <code>engine/tests/realtime.rs</code> counts heap calls.</td></tr>
-    <tr><td>Plugin threads</td><td>The plugin's own, such as nih-plug's editor thread</td><td>Host callbacks from any thread only set atomic flags (<code>request_callback</code>, <code>request_restart</code>, <code>request_flush</code>, editor resize and close) for the next <code>poll</code>. <code>request_process</code> does nothing: every plugin is processed on every block.</td></tr>
+    <tr><td>Plugin threads</td><td>The plugin's own, such as nih-plug's editor thread</td><td>Host callbacks from any thread only set atomic flags (<code>request_callback</code>, <code>request_restart</code>, <code>request_flush</code>, editor resize and close) for the next <code>poll</code>. <code>request_process</code> wakes a <a href="#resting">resting</a> plugin.</td></tr>
   </tbody>
 </table></div>
 
@@ -376,6 +376,18 @@ handle.accept_plugin_state(slot_id);     // store the current settings over it i
 
 <p>The key is the track's sound after its effects. Before its fader (<code>SidechainTap::PreFader</code>, the default) it is the track's buffer as it is, whatever its mute and solo. After its fader (<code>PostFader</code>) it is the track as mixed: <code>sidechain_key</code> hands the plugin the same buffer with the track's per-channel fader, balance, mute and solo gains in a <code>host::Key</code>, and <code>AudioProcessor::process_keyed</code> applies them as it copies the key into the plugin's input, so no buffer is needed. Whether the track is heard at all comes with its <code>Mix</code>, worked out from every mute and solo on the main thread. <code>Song::can_listen</code> says whether a slot may listen to a track without a loop, <code>Song::listeners</code> which slots listen to a track, and <code>Song::broken_sidechains</code> what validation refuses. A sidechain change is a <code>SetSidechain</code> command like a bypass change: the plugin keeps running.</p>
 
+<h2 id="resting">Resting plugins</h2>
+
+<p>In a big song most tracks are silent at any one time, and a reverb costs as much on silence as on sound. So the engine leaves out plugins that have nothing to do (<code>rest.rs</code>, <code>SlotRuntime::run</code>). A plugin rests when, for two seconds:</p>
+
+<ul>
+  <li>nothing went in: no sound on its input or its sidechain above &minus;120&nbsp;dBFS, no notes and no parameter changes;</li>
+  <li>nothing came out, and the tail it reported is over;</li>
+  <li>it did not ask to be processed on (<code>AudioProcessor::may_rest</code>), as an instrument does while a voice sounds, and its editor is closed, since an editor may show what the audio thread does.</li>
+</ul>
+
+<p>The first block with anything in it goes to the plugin whole, so a note after a long rest sounds as it would have. While resting it still gets one block every 50&nbsp;ms, each plugin at its own point of that time, so that what its own threads ask of it comes through. A free-running LFO stands still meanwhile. <code>EngineHandle::rested_blocks</code> counts the blocks saved. The complex example, stopped, takes a seventh of the time it took without this.</p>
+
 <h2 id="latency">Latency compensation</h2>
 
 <p>A plugin that reports latency puts out its sound that many samples late. The engine makes up for it with delay lines, so that every track reaches the mix together and every sidechain hears its key in step with the sound it shapes. The main thread plans the delays (<code>latency.rs</code>); the audio thread only reads delay lines (<code>delay.rs</code>).</p>
@@ -512,7 +524,8 @@ handle.accept_plugin_state(slot_id);     // store the current settings over it i
     <tr><td><code>song/tests</code>, <code>song/src</code></td><td>The format page's and examples' songs and older files; tempo changes, labels, the master, note lanes, sidechains, layers and the last export round-tripping; plugin state checksums, damage and version 1 files; sequencing whatever the blocks and the tempo; notes and automation inside their clips</td></tr>
     <tr><td><code>host/tests</code></td><td>A key reaching the sidechain input, a parameter change surviving a deactivation, threads that used a plugin exiting cleanly</td></tr>
     <tr><td><code>engine/tests/rendering</code>: <code>mixing.rs</code></td><td>The mixer (volume, pan, solo, mute) and signal gates</td></tr>
-    <tr><td><code>effects.rs</code></td><td>Effects moving between tracks and the master with no plugin rebuilt and live settings kept</td></tr>
+    <tr><td><code>effects.rs</code></td><td>Effects moving between tracks and the master with no plugin rebuilt and live settings kept; resting plugins waking on the sample</td></tr>
+    <tr><td><code>wiring.rs</code></td><td>Buses, sends, solo, mute and layers through them; sounds in step in a bus; one track's notes on others' instruments</td></tr>
     <tr><td><code>latency.rs</code></td><td>Tracks with different latency landing on the same sample, in a song and a loop render; the output's and a track's latency reported, a bypassed plugin counting for nothing; a key lined up with a later and an earlier input and on the master bus</td></tr>
     <tr><td><code>timing.rs</code></td><td>Onsets on the tempo map's samples, also looping; mixer and tempo edits while playing not cutting notes; the playhead wrapping in a loop, also one shrunk or moved behind it</td></tr>
     <tr><td><code>exports.rs</code></td><td>Loop exports' lengths, joins without steps and intros</td></tr>

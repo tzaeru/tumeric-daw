@@ -80,7 +80,8 @@ impl FadingTap {
     /// taps that stand still between moves.
     #[inline]
     pub fn read_whole(&mut self, line: &DelayLine) -> f32 {
-        self.read_with(|delay| line.at(delay.round().max(1.0) as usize))
+        // `round` would be a library call, for every tap and sample.
+        self.read_with(|delay| line.at((delay + 0.5).max(1.0) as usize))
     }
 
     #[inline]

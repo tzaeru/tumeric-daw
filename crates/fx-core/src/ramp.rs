@@ -25,3 +25,39 @@ impl Ramp {
         self.current
     }
 }
+
+/// `N` ramps that move together, side by side so that they advance at once.
+#[derive(Clone, Copy, Debug)]
+pub struct RampBank<const N: usize> {
+    current: [f32; N],
+    step: [f32; N],
+}
+
+impl<const N: usize> Default for RampBank<N> {
+    fn default() -> Self {
+        Self {
+            current: [0.0; N],
+            step: [0.0; N],
+        }
+    }
+}
+
+impl<const N: usize> RampBank<N> {
+    /// As [`Ramp::retarget`], for each ramp.
+    pub fn retarget(&mut self, targets: &[f32; N], steps: usize, snap: bool) {
+        if snap {
+            self.current = *targets;
+        }
+        let steps = steps.max(1) as f32;
+        self.step = std::array::from_fn(|i| (targets[i] - self.current[i]) / steps);
+    }
+
+    /// Moves every ramp one step and returns the values.
+    #[inline]
+    pub fn advance(&mut self) -> &[f32; N] {
+        for (current, step) in self.current.iter_mut().zip(&self.step) {
+            *current += step;
+        }
+        &self.current
+    }
+}

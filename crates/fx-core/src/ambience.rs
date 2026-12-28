@@ -458,7 +458,10 @@ impl StereoEffect for Ambience {
                 input[line] += gain * fading.read_whole(&lines[line % 2]);
             }
             let tanks = &mut self.tanks;
-            let (new, old) = equal_power(tanks.handover);
+            let (new, old) = match tanks.handover < 1.0 {
+                true => equal_power(tanks.handover),
+                false => (1.0, 0.0),
+            };
             tanks.handover = (tanks.handover + tanks.handover_step).min(1.0);
             let fed = input.map(|x| x * new);
             let [mut wet_l, mut wet_r] = tanks.tanks[tanks.active].network.process(&fed);

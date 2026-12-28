@@ -21,9 +21,9 @@ pub use oversampling::Decimator;
 use oversampling::{DELAY, OVERSAMPLING, Oversampler, Pad};
 
 use crate::effect::{StereoEffect, Transport, clamp, finite};
-use crate::gain::{MIX, db_to_gain, dry_wet};
+use crate::gain::{MIX, dry_wet};
 use crate::one_pole::OnePole;
-use crate::smoothing::Smoother;
+use crate::smoothing::{GainSmoother, Smoother};
 use crate::tempo::ms_to_samples;
 
 pub const DRIVE_DB: RangeInclusive<f32> = 0.0..=48.0;
@@ -132,9 +132,10 @@ pub struct Drive {
     /// The previous curve while it fades out, and its share, falling from 1 to 0.
     outgoing: Option<(Curve, f32)>,
     fade_step: f32,
-    drive_db: Smoother,
-    tone: Smoother,
-    out_db: Smoother,
+    drive: GainSmoother,
+    /// How much the tone lifts the highs, and cuts the lows.
+    tilt: GainSmoother,
+    out: GainSmoother,
     mix: Smoother,
     primed: bool,
     channels: [Channel; 2],
@@ -154,15 +155,14 @@ impl Drive {
     }
 
     fn next_gains(&mut self) -> Gains {
-        let tilt_db = TILT_DB * self.tone.next();
-        let tilt_high = db_to_gain(tilt_db);
+        let tilt_high = self.tilt.next();
         Gains {
             curve: self.curve,
             outgoing: self.outgoing,
-            drive: db_to_gain(self.drive_db.next()),
+            drive: self.drive.next(),
             tilt_low: 1.0 / tilt_high,
             tilt_high,
-            out: db_to_gain(self.out_db.next()),
+            out: self.out.next(),
             mix: self.mix.next(),
         }
     }
@@ -173,17 +173,17 @@ impl StereoEffect for Drive {
 
     fn new(sample_rate: f32) -> Self {
         let defaults = DriveSettings::default();
-        let smoother = |value| Smoother::new(value, sample_rate);
+        let level = |db| GainSmoother::new(db, sample_rate);
         let silent = Channel::new(sample_rate);
         Self {
             curve: defaults.curve,
             target: defaults.curve,
             outgoing: None,
             fade_step: 1.0 / ms_to_samples(CURVE_FADE_MS, sample_rate).max(1.0),
-            drive_db: smoother(defaults.drive_db),
-            tone: smoother(defaults.tone),
-            out_db: smoother(defaults.out_db),
-            mix: smoother(defaults.mix),
+            drive: level(defaults.drive_db),
+            tilt: level(TILT_DB * defaults.tone),
+            out: level(defaults.out_db),
+            mix: Smoother::new(defaults.mix, sample_rate),
             primed: false,
             channels: [silent; 2],
             silent,
@@ -205,9 +205,9 @@ impl StereoEffect for Drive {
             self.curve = self.target;
             self.outgoing = None;
         }
-        self.drive_db.set(clamp(settings.drive_db, &DRIVE_DB), snap);
-        self.tone.set(clamp(settings.tone, &TONE), snap);
-        self.out_db.set(clamp(settings.out_db, &OUT_DB), snap);
+        self.drive.set(clamp(settings.drive_db, &DRIVE_DB), snap);
+        self.tilt.set(TILT_DB * clamp(settings.tone, &TONE), snap);
+        self.out.set(clamp(settings.out_db, &OUT_DB), snap);
         self.mix.set(clamp(settings.mix, &MIX), snap);
     }
 

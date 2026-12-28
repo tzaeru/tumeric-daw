@@ -252,6 +252,7 @@ impl Engine {
         let transport = self.transport(start);
         let context = BlockContext {
             playing: self.playing,
+            sample_rate: self.sample_rate,
             transport: &transport,
             status: &self.status,
             probe: self.probed_track,

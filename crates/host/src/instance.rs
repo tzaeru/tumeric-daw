@@ -514,7 +514,13 @@ impl PluginInstance {
                 ParentWindow::API
             );
         }
+        self.set_gui_open(true);
         Ok(())
+    }
+
+    fn set_gui_open(&self, open: bool) {
+        self.instance
+            .access_shared_handler(|s| s.gui_open.store(open, Ordering::Release));
     }
 
     /// Destroys the editor, then its window once the editor's own window has gone from it.
@@ -522,6 +528,7 @@ impl PluginInstance {
         let Some(editor) = self.editor.take() else {
             return;
         };
+        self.set_gui_open(false);
         if let Some(gui) = self.ext.gui {
             gui.destroy(&self.instance.plugin_handle());
         }

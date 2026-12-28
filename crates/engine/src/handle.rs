@@ -612,6 +612,16 @@ impl EngineHandle {
         self.instances.get(key).map(|h| &h.instance)
     }
 
+    /// How many blocks plugins with nothing to do have been left out of, all together.
+    pub fn rested_blocks(&self) -> u64 {
+        self.status.rested_blocks.load(Ordering::Relaxed)
+    }
+
+    /// Whether any plugin's editor is open.
+    pub fn any_editor_open(&self) -> bool {
+        self.instances.values().any(|h| h.instance.is_gui_open())
+    }
+
     pub fn plugin_mut(&mut self, slot: SlotId) -> Option<&mut PluginInstance> {
         let key = self.slots.get(&slot)?;
         self.instances.get_mut(key).map(|h| &mut h.instance)

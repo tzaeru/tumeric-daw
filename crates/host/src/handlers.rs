@@ -50,13 +50,17 @@ pub fn host_info() -> HostInfo {
     .expect("host info strings contain no NUL bytes")
 }
 
-/// Thread-safe callback state. Every field is set by the plugin and consumed by
-/// `PluginInstance::poll` on the main thread.
+/// Thread-safe callback state. Unless it says otherwise, a field is set by the plugin and
+/// consumed by `PluginInstance::poll` on the main thread.
 #[derive(Default)]
 pub struct Shared {
     pub callback_requested: AtomicBool,
     pub restart_requested: AtomicBool,
     pub flush_requested: AtomicBool,
+    /// For the audio thread, which may be leaving out a plugin with nothing to do.
+    pub process_requested: AtomicBool,
+    /// Set by the host while the plugin's editor is open.
+    pub gui_open: AtomicBool,
     pub gui_closed: AtomicBool,
     /// A requested editor size packed by `GuiSize::pack_to_u64`, or 0.
     pub gui_resize: AtomicU64,
@@ -80,9 +84,9 @@ impl SharedHandler<'_> for Shared {
         self.restart_requested.store(true, Ordering::Release);
     }
 
-    /// The engine processes every plugin on every block, so a sleeping plugin never needs
-    /// waking.
-    fn request_process(&self) {}
+    fn request_process(&self) {
+        self.process_requested.store(true, Ordering::Release);
+    }
 
     fn request_callback(&self) {
         self.callback_requested.store(true, Ordering::Release);

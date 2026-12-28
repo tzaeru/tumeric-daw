@@ -477,6 +477,11 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
     views::import::dropped_files(ui.ctx(), studio);
 }
 
+/// Between frames while something moves.
+const FRAME: Duration = Duration::from_millis(16);
+/// Between frames while nothing does: only the plugins' and the audio device's messages wait.
+const STILL_FRAME: Duration = Duration::from_millis(100);
+
 impl eframe::App for PlayerApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = Instant::now();
@@ -497,7 +502,10 @@ impl eframe::App for PlayerApp {
         if std::mem::take(&mut self.studio.views.reconnect_midi) {
             self.connect_midi(ctx);
         }
-        ctx.request_repaint_after(Duration::from_millis(16));
+        // Input, MIDI notes included, draws the next frame at once, whatever this says.
+        let still = self.script.is_none() && self.studio.is_still();
+        let next = if still { STILL_FRAME } else { FRAME };
+        ctx.request_repaint_after(next);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {

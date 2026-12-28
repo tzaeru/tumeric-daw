@@ -40,4 +40,4 @@ pub use clack_host::process::ProcessStatus;
 pub use events::{HostEvent, PluginEvent, Tail, Transport, TransportLoop};
 pub use info::{AudioPort, NotePort, ParamInfo, PluginKind, Ports};
 pub use instance::{PluginInstance, dropped_while_active};
-pub use processor::{AudioProcessor, EVENT_CAPACITY, Key, ProcessError};
+pub use processor::{AudioProcessor, EVENT_CAPACITY, Key, ProcessError, SILENCE};

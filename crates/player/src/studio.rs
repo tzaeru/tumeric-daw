@@ -1,7 +1,7 @@
 //! The application state shared by every view: the open song with its undo history, the
 //! engine handle, the selection, live notes, meters and the view states.
 
-use crate::analyser::Level;
+use crate::analyser::{Level, SILENCE_DB};
 use crate::bench::Bench;
 use crate::catalog::Catalog;
 use crate::edit;
@@ -840,6 +840,18 @@ impl Studio {
                 ));
             }
         }
+    }
+
+    /// Whether nothing in the window moves until something happens: no sound on the meters,
+    /// no job with progress to show and no plugin editor to serve.
+    pub fn is_still(&self) -> bool {
+        let mut levels = self.meters.master.iter().chain(self.meters.tracks.values());
+        let busy = self.export.is_some() || self.import.is_some() || self.propose.is_some();
+        !self.is_playing()
+            && !busy
+            && self.held.is_empty()
+            && levels.all(|level| level.peak_db <= SILENCE_DB)
+            && !self.engine.any_editor_open()
     }
 
     // ---- Transport --------------------------------------------------------------------------

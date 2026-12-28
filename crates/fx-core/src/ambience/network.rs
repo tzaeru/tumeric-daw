@@ -7,11 +7,11 @@
 //! lines are mixed by a 16×16 Hadamard matrix, which moves energy between them without adding or
 //! losing any, and fed back.
 
-use crate::delay_line::DelayLine;
+use crate::delay_line::{DelayLine, read_each};
 use crate::effect::flush_denormal;
 use crate::hadamard::{self, hadamard};
-use crate::ramp::Ramp;
-use crate::svf::{Svf, SvfCoefficients};
+use crate::ramp::RampBank;
+use crate::svf::{SvfBank, SvfCoefficients};
 
 pub(super) const LINES: usize = 16;
 
@@ -44,11 +44,11 @@ pub(super) struct Targets {
 #[derive(Clone, Debug)]
 pub(super) struct Network {
     lines: [DelayLine; LINES],
-    absorption: [Svf; LINES],
+    absorption: SvfBank<LINES>,
     absorption_coefficients: SvfCoefficients,
-    delays: [Ramp; LINES],
-    low_gains: [Ramp; LINES],
-    high_gains: [Ramp; LINES],
+    delays: RampBank<LINES>,
+    low_gains: RampBank<LINES>,
+    high_gains: RampBank<LINES>,
     left_signs: [f32; LINES],
     right_signs: [f32; LINES],
 }
@@ -58,11 +58,11 @@ impl Network {
     pub fn new(max_delay: usize, sample_rate: f32) -> Self {
         Self {
             lines: std::array::from_fn(|_| DelayLine::new(max_delay)),
-            absorption: [Svf::default(); LINES],
+            absorption: SvfBank::default(),
             absorption_coefficients: SvfCoefficients::butterworth(WARMTH_HZ, sample_rate),
-            delays: [Ramp::default(); LINES],
-            low_gains: [Ramp::default(); LINES],
-            high_gains: [Ramp::default(); LINES],
+            delays: RampBank::default(),
+            low_gains: RampBank::default(),
+            high_gains: RampBank::default(),
             left_signs: std::array::from_fn(|i| hadamard::sign(LEFT_ROW, i)),
             right_signs: std::array::from_fn(|i| hadamard::sign(RIGHT_ROW, i)),
         }
@@ -72,34 +72,30 @@ impl Network {
         for line in &mut self.lines {
             line.clear();
         }
-        for filter in &mut self.absorption {
-            filter.reset();
-        }
+        self.absorption.reset();
     }
 
     /// Starts ramping towards `targets` over `frames` frames, or jumps there when `snap`.
     pub fn retarget(&mut self, targets: &Targets, frames: usize, snap: bool) {
-        for i in 0..LINES {
-            self.delays[i].retarget(targets.delays[i], frames, snap);
-            self.low_gains[i].retarget(targets.low_gains[i], frames, snap);
-            self.high_gains[i].retarget(targets.high_gains[i], frames, snap);
-        }
+        self.delays.retarget(&targets.delays, frames, snap);
+        self.low_gains.retarget(&targets.low_gains, frames, snap);
+        self.high_gains.retarget(&targets.high_gains, frames, snap);
     }
 
     /// One sample: `input` holds what enters each line; returns the left and right outputs.
     #[inline]
     pub fn process(&mut self, input: &[f32; LINES]) -> [f32; 2] {
-        let mut outputs = [0.0; LINES];
+        // Each step runs over all the lines before the next, which lets the compiler do
+        // several lines at once.
+        let outputs = read_each(&self.lines, self.delays.advance());
+        let low = self.low_gains.advance();
+        let high = self.high_gains.advance();
+        let below = self
+            .absorption
+            .lowpass(&outputs, &self.absorption_coefficients);
         let mut feedback = [0.0; LINES];
         for i in 0..LINES {
-            let delay = self.delays[i].advance();
-            let low = self.low_gains[i].advance();
-            let high = self.high_gains[i].advance();
-            outputs[i] = self.lines[i].read(delay);
-            let below = self.absorption[i]
-                .process(outputs[i], &self.absorption_coefficients)
-                .low;
-            feedback[i] = high * outputs[i] + (low - high) * below;
+            feedback[i] = high[i] * outputs[i] + (low[i] - high[i]) * below[i];
         }
         hadamard(&mut feedback, HADAMARD_SCALE);
         for (i, line) in self.lines.iter_mut().enumerate() {

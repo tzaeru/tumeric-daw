@@ -32,8 +32,8 @@ impl Pad {
     /// `input` [`PAD`] samples late, Hermite-interpolated as in `DelayLine::read`.
     #[inline]
     pub fn process(&mut self, input: f32) -> f32 {
-        self.history.rotate_right(1);
-        self.history[0] = input;
+        let [a, b, c, _] = self.history;
+        self.history = [input, a, b, c];
         let whole = PAD as usize;
         let t = PAD - whole as f32;
         let [newer, y0, y1, older] = [0, 1, 2, 3].map(|i| self.history[whole - 1 + i]);

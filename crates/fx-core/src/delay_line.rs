@@ -68,9 +68,30 @@ impl DelayLine {
         let y0 = self.at(whole);
         let y1 = self.at(whole + 1);
         let older = self.at(whole + 2);
-        let c1 = 0.5 * (y1 - newer);
-        let c2 = newer - 2.5 * y0 + 2.0 * y1 - 0.5 * older;
-        let c3 = 0.5 * (older - newer) + 1.5 * (y0 - y1);
-        ((c3 * t + c2) * t + c1) * t + y0
+        hermite(newer, y0, y1, older, t)
     }
+}
+
+/// [`DelayLine::read`] of `N` lines at a delay each, interpolating them all at once.
+#[inline]
+pub fn read_each<const N: usize>(lines: &[DelayLine; N], delays: &[f32; N]) -> [f32; N] {
+    let [mut newer, mut y0, mut y1, mut older, mut t] = [[0.0; N]; 5];
+    for (i, line) in lines.iter().enumerate() {
+        let delay = delays[i].max(MIN_DELAY).min(line.max_delay());
+        let whole = delay as usize;
+        t[i] = delay - whole as f32;
+        newer[i] = line.at(whole - 1);
+        y0[i] = line.at(whole);
+        y1[i] = line.at(whole + 1);
+        older[i] = line.at(whole + 2);
+    }
+    std::array::from_fn(|i| hermite(newer[i], y0[i], y1[i], older[i], t[i]))
+}
+
+#[inline]
+fn hermite(newer: f32, y0: f32, y1: f32, older: f32, t: f32) -> f32 {
+    let c1 = 0.5 * (y1 - newer);
+    let c2 = newer - 2.5 * y0 + 2.0 * y1 - 0.5 * older;
+    let c3 = 0.5 * (older - newer) + 1.5 * (y0 - y1);
+    ((c3 * t + c2) * t + c1) * t + y0
 }

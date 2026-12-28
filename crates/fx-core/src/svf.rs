@@ -86,6 +86,44 @@ impl Svf {
     }
 }
 
+/// `N` [`Svf`]s with one corner, side by side so that they run at once.
+#[derive(Clone, Copy, Debug)]
+pub struct SvfBank<const N: usize> {
+    ic1: [f32; N],
+    ic2: [f32; N],
+}
+
+impl<const N: usize> Default for SvfBank<N> {
+    fn default() -> Self {
+        Self {
+            ic1: [0.0; N],
+            ic2: [0.0; N],
+        }
+    }
+}
+
+impl<const N: usize> SvfBank<N> {
+    /// The low-pass outputs: [`SvfOutput::low`] of each filter.
+    #[inline]
+    pub fn lowpass(&mut self, x: &[f32; N], c: &SvfCoefficients) -> [f32; N] {
+        let mut low = [0.0; N];
+        for i in 0..N {
+            let (ic1, ic2) = (self.ic1[i], self.ic2[i]);
+            let v3 = x[i] - ic2;
+            let v1 = c.a1 * ic1 + c.a2 * v3;
+            let v2 = ic2 + c.a2 * ic1 + c.a3 * v3;
+            self.ic1[i] = 2.0 * v1 - ic1;
+            self.ic2[i] = 2.0 * v2 - ic2;
+            low[i] = v2;
+        }
+        low
+    }
+
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FilterMode {
     LowPass,

@@ -12,6 +12,7 @@ use clack_host::events::{EventFlags, Match};
 use clack_host::prelude::*;
 use clack_host::utils::{BeatTime, SecondsTime};
 use std::fmt;
+use std::sync::atomic::Ordering;
 
 /// Maximum events per block going into a plugin, and the room set aside for those it sends
 /// back. Further events for a plugin are dropped rather than growing a buffer on the audio
@@ -107,7 +108,18 @@ pub struct Key<'a> {
     pub gains: [f32; 2],
 }
 
+/// A signal below this level (-120 dBFS) counts as silent.
+pub const SILENCE: f32 = 1e-6;
+
 impl<'a> Key<'a> {
+    /// Whether anything can be heard on it.
+    pub fn is_silent(&self) -> bool {
+        let quiet = |samples: &[f32], gain: f32| {
+            gain == 0.0 || samples.iter().all(|s| (s * gain).abs() <= SILENCE)
+        };
+        quiet(self.left, self.gains[0]) && quiet(self.right, self.gains[1])
+    }
+
     /// `left` and `right` as they are.
     pub fn new(left: &'a [f32], right: &'a [f32]) -> Self {
         Self {
@@ -147,6 +159,8 @@ pub struct AudioProcessor {
     steady_time: u64,
     tail_extension: Option<PluginTail>,
     tail: Tail,
+    /// The plugin asked with its last block to be processed on, whatever it puts out.
+    goes_on: bool,
 }
 
 /// What the plugin did on the audio thread, for the main thread to turn into
@@ -200,12 +214,29 @@ impl AudioProcessor {
             steady_time: 0,
             tail_extension: parts.tail,
             tail: Tail::None,
+            goes_on: true,
         }
     }
 
     /// What the plugin said about its tail with the last block it processed.
     pub fn tail(&self) -> Tail {
         self.tail
+    }
+
+    /// Whether the plugin can go without blocks while nothing goes in and nothing comes out:
+    /// it did not ask to go on, its editor is closed (it may show what the audio thread
+    /// does), it has not asked to be processed, and no parameter change waits for it.
+    pub fn may_rest(&mut self) -> bool {
+        let asked = self.processor.access_shared_handler(|shared| {
+            shared.process_requested.swap(false, Ordering::AcqRel)
+                || shared.gui_open.load(Ordering::Acquire)
+        });
+        !self.goes_on && !asked && self.changes.is_empty()
+    }
+
+    /// Lets a block of `frames` pass without the plugin.
+    pub fn skip(&mut self, frames: usize) {
+        self.steady_time += frames as u64;
     }
 
     /// Processes one block in place: `left`/`right` are the input for effects (ignored by
@@ -253,6 +284,7 @@ impl AudioProcessor {
             return Ok(ProcessStatus::Continue);
         }
         let max = self.max_frames;
+        self.goes_on = true;
 
         for port in &mut self.inputs {
             port.data.fill(0.0);
@@ -339,6 +371,9 @@ impl AudioProcessor {
                 }
             }
         };
+
+        // nih-plug asks to go on while a tail with an end lasts, too.
+        self.goes_on = status == ProcessStatus::Continue && !matches!(self.tail, Tail::Samples(_));
 
         let port = self.main_output.and_then(|i| self.outputs.get(i));
         let is_effect = self.main_input.is_some();

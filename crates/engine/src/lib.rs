@@ -35,6 +35,7 @@ mod handle;
 mod latency;
 mod meter;
 pub mod offline;
+mod rest;
 mod routing;
 pub mod signal;
 pub mod song_files;
@@ -89,6 +90,8 @@ pub(crate) struct Status {
     pub position: AtomicU64,
     pub playing: AtomicBool,
     pub process_errors: AtomicU32,
+    /// Blocks that plugins were left out of, resting (see [`rest`]).
+    pub rested_blocks: AtomicU64,
     pub dropped_events: AtomicU32,
     /// Blocks silenced for NaN or infinite samples, and the slot id behind the last one
     /// (`u32::MAX` for a test signal).

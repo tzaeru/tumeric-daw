@@ -4,6 +4,7 @@
 use crate::Status;
 use crate::delay::{self, History, Hold};
 use crate::meter::{Meter, MeterState};
+use crate::rest::Rest;
 use crate::routing::{NoteId, SoundCable};
 use crate::signal::SignalSource;
 use host::{AudioProcessor, Key, PluginEvent, Tail, Transport};
@@ -15,8 +16,6 @@ use std::sync::atomic::Ordering;
 pub const MAX_EFFECTS: usize = 32;
 /// Note and parameter events per track per block; further events are dropped and counted.
 pub const TRACK_EVENTS: usize = 1024;
-/// A plugin's input below this level (-120 dBFS) counts as silent when timing its tail.
-const SILENT_INPUT: f32 = 1e-6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Mix {
@@ -203,6 +202,7 @@ pub(crate) struct SlotRuntime {
     pub input_delay: Option<Box<Hold>>,
     /// Frames since the plugin last had input: audio for an effect, notes for an instrument.
     quiet_frames: u64,
+    rest: Rest,
 }
 
 // Always boxed in `TrackRuntime`, so the variant sizes do not matter.
@@ -219,6 +219,7 @@ pub(crate) enum SourceRuntime {
 
 pub(crate) struct BlockContext<'a> {
     pub playing: bool,
+    pub sample_rate: f64,
     pub transport: &'a Transport,
     /// Where process errors, dropped events and silenced blocks are counted.
     pub status: &'a Status,
@@ -567,6 +568,11 @@ fn late<'a>(
     [left, right]
 }
 
+fn silent(left: &[f32], right: &[f32]) -> bool {
+    let mut samples = left.iter().chain(right);
+    samples.all(|s| s.abs() <= host::SILENCE)
+}
+
 impl SlotRuntime {
     pub fn new(
         key: u64,
@@ -584,6 +590,7 @@ impl SlotRuntime {
             key_delay: 0,
             input_delay: None,
             quiet_frames: u64::MAX,
+            rest: Rest::new(key),
         }
     }
 
@@ -618,38 +625,57 @@ impl SlotRuntime {
             }
             return;
         };
+        let frames = left.len();
         let input = if is_instrument {
             events
                 .iter()
                 .any(|e| matches!(e, PluginEvent::NoteOn { .. } | PluginEvent::NoteOff { .. }))
         } else {
-            left.iter()
-                .chain(right.iter())
-                .any(|s| s.abs() > SILENT_INPUT)
+            !silent(left, right)
         };
         self.quiet_frames = if input {
             0
         } else {
-            self.quiet_frames.saturating_add(left.len() as u64)
+            self.quiet_frames.saturating_add(frames as u64)
         };
+        let tail_over = match processor.tail() {
+            Tail::None => true,
+            Tail::Samples(samples) => samples as u64 <= self.quiet_frames,
+            Tail::Open => false,
+        };
+        let idle = !input && tail_over && events.is_empty() && key.is_none_or(|k| k.is_silent());
+        if idle && processor.may_rest() && self.rest.skips(frames, context.sample_rate) {
+            processor.skip(frames);
+            context.status.rested_blocks.fetch_add(1, Ordering::Relaxed);
+            if is_instrument || !self.bypass {
+                left.fill(0.0);
+                right.fill(0.0);
+            }
+            return;
+        }
         let transport = Some(context.transport);
         let bypassed = self.bypass;
         let result = if bypassed {
             // Still processed, so automation and notes keep the plugin in step; output discarded.
             let [scratch_left, scratch_right] = scratch;
-            let (scratch_left, scratch_right) = (
-                &mut scratch_left[..left.len()],
-                &mut scratch_right[..left.len()],
-            );
+            let (scratch_left, scratch_right) =
+                (&mut scratch_left[..frames], &mut scratch_right[..frames]);
             scratch_left.copy_from_slice(left);
             scratch_right.copy_from_slice(right);
             if is_instrument {
                 left.fill(0.0);
                 right.fill(0.0);
             }
-            processor.process_keyed(scratch_left, scratch_right, key, events, transport)
+            let result =
+                processor.process_keyed(scratch_left, scratch_right, key, events, transport);
+            let quiet = idle && silent(scratch_left, scratch_right);
+            self.rest.heard(frames, context.sample_rate, quiet);
+            result
         } else {
-            processor.process_keyed(left, right, key, events, transport)
+            let result = processor.process_keyed(left, right, key, events, transport);
+            let quiet = idle && silent(left, right);
+            self.rest.heard(frames, context.sample_rate, quiet);
+            result
         };
         if result.is_err() {
             context
