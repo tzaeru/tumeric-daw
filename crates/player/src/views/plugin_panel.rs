@@ -249,14 +249,24 @@ fn param_row(
         }
         response
     } else {
-        let mut normalized = param.normalize(value);
-        let mut slider = egui::Slider::new(&mut normalized, 0.0..=1.0).show_value(false);
+        // Whole steps, and nothing but edits clamped: a slider that rounds the value it is given
+        // would set the parameter again on every frame.
+        let (mut position, most) = match param.stepped {
+            true => (value - param.min, steps.max(1.0)),
+            false => (param.normalize(value), 1.0),
+        };
+        let mut slider = egui::Slider::new(&mut position, 0.0..=most)
+            .show_value(false)
+            .clamping(egui::SliderClamping::Edits);
         if param.stepped {
-            slider = slider.step_by(1.0 / steps.max(1.0));
+            slider = slider.step_by(1.0);
         }
         let response = ui.add(slider);
         if response.changed() {
-            new_value = Some(param.denormalize(normalized));
+            new_value = Some(match param.stepped {
+                true => param.min + position,
+                false => param.denormalize(position),
+            });
         }
         if response.double_clicked() {
             new_value = Some(param.default);

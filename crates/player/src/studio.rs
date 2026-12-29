@@ -1867,6 +1867,9 @@ impl Studio {
     /// Stores the plugins' states in the song and writes it.
     pub fn save(&mut self, path: &Path) -> Result<()> {
         self.end_gesture();
+        // Knob turns still waiting to be an undo step are saved too: as a step made after the
+        // save, they would count as a change to it.
+        self.finish_knobs(true);
         let song = self.song_with_states();
         // A song that would not load again is not written over a good file.
         song.validate()

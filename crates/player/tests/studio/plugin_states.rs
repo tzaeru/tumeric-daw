@@ -1,10 +1,11 @@
 //! Plugin settings live in the plugins, not the song. Knob turns are undo steps of their own,
 //! in order with the song's edits.
 
-use crate::common::{Rig, harness, sine_and_gain};
+use crate::common::{Rig, fixture_plugin, harness, sine_and_gain, window};
 use egui_kittest::Harness;
 use engine::EngineEvent;
 use host::HostEvent;
+use player::edit::tracks;
 use player::studio::Studio;
 use song::*;
 
@@ -132,6 +133,44 @@ fn knob_turns_undo_as_steps_in_order_with_song_edits() {
     // Redo goes forward the same way.
     harness.state_mut().studio.redo();
     assert_eq!(values(&mut harness), (0.75, start.1));
+}
+
+/// On stage the next song must open without a question about changes nobody made.
+#[test]
+fn a_saved_song_stays_saved_until_it_is_changed() {
+    let (mut song, gain) = sine_and_gain();
+    let track = song.tracks[0].id;
+    let late = fixture_plugin(host::fixture::LATE_ID, "Test Late");
+    let late = tracks::add_effect(&mut song, track, &late, None).unwrap();
+    let mut harness = harness(song, window);
+    let studio = &mut harness.state_mut().studio;
+    studio.select_slot(late);
+    let delay = studio.engine.plugin(late).unwrap();
+    let delay = delay.find_param("Delay").unwrap().id;
+    let gain_param = gain_param(studio, gain);
+    let path = std::env::temp_dir().join(format!("player-saved-{}.ron", std::process::id()));
+
+    // The panel shows a parameter of many steps as it is, and sets nothing: a slider from 0 to
+    // 1 rounded some of them to a hair beside the step, again on every frame.
+    for value in (0..=4_800).step_by(97).map(f64::from) {
+        turn(&mut harness, late, delay, &[value], false);
+        harness.run_steps(31);
+        harness.state_mut().studio.save(&path).unwrap();
+        harness.run_steps(3);
+        let studio = &harness.state().studio;
+        assert!(!studio.session.is_dirty(), "changed by itself at {value}");
+        let shown = studio.engine.plugin(late).unwrap();
+        assert_eq!(shown.param_value(delay), Some(value));
+    }
+
+    // A knob turned a moment before the save is saved with the song, not a change to it.
+    turn(&mut harness, gain, gain_param, &[0.5], false);
+    harness.state_mut().studio.save(&path).unwrap();
+    harness.run_steps(40);
+    let session = &harness.state().studio.session;
+    assert!(!session.is_dirty());
+    assert!(session.undo_label().unwrap().starts_with("Gain"));
+    std::fs::remove_file(&path).unwrap();
 }
 
 #[test]
