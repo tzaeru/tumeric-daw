@@ -3,12 +3,13 @@
 
 use crate::common::*;
 use eframe::egui::{Key, Modifiers, vec2};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::{Harness, kittest::Queryable};
 use engine::offline::{LoopExport, RenderProgress};
 use export_file::GodotLoop;
-use player::edit::{notes, tracks};
+use player::edit::{notes, tracks, wiring};
 use player::export::{ExportFormat, ExportSettings, WavFormat, export};
-use player::views::{self, BottomTab};
+use player::playback::PlayMode;
+use player::views::{self, Area, BottomTab};
 use song::{Note, Song};
 use std::sync::Arc;
 
@@ -80,6 +81,40 @@ fn a_song_shows_in_a_window_of_any_size() {
     }
 }
 
+/// Long names are cut off in the side panels: a panel that made room for one kept it, and the
+/// mixer beside it moved from under the mouse.
+#[test]
+fn selecting_a_track_moves_nothing_beside_its_panel() {
+    let (mut song, gain) = sine_and_gain();
+    let first = song.tracks[0].id;
+    let long = "A bus with a name much longer than the panel at its widest is wide, and then some";
+    let bus = tracks::add_signal_track(&mut song, sweep());
+    song.track_mut(bus).unwrap().name = long.into();
+    let calm = tracks::add_signal_track(&mut song, sweep());
+    wiring::set_output(&mut song, first, Some(bus));
+    wiring::set_send(&mut song, calm, bus, -6.0);
+    tracks::set_label(&mut song, gain, long, "Gain");
+    let mut harness = harness(song, window);
+    let mut areas = Vec::new();
+    for track in [calm, first, bus, calm] {
+        harness.state_mut().studio.select_track(track);
+        harness.run_steps(8);
+        areas.push(harness.state().studio.views.areas.clone());
+        if track == first {
+            harness.state_mut().studio.select_slot(gain);
+            harness.run_steps(8);
+            areas.push(harness.state().studio.views.areas.clone());
+            // The buttons of the row stay in reach.
+            let panel = areas[0].iter().find(|(area, _)| *area == Area::Tracks);
+            let remove = harness.get_by_label("x").rect();
+            assert!(panel.unwrap().1.contains_rect(remove), "{remove:?}");
+        }
+    }
+    for later in &areas[1..] {
+        assert_eq!(later, &areas[0]);
+    }
+}
+
 #[test]
 fn a_new_song_first_saves_the_unsaved_one() {
     let mut harness = harness(scale_song(), window);
@@ -118,6 +153,35 @@ fn a_new_song_first_saves_the_unsaved_one() {
     assert_eq!(studio.session.path, None);
     assert_eq!(engine::song_files::load(&path).unwrap().bpm, 99.0);
     std::fs::remove_file(&path).unwrap();
+}
+
+/// On stage: a pattern looped alone goes on whatever the loop switch says, and the next song
+/// opened plays as a song, not as its first pattern followed by silence.
+#[test]
+fn a_pattern_alone_never_runs_out_and_the_next_song_plays_whole() {
+    let mut harness = harness(scale_song(), window);
+    let played = |harness: &mut Harness<'_, Rig>, ticks: f64| {
+        harness.state_mut().studio.toggle_play();
+        loop {
+            harness.run_steps(1);
+            let playhead = harness.state().studio.engine.playhead();
+            if playhead.playing && playhead.elapsed >= ticks {
+                return playhead.tick;
+            }
+        }
+    };
+    let studio = &mut harness.state_mut().studio;
+    let length = studio.pattern().unwrap().length as f64;
+    studio.set_mode(PlayMode::Pattern);
+    studio.set_loop_enabled(false);
+    assert!(played(&mut harness, 1.5 * length) < length);
+
+    harness.state_mut().studio.replace_song(scale_song(), None);
+    harness.run_steps(3);
+    let studio = &harness.state().studio;
+    assert!(studio.playback.mode == PlayMode::Song && !studio.is_playing());
+    assert!(!studio.loop_enabled, "the switch stays as it was");
+    assert!(played(&mut harness, 1.5 * length) > length);
 }
 
 fn scale_song() -> Song {

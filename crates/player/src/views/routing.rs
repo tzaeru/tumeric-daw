@@ -26,11 +26,13 @@ pub fn rows(ui: &mut Ui, studio: &mut Studio, track: &Track) {
         let mut level = send.level_db;
         let mut removed = false;
         ui.horizontal(|ui| {
-            ui.label("Send to").on_hover_text(SEND_HINT);
-            track_link(ui, studio, send.track);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 removed = ui.button("x").on_hover_text("Remove this send").clicked();
                 level_field(ui, &mut level);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.label("Send to").on_hover_text(SEND_HINT);
+                    track_link(ui, studio, send.track);
+                });
             });
         });
         if removed {
@@ -41,12 +43,14 @@ pub fn rows(ui: &mut Ui, studio: &mut Studio, track: &Track) {
     }
     for to in &track.plays {
         ui.horizontal(|ui| {
-            ui.label("Notes play").on_hover_text(PLAYS_HINT);
-            track_link(ui, studio, *to);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button("x").on_hover_text("Play it no more").clicked() {
                     studio.edit(|song| wiring::set_plays(song, track.id, *to, false));
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.label("Notes play").on_hover_text(PLAYS_HINT);
+                    track_link(ui, studio, *to);
+                });
             });
         });
     }
@@ -83,7 +87,8 @@ fn track_link(ui: &mut Ui, studio: &mut Studio, id: TrackId) {
     let Some((text, _)) = name(studio.song(), id) else {
         return;
     };
-    let link = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
+    let link = egui::Label::new(text).truncate();
+    let link = ui.add(link.sense(egui::Sense::click()));
     if link.on_hover_text("Show this track").clicked() {
         studio.select_track(id);
     }
@@ -104,6 +109,7 @@ fn output_picker(ui: &mut Ui, studio: &mut Studio, track: &Track) {
     let mut new_bus = false;
     egui::ComboBox::from_id_salt(("output", track.id))
         .selected_text(shown)
+        .truncate()
         .width(ui.available_width() - 8.0)
         .height(400.0)
         .show_ui(ui, |ui| {

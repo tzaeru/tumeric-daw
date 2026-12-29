@@ -101,7 +101,7 @@
 
 <ol>
   <li><code>PlayerApp::logic</code>, before drawing: drain MIDI notes into live notes; <code>Studio::sync_engine</code>; <code>Studio::poll</code> for engine events, meters, probe frames, recorded notes and the export, import and proposal jobs; <code>AudioOutput::poll</code> for stream recovery.</li>
-  <li><code>PlayerApp::ui</code>: global shortcuts and the keyboard piano, the views (<code>app::layout</code>), the end of the undo gesture if no mouse button is down, and another sync so this frame's edits reach the engine at once.</li>
+  <li><code>PlayerApp::ui</code>: global shortcuts and the keyboard piano, the views (<code>app::layout</code>; its side panels keep the width they were given, whatever they show, so the mixer never moves from under the mouse), the end of the undo gesture if no mouse button is down, and another sync so this frame's edits reach the engine at once.</li>
 </ol>
 
 <p>A frame is drawn every 16&nbsp;ms while anything moves. While nothing does (<code>Studio::is_still</code>: stopped, the meters at rest, no job running, no plugin editor open), ten a second are enough; input and MIDI notes draw the next one at once. egui takes a frame's time off the wait it is asked for, so that time is added to it: a window that is due at once has to wait for the screen on Wayland, where eframe polls without a pause meanwhile and takes a whole processor core.</p>
@@ -134,7 +134,7 @@
 <p><code>playback::playback_song</code> derives the engine's song whenever the song or the playback options change:</p>
 
 <ul>
-  <li><strong>Pattern mode</strong> replaces the arrangement with one looped clip of the edited pattern at 0, and clears the tempo changes.</li>
+  <li><strong>Pattern mode</strong> replaces the arrangement with one looped clip of the edited pattern at 0, and clears the tempo changes. The engine then loops whatever the loop switch says (<code>send_loop_enabled</code>), and <code>replace_song</code> goes back to song mode.</li>
   <li><strong>A/B</strong> sets <code>bypass</code> on every effect of one chain (<code>edit::chains::Chain</code>: a track's or the master's). Bypassed plugins keep processing, so switching is instant and click-free. <kbd>Ctrl</kbd>+<kbd>B</kbd> (<code>Studio::set_chain_bypassed</code>) takes the chain the track panel shows; the bench's button (<code>set_track_chain_bypassed</code>) the selected track's.</li>
 </ul>
 

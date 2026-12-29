@@ -893,6 +893,7 @@ impl Studio {
         }
         let here = self.engine.playhead().tick.max(0.0) as Tick;
         self.playback.mode = mode;
+        self.send_loop_enabled();
         match mode {
             PlayMode::Pattern => {
                 self.song_position = here;
@@ -917,7 +918,14 @@ impl Studio {
 
     pub fn set_loop_enabled(&mut self, enabled: bool) {
         self.loop_enabled = enabled;
-        self.log.failed(self.engine.set_loop_enabled(enabled));
+        self.send_loop_enabled();
+    }
+
+    /// The loop switch is about the song's loop region: a pattern played alone always loops,
+    /// where it would otherwise end in silence with the transport still running.
+    fn send_loop_enabled(&mut self) {
+        let looping = self.loop_enabled || self.playback.mode == PlayMode::Pattern;
+        self.log.failed(self.engine.set_loop_enabled(looping));
     }
 
     /// The chain the track panel shows: the master bus's, or the selected track's.
@@ -1795,7 +1803,10 @@ impl Studio {
         self.views.arrangement.fit_pending = true;
         // The report belongs to the song it was for.
         self.views.show_import_report = false;
-        self.playback.bypass_chain = None;
+        // A song opens ready to play: left in pattern mode, only one of its patterns would sound.
+        self.playback = Playback::default();
+        self.song_position = 0;
+        self.send_loop_enabled();
         self.synced = None;
         self.meters = Meters::default();
         self.fix_selection();

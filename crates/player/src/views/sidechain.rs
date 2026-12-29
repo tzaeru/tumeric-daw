@@ -67,6 +67,7 @@ pub fn picker(ui: &mut egui::Ui, studio: &mut Studio, slot: &PluginSlot) {
     ui.label("Sidechain").on_hover_text(HINT);
     egui::ComboBox::from_id_salt(("sidechain", slot.id))
         .selected_text(shown)
+        .truncate()
         .width(ui.available_width() - 8.0)
         .show_ui(ui, |ui| {
             if ui

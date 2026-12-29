@@ -402,7 +402,9 @@ pub fn transport_bar(ui: &mut egui::Ui, studio: &mut Studio) {
         }
         let mut looping = studio.loop_enabled;
         if toggle(ui, &mut looping, "Loop")
-            .on_hover_text("Follow the song's loop region (Ctrl+L)")
+            .on_hover_text(
+                "Follow the song's loop region (Ctrl+L); a pattern played alone always loops",
+            )
             .changed()
         {
             studio.set_loop_enabled(looping);

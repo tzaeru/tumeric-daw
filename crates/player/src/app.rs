@@ -419,9 +419,11 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
         .default_size(270.0)
         .size_range(220.0..=420.0)
         .show(ui, |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("tracks-scroll")
-                .show(ui, |ui| views::tracks::show(ui, studio));
+            keep_width(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("tracks-scroll")
+                    .show(ui, |ui| views::tracks::show(ui, studio));
+            });
         });
     areas.push((Area::Tracks, tracks.response.rect));
     let plugin = egui::Panel::right("plugin")
@@ -429,9 +431,7 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
         .default_size(330.0)
         .size_range(260.0..=560.0)
         .show(ui, |ui| {
-            // Whatever is shown, the panel keeps the width it was given.
-            ui.take_available_width();
-            views::plugin_panel::show(ui, studio)
+            keep_width(ui, |ui| views::plugin_panel::show(ui, studio));
         });
     areas.push((Area::Plugin, plugin.response.rect));
     egui::CentralPanel::default().show(ui, |ui| {
@@ -487,6 +487,14 @@ pub fn layout(ui: &mut egui::Ui, studio: &mut Studio, audio: &AudioInfo, midi: &
     views::help::window(ui.ctx(), &mut studio.views.show_help);
     views::import::dropped_files(ui.ctx(), studio);
     views::recovery::dialog(ui.ctx(), studio);
+}
+
+/// A side panel's contents. Whatever they are, the panel keeps the width it was given: egui
+/// widens one for good to fit a row that is too wide, and moves everything beside it.
+fn keep_width(ui: &mut egui::Ui, contents: impl FnOnce(&mut egui::Ui)) {
+    let room = ui.available_rect_before_wrap();
+    contents(&mut ui.new_child(egui::UiBuilder::new().max_rect(room)));
+    ui.advance_cursor_after_rect(room);
 }
 
 /// Between frames while something moves.

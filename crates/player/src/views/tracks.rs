@@ -368,69 +368,7 @@ fn plugin_row(
             label_field(ui, studio, plugin);
             return;
         }
-        let plugin_name = studio.catalog.name_of(&plugin.plugin_id).to_owned();
-        let name = studio.slot_name(plugin);
-        let failed = studio.engine.slot_error(slot).map(str::to_owned);
-        let mut text = RichText::new(&name);
-        if bypass {
-            text = text.weak().strikethrough();
-        }
-        if failed.is_some() {
-            text = text.color(egui::Color32::LIGHT_RED);
-        }
-        let mut response = ui.selectable_label(studio.sel.slot == Some(slot), text);
-        if effect.is_some() {
-            response = response.interact(Sense::drag());
-            if response.drag_started_by(PointerButton::Primary) {
-                effect_moves::start_drag(studio, slot);
-            }
-        }
-        let what = if plugin.label.is_some() {
-            format!("{plugin_name}. ")
-        } else {
-            String::new()
-        };
-        let drag = if effect.is_some() {
-            ", drag to move it (Ctrl copies)"
-        } else {
-            ""
-        };
-        let response = match &failed {
-            Some(error) => response.on_hover_text(format!("{what}{error}")),
-            None => response.on_hover_text(format!(
-                "{what}Click to show its parameters, double-click to rename{drag}"
-            )),
-        };
-        if response.clicked() {
-            studio.select_slot(slot);
-        }
-        if response.double_clicked() {
-            rename_slot(studio, slot);
-        }
-        response.context_menu(|ui| {
-            if ui.button("Rename...").clicked() {
-                rename_slot(studio, slot);
-            }
-            if plugin.label.is_some()
-                && ui
-                    .button(format!("Use the plugin's name ({plugin_name})"))
-                    .clicked()
-            {
-                studio.edit(|song| tracks::set_label(song, slot, "", &plugin_name));
-            }
-            if let Some((index, count)) = effect {
-                ui.separator();
-                let earlier = egui::Button::new("Earlier in the chain");
-                if ui.add_enabled(index > 0, earlier).clicked() {
-                    studio.edit(|song| tracks::move_effect(song, slot, index - 1));
-                }
-                let later = egui::Button::new("Later in the chain");
-                if ui.add_enabled(index + 1 < count, later).clicked() {
-                    studio.edit(|song| tracks::move_effect(song, slot, index + 1));
-                }
-                effect_moves::move_menu(ui, studio, slot);
-            }
-        });
+        // The buttons first: a name too long for the room they leave is cut off.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if effect.is_some() && ui.small_button("x").on_hover_text("Remove").clicked() {
                 studio.edit(|song| tracks::remove_slot(song, slot));
@@ -438,9 +376,86 @@ fn plugin_row(
             }
             bypass_toggle(ui, studio, slot, bypass).on_hover_text("Bypass");
             editor_toggle(ui, studio, slot);
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                plugin_name(ui, studio, plugin, effect);
+            });
         });
     });
     row.response.rect
+}
+
+/// A plugin's name: a click shows it, a double-click renames it, a drag moves it.
+fn plugin_name(
+    ui: &mut egui::Ui,
+    studio: &mut Studio,
+    plugin: &PluginSlot,
+    effect: Option<(usize, usize)>,
+) {
+    let slot = plugin.id;
+    let plugin_name = studio.catalog.name_of(&plugin.plugin_id).to_owned();
+    let name = studio.slot_name(plugin);
+    let failed = studio.engine.slot_error(slot).map(str::to_owned);
+    let mut text = RichText::new(&name);
+    if plugin.bypass {
+        text = text.weak().strikethrough();
+    }
+    if failed.is_some() {
+        text = text.color(egui::Color32::LIGHT_RED);
+    }
+    let label = egui::Button::selectable(studio.sel.slot == Some(slot), text);
+    let mut response = ui.add(label.truncate());
+    if effect.is_some() {
+        response = response.interact(Sense::drag());
+        if response.drag_started_by(PointerButton::Primary) {
+            effect_moves::start_drag(studio, slot);
+        }
+    }
+    let what = if plugin.label.is_some() {
+        format!("{plugin_name}. ")
+    } else {
+        String::new()
+    };
+    let drag = if effect.is_some() {
+        ", drag to move it (Ctrl copies)"
+    } else {
+        ""
+    };
+    let response = match &failed {
+        Some(error) => response.on_hover_text(format!("{what}{error}")),
+        None => response.on_hover_text(format!(
+            "{what}Click to show its parameters, double-click to rename{drag}"
+        )),
+    };
+    if response.clicked() {
+        studio.select_slot(slot);
+    }
+    if response.double_clicked() {
+        rename_slot(studio, slot);
+    }
+    response.context_menu(|ui| {
+        if ui.button("Rename...").clicked() {
+            rename_slot(studio, slot);
+        }
+        if plugin.label.is_some()
+            && ui
+                .button(format!("Use the plugin's name ({plugin_name})"))
+                .clicked()
+        {
+            studio.edit(|song| tracks::set_label(song, slot, "", &plugin_name));
+        }
+        if let Some((index, count)) = effect {
+            ui.separator();
+            let earlier = egui::Button::new("Earlier in the chain");
+            if ui.add_enabled(index > 0, earlier).clicked() {
+                studio.edit(|song| tracks::move_effect(song, slot, index - 1));
+            }
+            let later = egui::Button::new("Later in the chain");
+            if ui.add_enabled(index + 1 < count, later).clicked() {
+                studio.edit(|song| tracks::move_effect(song, slot, index + 1));
+            }
+            effect_moves::move_menu(ui, studio, slot);
+        }
+    });
 }
 
 /// Opens or closes the plugin's own window. Nothing for a plugin without one.
